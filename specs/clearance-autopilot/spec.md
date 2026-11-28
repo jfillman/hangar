@@ -2807,13 +2807,13 @@ Model: opus for the design step, sonnet for the build.
   - the results-relay token pair: `relay-token-<cluster>` in `glidepath-eks-dev` and `platform-outcome-relay-token` in `glidepath-<cluster>`;
   - Tower's catalog-token issuer, JWKS and subject prefix, read by the Clearance core;
   - Tower's foreign-cluster issuer as each remote cluster's Clearance and gateway see it.
-  Terraform mints the random values (`random_password`, kept only in state and the store) and writes them through the Infisical provider. Where Infisical is the source, ESO's PushSecret pushes them instead. The design step chooses between the two and records why, against two rules: gitops never holds a hand-made Secret, and the owner prefers credentials that are never persisted.
+  ESO generates each value on the cluster that owns it (a `Password` generator), and a PushSecret writes it to Infisical (ESO v2.8.0's Infisical provider supports PushSecret). The other cluster's ExternalSecret reads it from there. The value lives only in Infisical and the two clusters' Secrets; it is never in Terraform state or git (AW-Q1, 2026-11-28). The design step settles which cluster generates each pair and how the reading side waits for the first push, without a failing sync loop.
   A doctor check (N-3, or a stand-in script until N-3 exists) compares the two sides by hash and reports a mismatch by name, never by value.
 - **Done when.**
   - On a rebuilt cluster, a release record moves from `merged` to `healthy` with no hand step (live).
   - Rotating one relay token updates both sides, and the relay keeps working (live).
   - A deliberately mismatched pair is reported by the check, with no value printed (negative).
-- **Owner steps.** Approve the design step's choice (one Strip Board ask).
+- **Owner steps.** Decide AW-Q1 (A-42).
 
 ### AW-7 · Apron renders the core's trusted clusters from the fleet
 <!-- pkg status=proposal wave=AW depends=AW-3 -->
@@ -2872,16 +2872,20 @@ Model: opus for the design step, sonnet for the build.
 
 - **Repos.** hangar-infra (`stacks/40-clusters`), apron (Tower trust), docs.
 - **Depends on.** M-2 (done 2026-11-28).
-- **Build.** An EKS cluster takes exactly one OIDC identity provider config, and changing its `client_id` replaces it. M-2 therefore had a 20 to 40 minute window per cluster in which Tower couldn't read eks-dev and eks-man's Prometheus couldn't write. The design step picks the way out and records it:
+- **Build.** An EKS cluster takes exactly one OIDC identity provider config, and changing its `client_id` replaces it. M-2 therefore had a 20 to 40 minute window per cluster in which Tower couldn't read eks-dev and eks-man's Prometheus couldn't write. The recommendation (AW-Q2) is option (c): keep the OIDC config and make the window planned. Build (c) unless the owner's answer on A-43 says otherwise; the options considered were:
   - (a) EKS access entries for Tower's role, through EKS Pod Identity or IRSA from eks-man, instead of the OIDC config, so the identity provider config is no longer on Tower's path;
   - (b) a second, permanent provider path kept for break-glass reads;
   - (c) accepting the window, with a documented maintenance procedure and a Tower banner while a cluster's trust is being replaced.
-  Every identity that rides the provider config is covered, not only Tower: eks-man's Prometheus remote-writes to eks-dev through it too, so each option says how Prometheus keeps write access. The design also covers the lifetime cap that install.md lists as a known gap (an EKS OIDC config can't refuse tokens longer than 600 s), because (a) removes it.
+  For (c), the build is:
+  - a written procedure in install.md for any change to a cluster's identity provider config: announce, apply, wait for ACTIVE, verify;
+  - a Tower banner, driven by a registry or ConfigMap flag, shown while a cluster's trust is being replaced;
+  - an alert that fires on Prometheus remote-write refusals, so a window is never silent.
+  Every identity that rides the provider config is covered, not only Tower: eks-man's Prometheus remote-writes to eks-dev through it too. The lifetime cap that install.md lists as a known gap (an EKS OIDC config can't refuse tokens longer than 600 s) stays a known gap under (c).
 - **Done when.**
-  - The decision is recorded in hangar decisions and this spec.
-  - If (a) or (b): a trust change on eks-dev shows no 401 in Tower's logs and no refused remote write in Prometheus's logs during the change (live).
-  - If (c): the procedure is in install.md, and the banner shows during a test replacement.
-- **Owner steps.** The decision (one Strip Board ask), and the `terraform apply` runs.
+  - The procedure is in install.md.
+  - The banner shows for the cluster being changed during a test replacement (live).
+  - The remote-write alert fires during that window and clears after it (live).
+- **Owner steps.** Confirm AW-Q2 (A-43), and the `terraform apply` runs.
 
 ### AW-11 · No app left silently OutOfSync
 <!-- pkg status=proposal wave=AW -->
@@ -2932,14 +2936,15 @@ Model: sonnet.
     - validates every manifest against its schema (kubeconform with the CRD catalog);
     - refuses hostAliases and private LAN addresses, which are lab-only.
   - The check is required on main by a ruleset.
-  - CodeRabbit is enabled on the three repos, or the decision not to is recorded (it reviews rendered YAML poorly).
+  - CodeRabbit is enabled on the three repos (AW-Q3), and each repo's `.coderabbit.yaml` limits its review with path filters to the hand-written files: `cluster.yaml`, `clusters.yaml` and the fleet file. Every rendered path is excluded.
   - GitHub Actions queued about an hour with seven PRs open on 2026-11-28. Add per-workflow concurrency groups that cancel superseded runs on the same PR, and record whether self-hosted runners on eks-dev are worth their cost.
 - **Done when.**
   - A render PR with a hand edit fails the drift check (negative).
   - A hostAlias in a render fails (negative).
   - The checks are required on all three repos.
   - A second push to a PR cancels the first run.
-- **Owner steps.** Enable CodeRabbit on the repos (GitHub App settings), or decline it.
+  - On a PR that changes `cluster.yaml` and rendered files, CodeRabbit reviews `cluster.yaml` only (live).
+- **Owner steps.** Enable the CodeRabbit App on the three repos (GitHub App settings).
 
 ### Sequencing
 
@@ -2955,6 +2960,6 @@ Model: sonnet.
 
 | # | Question | Blocks | Recommendation | Decides |
 | --- | --- | --- | --- | --- |
-| AW-Q1 | Mint cross-cluster secrets in Terraform, or in Infisical with ESO PushSecret | AW-6 | An ESO generator plus PushSecret through Infisical: the value lives only in Infisical and the two clusters' Secrets. Terraform's `random_password` would keep every token in plain text in the S3 state, a second long-lived copy. Revised 2026-11-28 | Owner (A-42) |
+| AW-Q1 | Mint cross-cluster secrets in Terraform, or in Infisical with ESO PushSecret | AW-6 | An ESO generator plus PushSecret through Infisical: the value lives only in Infisical and the two clusters' Secrets. Target ESO v2.8.0, the version running on eks-dev 2026-11-28, whose Infisical provider supports PushSecret (its provider docs). Terraform's `random_password` would keep every token in plain text in the S3 state, a second long-lived copy. Revised 2026-11-28 | Owner (A-42) |
 | AW-Q2 | Tower's cluster access: OIDC config, EKS access entries, or both | AW-10 | Keep the OIDC config and accept the window (option c), with a written procedure and a Tower banner. Access entries are EKS-only (the fleet also runs kind and kiac), they turn Tower's federated `hangar:<home>:...` user into a per-account IAM role (RBAC and the actor flow get reworked, with a cross-account assume-role per cluster), and Prometheus's remote write through the API server proxy can't use an IAM token. Trust changes are rare. Revisit if a second change happens or a buyer needs the lifetime cap. Revised 2026-11-28 | Owner (A-43) |
 | AW-Q3 | CodeRabbit on the gitops repos | AW-13 | On, with path filters: review only the hand-written files (`cluster.yaml`, `clusters.yaml`, the fleet file) and skip the rendered output. The drift and schema checks cover renders. Revised 2026-11-28 | Owner (A-44) |
