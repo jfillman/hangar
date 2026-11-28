@@ -14,6 +14,8 @@ Nov 2, 2026 · @James
 
 **Revised 2026-11-28, owner decisions.** N-Q2: a dedicated Clearance domain, with the name still to be chosen. N-Q4: the Warn window is 7 days, every protected app synced, and no unexplained would-deny. SDK-Q1: packs are trusted by default only when first-party or signed by a signer the subscriber lists, by key or by keyless identity. N-Q6: no operator, so N-14 is dropped.
 
+**Revised 2026-11-28, close-out.** The owner set a rule: no new series until every existing series is finished (see [No new series](#how-to-use-this-spec)). Every package line's status was reconciled against merged PRs, release notes, the code at v0.58.0 and the Strip Board. 73 tags changed. G-TF, O and I are closed. G-ARGO-7 is retargeted from the retired lab to eks-dev and eks-prod. The Later row gains every deferred package. A close-out table in [Sequencing](#sequencing) says what finishes each series.
+
 **Revised 2026-11-28, lessons from the AWS install.** The owner's review [Hangar on AWS: lessons learned](https://claude.ai/artifact/UFfvqr9c3JAxQQ6uHPDQfD) is folded in as a new series, [AW: lessons from the AWS install](#work-packages-aw) (AW-1 to AW-13), appended after the last section so every existing section number holds. Every open bug (13, 14), gotcha, recommendation and open item has a package or a Strip Board step, and a table maps each finding to where it lands. Six findings from the managing session's first day on AWS are added: the core's single foreign-cluster slot (I-87), the gate's unrouted grant reads (apron#311), EKS's one identity provider config per cluster (M-2), a manual-sync app left OutOfSync, gitops repos with no CI, and evidence features off by default. One row is added to the waves table.
 
 **Revised 2026-11-28, the gate SDK and subject kinds.** The owner's proposal "Clearance gate SDK and subject kinds: spec" (2026-11-25) is folded in as a new series, [SDK: the gate SDK and subject kinds as data](#work-packages-sdk). It keeps the proposal's ids SDK-1 to SDK-8 and adds SDK-9 to SDK-14, including the owner's idea of 2026-11-28 that AI writes the gate files and people approve what they mean (SDK-13, SDK-14). A table maps every piece onto existing work (the provider protocol, conformance, policy bundles, I-1's classes, the CMP's tree root, N-4's enrollment, O-1, G-TF-3, C-16), so nothing is built twice. Twelve refinements are recorded, several of them found by the worked exercise [Terraform on the CLI Gate](https://claude.ai/artifact/6QKHtqeQGsoKafb8USCiRw), which rebuilds today's Terraform gate as one `gate.yaml` and one kind pack. One row is added to the waves table.
@@ -81,6 +83,10 @@ Most packages end with the same chain, run by the managing agent one step per co
 3. The apron PR bumps the image digest and env; render gitops-hangar-dev over a clean `git archive origin/main` export and diff; the gitops PR touches exactly the expected files.
 4. Watch the Argo sync on hangar-dev; an env-only or hook-only change may need a refresh annotation.
 5. Verify live with evidence (an evidence sequence number, a kubectl or curl output) and record it in memory and the roadmap.
+
+### No new series
+
+**Owner rule, 2026-11-28: no new series may be added to this spec until every existing series is finished.** A new finding goes into the closest existing series. See [Close-out plan](#sequencing) for what finishes each series.
 
 ### The done bar
 
@@ -286,7 +292,7 @@ Four decisions sit under these rows and are called out in section 14: what the g
 Eight packages split today's in-process gateway into its two real parts: a Clearance core service that decides and records, with its own image, and the Autopilot AI gateway that enforces and calls it. Deployment configuration moves to match. Agents keep working throughout; each package leaves hangar-dev working and the evidence chain unbroken. The order is R-1, R-6 and R-8 first (they change no deployment), then R-2, R-3, R-5 and R-7, then R-4 as one cutover on hangar-dev.
 
 ### R-1 · Core API, provider protocol and conformance harness
-<!-- pkg status=live wave=W0 -->
+<!-- pkg status=done wave=W0 -->
 
 - **Repos.** clearance. The core is written in Go from this package on (section 12, Languages); the Python modules that stay with Clearance are ported, not wrapped.
 - **Depends on.** Nothing. First package.
@@ -301,7 +307,7 @@ Eight packages split today's in-process gateway into its two real parts: a Clear
 - **Rollout.** Clearance release; no deployment change yet. The same PR set records the boundary decided on 2026-11-02 as a new decision in hangar `docs/autopilot/decisions.md` (amending D16) and updates `design.md` section 0.1's split table.
 
 ### R-2 · Clearance's own image and chart
-<!-- pkg status=live wave=W1 -->
+<!-- pkg status=done wave=W1 -->
 
 - **Repos.** clearance.
 - **Depends on.** R-1.
@@ -310,7 +316,7 @@ Eight packages split today's in-process gateway into its two real parts: a Clear
 - **Rollout.** Clearance release; the image and chart exist before anything on hangar-dev changes.
 
 ### R-3 · The AI gateway moves to Autopilot
-<!-- pkg status=live wave=W1 -->
+<!-- pkg status=done wave=W1 -->
 
 - **Repos.** autopilot first (add), then clearance (remove), then backstage (the Autopilot plugin's reads).
 - **Depends on.** R-1, R-2.
@@ -321,7 +327,7 @@ Eight packages split today's in-process gateway into its two real parts: a Clear
 - **Rollout.** Gateway tag plus a clearance release; deployed together with R-4 and R-7.
 
 ### R-4 · The cutover on hangar-dev
-<!-- pkg status=live wave=W1 -->
+<!-- pkg status=done wave=W1 -->
 
 - **Repos.** apron, gitops-hangar-dev, backstage, clearance docs, autopilot docs.
 - **Depends on.** R-2, R-3, R-7.
@@ -330,7 +336,7 @@ Eight packages split today's in-process gateway into its two real parts: a Clear
 - **User steps.** Merge the apron, gitops and backstage PRs if the classifier refuses; rerun the tunnel installer; update the Claude Code MCP config to the new host.
 
 ### R-5 · Policy bundles and Hangar vocabulary
-<!-- pkg status=live wave=W1 -->
+<!-- pkg status=done wave=W1 -->
 
 - **Repos.** clearance, autopilot, apron, glidepath docs.
 - **Depends on.** R-1, R-3. Live-scope read decided 2026-11-02 (section 14, #3).
@@ -338,7 +344,7 @@ Eight packages split today's in-process gateway into its two real parts: a Clear
 - **Done when.** The core carries no Hangar vocabulary; the Hangar deployment decides exactly as before (same denials, same rule ids, same records) in autopilot's tests; a Glidepath contract change no longer needs a Clearance release.
 
 ### R-6 · Evidence record v1
-<!-- pkg status=live wave=W0 -->
+<!-- pkg status=done wave=W0 -->
 
 - **Repos.** clearance, hangar docs.
 - **Depends on.** Nothing; do it early, since records written after the freeze must not migrate again.
@@ -346,7 +352,7 @@ Eight packages split today's in-process gateway into its two real parts: a Clear
 - **Done when.** The schema is published and versioned; every writer emits v1 in tests; verify passes across the v0 to v1 boundary on a copy of the lab chain.
 
 ### R-7 · Clearance as its own Apron component
-<!-- pkg status=live wave=W1 -->
+<!-- pkg status=done wave=W1 -->
 
 - **Repos.** apron, gitops-hangar-dev, hangar docs.
 - **Depends on.** R-2.
@@ -354,7 +360,7 @@ Eight packages split today's in-process gateway into its two real parts: a Clear
 - **Done when.** The hangar-dev render touches exactly the expected files; Argo Applications `clearance` and `autopilot-gateway` are Synced and Healthy; R-4's live checks pass.
 
 ### R-8 · Hygiene, docs and release automation
-<!-- pkg status=built wave=W0 -->
+<!-- pkg status=done wave=W0 -->
 
 - **Repos.** clearance, autopilot, hangar, airframe (user), apron.
 - **Depends on.** Nothing; runs alongside R-1.
@@ -443,7 +449,7 @@ Nine packages finish the gateway as the design defines it: a conformant runtime 
 - **Done when.** Six Preflight cases pass and their seeded bad runs fail in CI on hangar-dev; the score lands in the record.
 
 ### A-7 · Runtime images and run polish
-<!-- pkg status=built wave=W2 -->
+<!-- pkg status=done wave=W2 -->
 
 - **Repos.** autopilot, apron, gate-api (user).
 - **Depends on.** R-3.
@@ -470,7 +476,7 @@ Nine packages finish the gateway as the design defines it: a conformant runtime 
 - **Why now and not in R-3.** Moving the code and rewriting it in one step would leave no working reference to compare against; R-3 keeps the Python gateway as that reference.
 
 ### A-10 · The Skyport agents on the cluster
-<!-- pkg wave=W5 -->
+<!-- pkg status=later wave=W5 -->
 
 Added 2026-11-09 for W5. A-8 wrote the definitions and Preflight cases, but they have never been deployed: the gateway loads only the top level of `agents/`, and no `Agent` XR pins them. This package deploys them as a team's own agents, so the image keeps only the core platform set.
 
@@ -493,7 +499,7 @@ Added 2026-11-09 for W5. A-8 wrote the definitions and Preflight cases, but they
 Eleven packages complete the shared core as the architecture defines it: a signed token, an attestation signed after the sync outcome, a witnessed ledger of hashes, an open verifier, the packet, the outage and coverage machinery, provenance confidence, recorded policy verdicts, an AuthZEN decision point, and the read API the gates need. Three product lines (Slack approvals, the Infisical provider, the hosted App) are listed last and run after the gates.
 
 ### C-1 · The clearance token
-<!-- pkg status=live wave=W2 -->
+<!-- pkg status=done wave=W2 -->
 
 - **Repos.** clearance. Decision in section 14 (format).
 - **Depends on.** R-1, R-6.
@@ -501,7 +507,7 @@ Eleven packages complete the shared core as the architecture defines it: a signe
 - **Done when.** Token tests cover issue, verify, expiry, replay and a changed digest; the api serves the feed; the signing key is a file in the lab and a KMS reference in the chart values.
 
 ### C-2 · The attestation signer, and C-2a the signing identity
-<!-- pkg status=built wave=W3 -->
+<!-- pkg status=done wave=W3 -->
 
 - **Repos.** clearance; glidepath and apron for C-2a.
 - **Depends on.** R-6, C-1, G-ARGO-3 (outcomes) for the first real attestation.
@@ -530,7 +536,7 @@ Hangar gets one offline root and one Fulcio intermediate per cluster, and a vers
 - **Done when:** on a kind cluster, a recorder attestation and an agent commit signature verify with `clearance verify` using only the published trusted root, before and after a simulated intermediate rotation; then the same holds on hangar-dev with the real chain.
 
 ### C-3 · The ledger
-<!-- pkg status=built wave=W4 -->
+<!-- pkg status=done wave=W4 -->
 
 - **Repos.** clearance, apron.
 - **Depends on.** R-6.
@@ -538,7 +544,7 @@ Hangar gets one offline root and one Fulcio intermediate per cluster, and a vers
 - **Done when.** Truncating the ledger and re-signing is refused by the witness; rotating the signing key leaves old entries verifiable; an altered row is named; a witness outage during a tier 3 change makes the change wait and the assurance state shows it.
 
 ### C-4 · `clearance verify`
-<!-- pkg status=built wave=W4 -->
+<!-- pkg status=done wave=W4 -->
 
 - **Repos.** clearance (Apache 2.0, its own small package so it stays installable alone).
 - **Depends on.** C-3, C-5.
@@ -546,7 +552,7 @@ Hangar gets one offline root and one Fulcio intermediate per cluster, and a vers
 - **Done when.** A 30-day lab packet verifies on a machine that cannot reach the recorder; each tamper case in C-3 fails with the right message.
 
 ### C-5 · Packet v1 and control mappings
-<!-- pkg status=built wave=W4 -->
+<!-- pkg status=done wave=W4 -->
 
 - **Repos.** clearance, hangar docs.
 - **Depends on.** R-6, C-2, C-3, O-1 (the schema with the six coverage states and the health record, so the packet is not frozen without them) and C-14.
@@ -554,7 +560,7 @@ Hangar gets one offline root and one Fulcio intermediate per cluster, and a vers
 - **Done when.** A 30-day lab packet that includes failures, a rollback and a deliberate bypass renders in all three forms, verifies with C-4, and the coverage statement counts match the records.
 
 ### C-6 · Outage policy, coverage states, break-glass and exceptions
-<!-- pkg status=built wave=W2 -->
+<!-- pkg status=done wave=W2 -->
 
 - **Repos.** clearance.
 - **Depends on.** R-6, R-1.
@@ -581,7 +587,7 @@ Hangar gets one offline root and one Fulcio intermediate per cluster, and a vers
 - **Done when.** A deployment record on hangar-dev carries the engine, version and verdict, and a changed `clearance.yaml` commit changes the ref.
 
 ### C-9 · The Traefik Hub adapter
-<!-- pkg status=built wave=W2 -->
+<!-- pkg status=later wave=W2 -->
 
 - **Repos.** clearance.
 - **Depends on.** R-1, whose evaluation API is already the AuthZEN decision point: a customer who runs Traefik Hub can point the Sovereign Trust Plane at it and get Clearance's tiers and structured denials.
@@ -589,7 +595,7 @@ Hangar gets one offline root and one Fulcio intermediate per cluster, and a vers
 - **Done when.** A recorded-format test passes; the live check waits for a Hub licence or a partner who runs one.
 
 ### C-10 · clearance-api for the gates
-<!-- pkg status=live wave=W2 -->
+<!-- pkg status=done wave=W2 -->
 
 - **Repos.** clearance, backstage (vendored contract only).
 - **Depends on.** C-1.
@@ -597,7 +603,7 @@ Hangar gets one offline root and one Fulcio intermediate per cluster, and a vers
 - **Done when.** The grant-sync agent (G-ARGO-3) and Tower both read the new routes live; the stream replaces Tower's polling in a follow-up.
 
 ### C-14 · Approver independence extends to automation
-<!-- pkg status=built wave=W4 -->
+<!-- pkg status=done wave=W4 -->
 
 - **Repos.** clearance, hangar docs. Added 2026-11-07 from the Underwriting companion; the Architecture's chapter 04 invariants and its decisions table carry it as decided.
 - **Depends on.** C-1 (the token's approvals block), R-6.
@@ -609,7 +615,7 @@ Hangar gets one offline root and one Fulcio intermediate per cluster, and a vers
 ### Later in this series
 
 ### C-11 · Slack approvals
-<!-- pkg status=later -->
+<!-- pkg status=done -->
 
 One-tap approve or deny for held changes, identity still resolved through the IdP. After the Argo gate is live.
 
@@ -625,6 +631,7 @@ Tenancy by installation, a KMS for the key, per-installation rate limits, the pu
 
 
 ### C-15 · Warm-standby core
+<!-- pkg status=proposal -->
 
 Added 2026-11-12 (owner). Since 2026-11-27, the production install profile depends on it (N-series). A subscriber has one Clearance core: one chain, one ledger, one packet. Every gate, gateway and collector depends on it, and it runs as one replica, so a node loss or a bad rollout stalls gated deploys and agent calls everywhere until it is back. The core already takes a PostgreSQL advisory lock as the chain's only writer. This package runs a second replica that waits on that lock and takes over when the leader goes, and proves it with a failover test.
 
@@ -642,6 +649,7 @@ Added 2026-11-12 (owner). Since 2026-11-27, the production install profile depen
 - **Owner steps.** None expected.
 
 ### C-16 · Bring your own gateway and CI
+<!-- pkg status=later -->
 
 Added 2026-11-12 (owner). Clearance is meant to install alone, for a team that has its own CI/CD and its own agent gateway. The contract already exists and is Clearance's, not shared among Hangar's products: the published API (`contract/clearance-core.json`, `clearance-api.json`), the provider protocol, AuthZEN 1.0 for runtime decisions, policy bundles, and the conformance harness. Autopilot and Glidepath are its first clients. Four things stand between that and a team using it without Hangar.
 
@@ -652,12 +660,12 @@ Added 2026-11-12 (owner). Clearance is meant to install alone, for a team that h
   1. **C-16a A neutral default vocabulary.** The receipt and trailer vocabulary is configuration, but its defaults still say Hangar: the `Hangar-*` commit trailers (`CLEARANCE_TRAILER_PREFIX`) and the `X-Hangar-On-Behalf-Of` header (`CLEARANCE_ON_BEHALF_OF_HEADER`). Make the product defaults `Clearance-*` and `X-Clearance-On-Behalf-Of`, and have Hangar set its own values explicitly in apron, so nothing on Hangar changes. Check every other default for a Hangar name (the vocabulary package, `internal/vocab`) and move it the same way.
   2. **C-16b Runtime conformance on record.** `clearance conformance --role runtime` is shown passing only for the Argo CD and Terraform paths in Clearance's docs. Run it against Autopilot's gateway and against a minimal reference gateway (C-16c), record both passes in `docs/provider-protocol.md`, and run the reference one in Clearance's CI.
   3. **C-16c A reference gateway and a reference deploy, in the repo.** `examples/byo/`: a small agent gateway (a few hundred lines) that asks `POST /access/v1/evaluation` before each tool call, applies the spend, opens a pull request, posts the outcome with its receipt (`repo`, `pr`, `commit`, `branch`, `paths`) and writes the trailers; a policy bundle for its two or three tools; and a GitHub Actions workflow that registers its deploy with `clearance register` and deploys to a GitHub environment behind Clearance's deployment protection rule. It runs against `clearance core --memory` in CI.
-  4. **C-16d The guide.** Moved to N-9 on 2026-11-27, where it becomes part of the getting-started path. `docs/byo.md`: install Clearance alone (the chart, PostgreSQL, the GitHub App), wire your gateway (the four calls and the trailers), wire your CI (register, Terraform, Argo CD, or the raw protocol for any other tool), turn on observation, and read a packet, using the C-16c example throughout. It states the limits: GitHub only for the App, provenance and register (GitLab and Bitbucket would need adapters), and what a team gives up without the Argo CD gate.
+  4. **C-16d The guide.** Moved to N-9 on 2026-11-27, where it becomes part of the getting-started path. `docs/byo.md`: install Clearance alone (the chart, PostgreSQL, the GitHub App), wire your gateway (the four calls and the trailers), wire your CI (register, Terraform, Argo CD, or the raw protocol for any other tool), turn on observation, and read a packet, using the C-16c example throughout (since 2026-11-28 N-9 builds that example; C-16b stays Later). It states the limits: GitHub only for the App, provenance and register (GitLab and Bitbucket would need adapters), and what a team gives up without the Argo CD gate.
 - **Done when.** On a fresh kind cluster with only Clearance installed, the reference gateway's agent opens a pull request that Clearance's App vouches for (`Clearance / agent-identity` and `agent-scope` confirmed), the reference workflow's deploy is held and cleared through the deployment protection rule, and a packet built from that chain verifies offline. Hangar's own trailers and headers are unchanged.
 - **Owner steps.** A GitHub org or account for the example's App installation, if the lab's cannot be used.
 
 ### C-17 · Hybrid mode: the connector, the relay and reconciliation
-<!-- pkg status=proposal depends=C-13,C-15 -->
+<!-- pkg status=later depends=C-13,C-15 -->
 
 Folded in 2026-11-16 from the owner's document "Clearance hosted App with a subscriber-hosted core" (2026-11-12), written there as an addition to C-13. The design, flows, credentials, failure modes and threat model are in the section [Hybrid mode](#hybrid-mode); this package is its build plan.
 
@@ -673,7 +681,7 @@ Folded in 2026-11-16 from the owner's document "Clearance hosted App with a subs
 - **Owner steps.** The open questions in the Hybrid mode section: default data mode, long-poll or WebSocket baseline, the queue window, whether a subscriber may run their own relay.
 
 ### A-11 · Agent provisioning hardening (parachute test findings, 2026-11-12)
-<!-- pkg status=built -->
+<!-- pkg status=done -->
 
 **Why.** The owner's parachute test (six runs of the `parachute` agent, same free-form prompt) provisioned the app only with manual help. Each run spent 14 to 16 `airframe.plan` calls guessing the AppSpec; three runs produced three different specs, one silently dropped the env vars and canary; `airframe.apply` failed twice with a bare "backend error" and once refused with APPLY-EXISTS on a file onboarding creates; the Flight half (prod) was left for a person to write. Tokens were not the problem (about 50k charged per run); predictability was.
 
@@ -708,7 +716,7 @@ Nine packages take the deployment gate from soft (a PaC check and grants in Post
 - **Done when.** Each spike has a recorded result on a scratch namespace of hangar-prod in Warn mode; the design section names the chosen shapes.
 
 ### G-ARGO-2 · ClearanceGrant and the admission policy
-<!-- pkg status=built wave=W3 -->
+<!-- pkg status=done wave=W3 -->
 
 - **Repos.** clearance (`providers/argocd/crd`), apron, gitops-hangar-prod.
 - **Depends on.** G-ARGO-1, C-1.
@@ -716,7 +724,7 @@ Nine packages take the deployment gate from soft (a PaC check and grants in Post
 - **Done when.** envtest covers admit, refuse (unlisted object, hash mismatch, expired grant, other writer), and the has()-guard cases; the rendered prod repo diff touches only the new files; applied in Warn mode on a scratch namespace of hangar-prod first.
 
 ### G-ARGO-3 · The Argo CD agent: grant sync, outcomes, exceptions
-<!-- pkg status=built wave=W3 -->
+<!-- pkg status=done wave=W3 -->
 
 - **Repos.** clearance (`providers/argocd/agent`, its own image and chart entry).
 - **Depends on.** G-ARGO-2, C-10, R-1.
@@ -724,7 +732,7 @@ Nine packages take the deployment gate from soft (a PaC check and grants in Post
 - **Done when.** Conformance passes against a fake Argo; on hangar-prod a cleared change produces a grant within 30 s and an outcome record after the sync; a `kubectl apply` into a protected namespace appears as an exception within the interval.
 
 ### G-ARGO-4 · The Config Management Plugin
-<!-- pkg status=built wave=W3 -->
+<!-- pkg status=done wave=W3 -->
 
 - **Repos.** clearance (`providers/argocd/cmp`), apron.
 - **Depends on.** G-ARGO-1, C-1, C-6.
@@ -732,7 +740,7 @@ Nine packages take the deployment gate from soft (a PaC check and grants in Post
 - **Done when.** Unit tests with recorded renders; a render of gate-api prod through the CMP equals the Tekton `clearance-gate` render for the same head (G-ARGO-8); on hangar-prod a tier 1 change syncs with annotations and a tier 3 denial shows ComparisonError.
 
 ### G-ARGO-5 · The PreSync wait
-<!-- pkg status=built wave=W3 -->
+<!-- pkg status=done wave=W3 -->
 
 - **Repos.** clearance (`providers/argocd/wait`, a tiny image).
 - **Depends on.** G-TF-2's `wait` route (shared), G-ARGO-4.
@@ -740,24 +748,26 @@ Nine packages take the deployment gate from soft (a PaC check and grants in Post
 - **Done when.** A held change shows the wait in the Argo UI on hangar-prod and proceeds when cleared in Tower; a sync with `--strategy apply` is still refused at admission.
 
 ### G-ARGO-6 · Outcome to attestation, and the release-record join
-<!-- pkg status=built wave=W3 -->
+<!-- pkg status=done wave=W3 -->
 
 - **Repos.** clearance, glidepath.
 - **Depends on.** G-ARGO-3, C-2.
 - **Build.** A `deploy.outcome` triggers the signer; `GET /v1/clearances/{id}` shows outcome, attestation reference and Rekor index; Glidepath's `clearance-gate` task writes `clearanceId` and `treeDigest` into the release-tracking ConfigMap and the release log, and `GET /v1/apps/{app}/releases/{chainId}` returns them, so Tower and the packet can join a release to its clearance without guessing.
 - **Done when.** A real hangar-prod release shows the joined chain: PR, change, grant, outcome, attestation, release record.
 
-### G-ARGO-7 · Lab rollout on hangar-prod and the exit tests
-<!-- pkg status=in-progress wave=W4 -->
+### G-ARGO-7 · Rollout on eks-dev and eks-prod, and the exit tests
+<!-- pkg status=in-progress wave=W4 strip=W-62 -->
 
-- **Repos.** apron, gitops-hangar-prod, hangar docs.
+**Retargeted 2026-11-28.** The lab (hangar-dev, hangar-prod) is retired. The lab rollout reached Warn on hangar-prod, but its exit tests and the Warn-to-Deny flip never ran, and the lab Warn week doesn't count. The package now runs on AWS: the eks-dev core gates eks-prod's Argo CD (`clearance.gate.enabled` with `enforce: false` on eks-prod, the CMP sidecar on `argocd-apps-repo-server`, the agent in `clearance-system`). The core trusts eks-prod through `CLEARANCE_FOREIGN_CLUSTERS` (clearance v0.58.0, rendered by AW-7), and the remote gate's routes are live since apron#311. The build and done-when below hold with eks-prod in place of hangar-prod and eks-dev in place of hangar-dev. The clean Warn window before Deny is N-Q4's: at least 7 days, every protected app synced at least once, and no unexplained would-deny. The Strip Board tracks it as W-62.
+
+- **Repos.** apron, gitops-eks-dev, gitops-eks-prod, hangar docs (originally gitops-hangar-prod).
 - **Depends on.** G-ARGO-2 to 5.
 - **Build.** The prod profile gains `clearance.gate: {enabled, enforce}`; the CMP sidecar is added to the `argocd-apps` Helm values; the agent, CRD and policy render under `56-clearance-gate/`; gate-api prod opts in first, then every app with `production: true`. Rollout: Warn for a week of real releases, then Deny. Self-gating: Clearance's own releases to hangar-prod run through the gate.
 - **Done when.** The roadmap's phase 1 exit tests, run live and quoted: an agent PR to hangar-prod is held, cleared by a human, and syncs; the same change to hangar-dev auto-clears in under one second; a force-push after approval is refused at admission; a sync with `--strategy apply` that skips the hook is still refused; a ConfigMap-only change is tiered by its rendered diff and clears with the image digest unchanged; a direct `kubectl apply` to prod appears as an exception within the scan interval; with the core stopped a dev change proceeds and a secret rotation holds, both recorded on recovery.
-- **User steps.** Merge the prod gitops PRs; perform the `kubectl apply` and the force-push tests on prod; accept the Warn-to-Deny flip.
+- **User steps.** Perform the `kubectl apply` and the force-push tests on eks-prod; accept the Warn-to-Deny flip. The managing agent may merge the eks gitops PRs (Strip Board A-41).
 
 ### G-ARGO-8 · Glidepath integration
-<!-- pkg status=built wave=W4 -->
+<!-- pkg status=done wave=W4 -->
 
 - **Repos.** glidepath, backstage (Tower stops posting `hangar/release-signoff`), apron.
 - **Depends on.** G-ARGO-4 for the parity test; otherwise independent.
@@ -766,7 +776,7 @@ Nine packages take the deployment gate from soft (a PaC check and grants in Post
 - **User steps.** Rulesets on gitops repos, where the plan allows them.
 
 ### G-ARGO-9 · Conformance, identity, docs
-<!-- pkg status=built wave=W4 -->
+<!-- pkg status=done wave=W4 -->
 
 - **Repos.** clearance, hangar.
 - **Depends on.** G-ARGO-3, G-ARGO-4.
@@ -798,7 +808,7 @@ Added 2026-11-12 (owner). Today the gate protects one Application (`gate-api-pro
 The Terraform gate ships beside the Argo CD gate. It binds a clearance to the saved plan, holds between plan and apply through a CI step, and detects applies that went around it rather than claiming to prevent them. Seven packages. The lab reference is the `network/lab` workspace in jfillman/hangar-infra (S3 backend `<lab state bucket>`, key `network/lab/terraform.tfstate`), which has no CI today. Nothing in Glidepath, Autopilot or Clearance mentions Terraform yet, so every seam below is new.
 
 ### G-TF-1 · The terraform-plan subject in the core
-<!-- pkg status=live wave=W2 -->
+<!-- pkg status=done wave=W2 -->
 
 - **Repos.** clearance.
 - **Depends on.** R-1 (core API), R-6 (evidence schema v1).
@@ -808,7 +818,7 @@ The Terraform gate ships beside the Argo CD gate. It binds a clearance to the sa
 - **User steps.** None.
 
 ### G-TF-2 · Hold, release and outcome on the core API
-<!-- pkg status=live wave=W2 -->
+<!-- pkg status=done wave=W2 -->
 
 - **Repos.** clearance.
 - **Depends on.** G-TF-1, C-1 (clearance token).
@@ -818,7 +828,7 @@ The Terraform gate ships beside the Argo CD gate. It binds a clearance to the sa
 - **User steps.** None.
 
 ### G-TF-3 · The plain-CI adapter: `clearance hold`, `release`, `report`
-<!-- pkg status=built wave=W3 -->
+<!-- pkg status=done wave=W3 -->
 
 - **Repos.** clearance (`terraform.py` beside `register.py`, subcommands on the `clearance` console script, `terraform/action.yml`).
 - **Depends on.** G-TF-2.
@@ -828,7 +838,7 @@ The Terraform gate ships beside the Argo CD gate. It binds a clearance to the sa
 - **User steps.** None.
 
 ### G-TF-4 · Lab reference: hangar-infra applies through the gate
-<!-- pkg status=verified wave=W3 -->
+<!-- pkg status=done wave=W3 -->
 
 - **Repos.** hangar-infra (new `.github/workflows/terraform.yaml`, `clearance.yaml`), apron and gitops-hangar-dev (`autopilot.githubWorkflows` gains `repo:jfillman/hangar-infra:*`), clearance docs.
 - **Depends on.** G-TF-3; the existing GitHub Actions to AWS federation used by the keyless deployers; the Cloudflare tunnel path list, which already forwards `POST /v1/clearances`.
@@ -838,7 +848,7 @@ The Terraform gate ships beside the Argo CD gate. It binds a clearance to the sa
 - **User steps.** Create or reuse the IAM role the workflow assumes, run any `terraform apply` the agent is blocked from, clear the held change in Tower. Auto mode blocks the agent from applying against AWS and from creating IAM roles.
 
 ### G-TF-5 · Exception detection: drift and applies around the gate
-<!-- pkg status=built wave=W3 -->
+<!-- pkg status=done wave=W3 -->
 
 - **Repos.** clearance (a small `terraform-watch` provider controller with its own chart), apron (catalog entry).
 - **Depends on.** G-TF-2.
@@ -848,7 +858,7 @@ The Terraform gate ships beside the Argo CD gate. It binds a clearance to the sa
 - **User steps.** Run the laptop apply, create the read-only role.
 
 ### G-TF-6 · HCP Terraform run-task adapter, behind a flag
-<!-- pkg status=unverified wave=W4 -->
+<!-- pkg status=later wave=W4 -->
 
 - **Repos.** clearance.
 - **Depends on.** G-TF-2.
@@ -857,7 +867,7 @@ The Terraform gate ships beside the Argo CD gate. It binds a clearance to the sa
 - **User steps.** An HCP organization, when a partner names it.
 
 ### G-TF-7 · Conformance, provider identity and docs
-<!-- pkg status=built wave=W4 -->
+<!-- pkg status=done wave=W4 -->
 
 - **Repos.** clearance, hangar.
 - **Depends on.** R-1 (conformance harness), G-TF-3.
@@ -879,6 +889,33 @@ The refactor goes first because every gate writes through the core it produces, 
 
 Shaded cells hold work; a wave's gate is passed only with the live evidence named in its packages. The Terraform and Argo CD tracks share the core's provider protocol, token and `wait` route, so neither starts its runner-facing packages before W2's cores exist.
 
+### Close-out plan (2026-11-28)
+
+**Rule (owner, 2026-11-28): no new series until every existing series is finished.** A series is finished when each of its packages is done, dropped, or moved to the Later row by a decision recorded here or on the Strip Board. Until then:
+- a new finding becomes a package inside the closest existing series, or a row in that series' table;
+- a new review document is mapped onto the existing series, the way the AWS lessons were;
+- if something fits no series, the managing agent asks the owner with a Strip Board ask, and does not open a series itself.
+
+The statuses in every package line were reconciled on 2026-11-28 against merged PRs, the release notes, the code at clearance v0.58.0 and the Strip Board. Lab evidence still counts as done for code that runs unchanged on AWS. Live checks that were owed on hangar-dev are now owed on eks-dev. The table below says what closes each series. Series nearest to closing come first; the managing agent picks work from the top.
+
+| Series | State | What closes it |
+| --- | --- | --- |
+| G-TF | Done but G-TF-6 | **Closed.** G-TF-6 (the HCP run task) moves to Later: it needs a real HCP Terraform org to verify. G-TF-5 is absorbed by O-4 |
+| O | Done but O-6 | **Closed.** O-6 stays Later. Audit on managed clusters (EKS) is N-12, not O-3 |
+| I | Done but I-2, I-3 | **Closed.** I-2 and I-3 stay Later on their triggers |
+| R | 8 of 10 done | R-9: annotate each follow-up line with its PR. R-10: the f docs (the decisions row, the architecture pages). R-10e (retiring the lab's `/mcp` alias) and R-4's lab leftovers are dropped with the lab. R-8's two open defects (`ChangeRequest.protected`, `ModelDecision.headers` forwarding) move to Later |
+| P | P-1, P-2, P-3 done | P-3 is done with its hosted page off; enabling the page (after its security review) is a Later row. P-4 is the open question: the W6 gate requires a change to appear as an evidence item in a Vanta sandbox, and only P-4 delivers that. The owner decides (Strip Board A-46): keep P-4 as W6 work and verify it in a Vanta sandbox, or drop the Vanta item from the W6 gate and move P-4 to Later. P-5 is Later |
+| AW | AW-9 done, AW-3 in review | Finish AW-3, AW-4, AW-7, AW-10, AW-11 and AW-12 (small). Then AW-1, AW-2, AW-5, AW-6, AW-8 and AW-13 |
+| CG (plan) | CG-1 to CG-6 merged | Live checks for CG-3 to CG-6 on eks-dev, then CG-7 to CG-10. The render backstop (plan section 5.4) needs an owner: it joins CG-9 |
+| C | 13 of 17 done | C-8: one live check on eks-dev. C-11 is retagged done (built and live on the lab). C-9, C-12, C-13, C-16b and C-17 move to Later; C-16c's example moves to N-9. **C-15 (warm standby) is the one real build left**: the N-series production profile depends on it, so it stays |
+| M | M-1, M-2 done; M-3 merged | M-3 goes live (the Backstage release, then gitops-backstage#340), then M-4, M-5, M-6 |
+| G-ARGO | 8 of 10 done | G-ARGO-7 is retargeted from the retired lab to eks-dev and eks-prod (below), and absorbs Strip Board W-62. G-ARGO-10: 10e (the load test) joins the CMP hardening track (W-34); 10b and 10d stay; 10f to 10h (the lab's platform `argocd` instance) move to Later |
+| A | A-7, A-11 done | One live sweep on eks-dev for A-1, A-3, A-4, A-5 and A-6, after AW-3. A-9: remove the Python gateway and record the load-test p99. A-2 (on ID-JAG), A-8 and A-10 (the Skyport agents, one effort) move to Later |
+| N | N-6 built | Real work. N-6 goes live with 0.58.0. N-7's cutover waits on the product domain (Strip Board Y-55); its build doesn't. N-14 is dropped |
+| SDK | SDK-1 in review | Real work: SDK-2 to SDK-14 |
+
+Lab-only items dropped with the lab, so they are not owed on AWS: R-4's leftovers, R-10e, A-9's 7-day canary, and A-11 item k (the lab's PaC flake). One date moves: the W4 gate's 30-day packet re-run (due 2026-12-09) needed the hangar-dev chain. eks-dev's ledger started on 2026-11-28, so a 30-day AWS packet is possible from 2026-12-28. **Decided 2026-11-28 (owner, A-45): re-run on eks-dev from 2026-12-28.**
+
 ### Waves and their entry conditions
 
 | Wave | Packages | Starts when | Gate at the end |
@@ -887,14 +924,14 @@ Shaded cells hold work; a wave's gate is passed only with the live evidence name
 | W1 Split | R-2, R-3, R-5, R-7, then R-4 | W0 done | **Installs alone**: the chart's install test passes on a bare kind cluster, and R-4's live checks pass on hangar-dev with the chain unbroken |
 | W2 Gate cores | C-1, C-6, C-8, C-9, C-10; G-ARGO-1; G-TF-1, G-TF-2; A-1, A-4, A-5, A-7 | W1 gate passed | Signed tokens issued; the grant feed served; both subject kinds registered; the Argo design pass recorded with spike results |
 | W3 Hard gates | G-ARGO-2 to 6; G-TF-3, 4, 5; C-2a, C-2, C-7 | W2 done; C-2a's design is decided and its key ceremony (user) can run any time before | **Hard gate on prod**: G-ARGO-7's exit tests, plus a Terraform plan cleared, applied and matched (G-TF-4) |
-| W4 Ledger | C-3, C-4, C-5; O-1 and C-14 first, before C-5; I-1; G-ARGO-7, 8, 9; G-TF-6, 7; A-2, A-3, A-6, A-9; R-9 alongside | W3 gate passed (G-ARGO-7's exit tests and the Terraform lab run are the owner steps still open at the 2026-11-07 revision) | **Packet verifies**: a 30-day lab packet verifies offline against witnessed checkpoints, both providers pass conformance, and the packet's coverage statement carries the six coverage states and the health summary (blind where no collector exists yet) **Closed by the owner 2026-11-09**, on an 11-day packet. 30-day re-run due 2026-12-09; see the W4 build report. |
+| W4 Ledger | C-3, C-4, C-5; O-1 and C-14 first, before C-5; I-1; G-ARGO-7, 8, 9; G-TF-6, 7; A-2, A-3, A-6, A-9; R-9 alongside | W3 gate passed (G-ARGO-7's exit tests and the Terraform lab run are the owner steps still open at the 2026-11-07 revision) | **Packet verifies**: a 30-day lab packet verifies offline against witnessed checkpoints, both providers pass conformance, and the packet's coverage statement carries the six coverage states and the health summary (blind where no collector exists yet) **Closed by the owner 2026-11-09**, on an 11-day packet. 30-day re-run moved to eks-dev, from 2026-12-28 (owner, A-45, 2026-11-28): the lab chain it needed is retired; see the W4 build report. |
 | W5 Observation | O-2, O-3, O-4, O-5; A-10 alongside (not part of this gate) | W4 gate passed; O-3 also needs G-ARGO-7's gate live on hangar-prod | **Coverage is verified, not assumed**: a `kubectl apply` and a console security-group change appear in the packet's exceptions with actor, diff and resolution; a Secret change appears with no value recorded; a `StopLogging` call appears as a monitoring-protection event and flips the account's health; with a collector stopped the packet reports a blind window, not a clean one; the reconciler and the collector report one exception, not two |
 | W6 Clearinghouse | P-1, P-2, P-3, P-4 | W5 gate passed (P-1 and P-4 may start after W4, since they need only the packet). Status 2026-11-14: all four packages merged to clearance main (clearance#169, #170, #171, #172), proven against fakes, not released or deployed | **Accepted and verifiable by a stranger**: a fake assurance provider pulls a packet under a time-boxed credential and signs a receipt that the next packet carries; a 25-record sample verifies offline; a verification statement verifies on the hosted page (the lab run proves it against fakes: a fake assurance provider, offline sample verify, a fake GRC API; the hosted proof on verify.clearance.hangarplatform.dev is the Cloud K2 gate) with all seven checks (the lab run accepts a statement that prints "not yet independently witnessed"; the external witness is deferred to before the Cloud K2 gate, where all seven checks green is proven), shows revoked when revoked, and prints a blind window when there was one; a change appears as an evidence item in a Vanta sandbox with a link back |
 | M Tower across the fleet | M-1 and M-2 in parallel, then M-3, then M-4 and M-5, then M-6 | The clearance-gate split is live on eks-dev (2026-11-26); independent of the W-gates | **Tower sees the fleet**: M-6's exit test (eks-man, eks-dev and eks-prod workloads in Tower, a test cluster added and removed through the registry alone) |
 | N Install and day-2 | N-6, N-7, N-11, N-13 now; N-1, then N-2, N-3, N-8; then N-4, N-9, N-10, N-12; then N-5 (N-14 dropped) | Now; independent of the W-gates (alongside W-34's CMP track) | **A stranger installs it**: quickstart to a verified packet in under an hour from the guide alone (ten minutes scripted), a standard install on AWS green in doctor, a gated upgrade (N-6e), and a clean uninstall |
 | SDK Gate SDK and subject kinds | SDK-1; then SDK-2, SDK-3, SDK-9; then SDK-4, SDK-8, SDK-13; then SDK-5, SDK-6 (Terraform), SDK-14; then SDK-10, SDK-11, SDK-7; SDK-12 on a trigger | Now; independent of the W-gates; shares N-3 and N-4 with the N-series | **A kind the core has never seen**: a third-party gate written from the guide passes conformance with no core release; Terraform runs on the generic engine with identical decisions on the live lab; a packet prints three kinds side by side and verifies offline |
 | AW Lessons from the AWS install | AW-3 and AW-9 first (the two open bugs); AW-1, AW-4, AW-8, AW-11, AW-12, AW-13 now; AW-2 and AW-5 after AW-1; AW-6 after AW-3; AW-7 after AW-3 and the I-87 release, before W-62's eks-prod gate; AW-10 after its decision | Now; independent of the W-gates | **A rebuild needs no hand step**: one AWS cluster rebuilt from an empty account by install.md alone, every app Healthy, a release through every gate with two approvers and no break-glass, its record reaching `healthy` |
-| Later | O-6, P-5, I-2, I-3, A-8, C-11, C-12, C-13, section 13 | A paying partner, a second accepting firm, ten opted-in tenants, or the roadmap's phase 4 and 5 triggers |  |
+| Later | O-6, P-3 hosted page, P-5, I-2, I-3, A-2, A-8, A-10, C-9, C-12, C-13, C-16b, C-17, G-TF-6, G-ARGO-10 (f to h), SDK-12, R-8's two open defects, section 13 | A paying partner, a second accepting firm, ten opted-in tenants, or the roadmap's phase 4 and 5 triggers |  |
 
 ### Parallel tracks and who runs what
 
@@ -1063,7 +1100,7 @@ Each question names the package it blocks, the recommendation, and who decides. 
 Six packages build the half of Clearance that makes the coverage statement complete, as the Architecture's chapter 09 defines it (added 2026-11-07; the [Clearinghouse companion](https://claude.ai/artifact/3rPgELsmjQJ5rqsz386D9Q) has the reasoning and the per-cloud detail). The gate proves a cleared change is the deployed change; observation proves what else was deployed, from sources the gate cannot influence, and prints a blind window rather than a clean one when it could not see. W3 shipped the reconciler form of detection (G-ARGO-3's exception loop, G-TF-5's drift and state-bucket detectors); these packages add the audit-log collectors, the shared pipeline and the health record on top of it, and the reconciler stays as the backstop. Everything here is Go in the clearance repo, under `internal/observe` for the core and `providers/observe-<source>/` for each collector with its own image and chart entry. Rules are CEL (decided 2026-11-07); OPA only through the existing policy delegation. The build order is Kubernetes, then AWS; Azure and Google Cloud only when a partner runs production there.
 
 ### O-1 · Observation schema, coverage states and the health record
-<!-- pkg status=built wave=W4 -->
+<!-- pkg status=done wave=W4 -->
 
 - **Repos.** clearance, hangar docs.
 - **Depends on.** R-6 (evidence v1), C-6 (exception kinds). Early in W4, before C-5 freezes the packet.
@@ -1124,7 +1161,7 @@ Six packages build the half of Clearance that makes the coverage statement compl
 Five packages build what the packet is for once it exists: the recipients who accept it, the sample an auditor pulls, the statement a subscriber hands a prospect or a carrier, the push into a GRC hub, and, last, the portal (added 2026-11-07; the [Clearinghouse](https://claude.ai/artifact/3rPgELsmjQJ5rqsz386D9Q), [Verification](https://claude.ai/artifact/UfE1xys4nK9C7D2gNm25Lp) and [Underwriting](https://claude.ai/artifact/PaZMadKYhzJSJgTBHxiw6B) companions have the design). Three rules from those documents bind every package: verification, witness operation and acceptance are free and need no account; the subscriber grants access and Clearance records it, Clearance never submits on anyone's behalf and never pays a recipient; and no page ever scores or ranks a subscriber. Everything here is Go in the clearance repo; the public verify page is a small server-rendered page in the same binary, no JavaScript framework. Two UIs, separate by design and sharing no package: the standalone Clearance UI (clearance web and the jfillman/clearance-ui package; operational: clearances, evidence, exceptions, attestations, map, policy) and the Cloud portal (clearance-cloud web/, @clearance/cloud-ui, Cognito; business-facing).
 
 ### P-1 · Assurance providers: acceptance receipts and recipient access
-<!-- pkg status=built wave=W6 -->
+<!-- pkg status=done wave=W6 -->
 
 - **Repos.** clearance, hangar docs.
 - **Depends on.** C-5 (the packet), C-3 (the ledger the receipt lands in).
@@ -1134,7 +1171,7 @@ Five packages build what the packet is for once it exists: the recipients who ac
 - **User steps.** The first real recipient's key.
 
 ### P-2 · The sampling call
-<!-- pkg status=built wave=W6 -->
+<!-- pkg status=done wave=W6 -->
 
 - **Repos.** clearance.
 - **Depends on.** P-1, C-4.
@@ -1143,7 +1180,9 @@ Five packages build what the packet is for once it exists: the recipients who ac
 - **Rollout.** Clearance release.
 
 ### P-3 · The verification statement and the hosted verify page
-<!-- pkg status=built wave=W6 -->
+<!-- pkg status=done wave=W6 -->
+
+**Disposition 2026-11-28: done, with the hosted page left off.** The statement and the offline verify are built and released (clearance 0.48.0). The hosted page ships off by default. Turning it on waits for its security review sign-off and moves to the Later row as "P-3 hosted page", tied to the Cloud K2 gate where the hosted verify was always meant to be proven.
 
 - **Repos.** clearance, apron (the public route), hangar docs.
 - **Depends on.** C-3, C-4, C-5, O-1 (the three-part coverage), C-14 (approver kind), P-1 (receipts to show).
@@ -1153,7 +1192,7 @@ Five packages build what the packet is for once it exists: the recipients who ac
 - **User steps.** The `verify.<domain>` DNS and certificate; the first shared statement, to a real prospect's reviewer if one exists.
 
 ### P-4 · GRC push, Vanta first
-<!-- pkg status=built wave=W6 -->
+<!-- pkg status=unverified wave=W6 -->
 
 - **Repos.** clearance, hangar docs.
 - **Depends on.** P-1, C-5. The roadmap's phase 2 item; it waits here only because the packet does.
@@ -1175,7 +1214,7 @@ Five packages build what the packet is for once it exists: the recipients who ac
 The opt-in cross-tenant dataset is a second pipeline with its own schema and consent, never a byproduct of the ledger (decided 2026-11-07; the [Intelligence companion](https://claude.ai/artifact/M2rDPgy5WJx8aG7dxsr3xf) has the measurements, the thresholds and the sequence). Only I-1 is near-term, because the operational change class is the cross-tenant comparison axis and belongs in the classifier whether or not anything is ever exported.
 
 ### I-1 · The operational change class as versioned data
-<!-- pkg status=built wave=W4 -->
+<!-- pkg status=done wave=W4 -->
 
 - **Repos.** clearance, hangar docs.
 - **Depends on.** G-TF-1 (the second subject kind), O-1.
@@ -1838,7 +1877,7 @@ Rules for the series: the registry is the source of truth (a cluster added with 
 Sequencing: the series starts after the clearance-gate split (the Glidepath catalog fix of 2026-11-26) is live on eks-dev, and is independent of the W-gates. M-1 and M-2 can run in parallel; M-3 needs both; M-4 and M-5 need M-3; M-6 closes the series.
 
 ### M-1 · Registry records carry each cluster's API endpoint and CA
-<!-- pkg status=planned wave=M depends= -->
+<!-- pkg status=done wave=M depends= -->
 
 Model: sonnet.
 
@@ -1850,7 +1889,7 @@ Model: sonnet.
 - **User steps.** Re-run `apron fleet add` for each cluster and push the fleet file; sync `cluster-registry` on each cluster (manual by design).
 
 ### M-2 · One Tower audience every remote cluster trusts
-<!-- pkg status=planned wave=M depends= -->
+<!-- pkg status=done wave=M depends= -->
 
 Model: sonnet.
 
@@ -1862,7 +1901,7 @@ Model: sonnet.
 - **User steps.** The `terraform apply` runs.
 
 ### M-3 · Tower's clusters come from the fleet registry
-<!-- pkg status=planned wave=M depends=M-1,M-2 -->
+<!-- pkg status=built wave=M depends=M-1,M-2 -->
 
 Model: sonnet.
 
@@ -2098,7 +2137,7 @@ Model: sonnet.
 - **Done when.** On a fresh quickstart install, the page shows every component green. With the witness stopped, the page shows it red with the fix. An enrollment approved from the page is accepted. Screens follow the Tower design standards (`docs/design-system.md` in tower).
 
 ### N-6 · Boring upgrades
-<!-- pkg status=proposal wave=N -->
+<!-- pkg status=built wave=N -->
 
 Model: sonnet.
 
@@ -2121,7 +2160,7 @@ Model: sonnet.
   - The upgrade test gates a tag.
 
 ### N-7 · Product-neutral names, the rest
-<!-- pkg status=proposal wave=N -->
+<!-- pkg status=in-progress wave=N -->
 
 Model: opus for the migration design, sonnet for the build.
 
@@ -2168,7 +2207,7 @@ Model: opus for the design step, sonnet for the build.
 Model: sonnet, then a fresh-eyes subagent that follows the guide with no other context.
 
 - **Repos.** clearance (docs, `cmd/clearance/demo.go`, `examples/`).
-- **Depends on.** N-2. It absorbs C-16d (`docs/byo.md`) and W-34 I9 (the ten-minute quickstart).
+- **Depends on.** N-2. It absorbs C-16d (`docs/byo.md`) and W-34 I9 (the ten-minute quickstart). Since C-16 moved to Later on 2026-11-28, N-9 also carries C-16c's example: a minimal reference gateway and CI wiring under `examples/byo/`, which `docs/byo.md` uses throughout. Done when: `docs/byo.md` exists, and its example passes in CI alongside `clearance demo`.
 - **Build.**
   - **`clearance demo`.** On a quickstart install it deploys a sample app behind the Argo CD gate, pushes a change, shows the hold, clears it as the test user, syncs, builds a packet and runs `clearance verify` on it. Each step prints what happened and where to see it in the UI.
   - **The guide.** `docs/getting-started.md` is that path for a reader: quickstart install, the demo, then the same steps on their own app. It ends at standard, with links out to BYO gateway and CI (C-16), observation, and production.
@@ -2354,7 +2393,7 @@ Not related, despite the words: Glidepath's change-aware release gates (W-55, CG
     So there is one rule for each: identity enrolls itself, and policy always goes through review.
 
 ### SDK-1 · The generic change description and `clearance.kind/v1`
-<!-- pkg status=proposal wave=SDK -->
+<!-- pkg status=review wave=SDK -->
 
 Model: opus for the schema, sonnet for the mapping.
 
@@ -2747,7 +2786,7 @@ Model: sonnet.
 - **Done when.** The AWS renders show the new sizes (diff). `--explain` names the source of every sized key. A test fails if a sized key has no basis comment.
 
 ### AW-3 · One JWKS helper, derived from the issuer
-<!-- pkg status=proposal wave=AW -->
+<!-- pkg status=review wave=AW -->
 
 Model: sonnet.
 
@@ -2850,7 +2889,7 @@ Model: sonnet.
 - **Owner steps.** The second approver's account.
 
 ### AW-9 · Tower's RBAC on every cluster
-<!-- pkg status=proposal wave=AW -->
+<!-- pkg status=done wave=AW -->
 
 Model: sonnet.
 
