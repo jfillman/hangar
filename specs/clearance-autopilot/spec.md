@@ -660,7 +660,7 @@ Added 2026-11-12 (owner). Clearance is meant to install alone, for a team that h
   1. **C-16a A neutral default vocabulary.** The receipt and trailer vocabulary is configuration, but its defaults still say Hangar: the `Hangar-*` commit trailers (`CLEARANCE_TRAILER_PREFIX`) and the `X-Hangar-On-Behalf-Of` header (`CLEARANCE_ON_BEHALF_OF_HEADER`). Make the product defaults `Clearance-*` and `X-Clearance-On-Behalf-Of`, and have Hangar set its own values explicitly in apron, so nothing on Hangar changes. Check every other default for a Hangar name (the vocabulary package, `internal/vocab`) and move it the same way.
   2. **C-16b Runtime conformance on record.** `clearance conformance --role runtime` is shown passing only for the Argo CD and Terraform paths in Clearance's docs. Run it against Autopilot's gateway and against a minimal reference gateway (C-16c), record both passes in `docs/provider-protocol.md`, and run the reference one in Clearance's CI.
   3. **C-16c A reference gateway and a reference deploy, in the repo.** `examples/byo/`: a small agent gateway (a few hundred lines) that asks `POST /access/v1/evaluation` before each tool call, applies the spend, opens a pull request, posts the outcome with its receipt (`repo`, `pr`, `commit`, `branch`, `paths`) and writes the trailers; a policy bundle for its two or three tools; and a GitHub Actions workflow that registers its deploy with `clearance register` and deploys to a GitHub environment behind Clearance's deployment protection rule. It runs against `clearance core --memory` in CI.
-  4. **C-16d The guide.** Moved to N-9 on 2026-11-27, where it becomes part of the getting-started path. `docs/byo.md`: install Clearance alone (the chart, PostgreSQL, the GitHub App), wire your gateway (the four calls and the trailers), wire your CI (register, Terraform, Argo CD, or the raw protocol for any other tool), turn on observation, and read a packet, using the C-16c example throughout. It states the limits: GitHub only for the App, provenance and register (GitLab and Bitbucket would need adapters), and what a team gives up without the Argo CD gate.
+  4. **C-16d The guide.** Moved to N-9 on 2026-11-27, where it becomes part of the getting-started path. `docs/byo.md`: install Clearance alone (the chart, PostgreSQL, the GitHub App), wire your gateway (the four calls and the trailers), wire your CI (register, Terraform, Argo CD, or the raw protocol for any other tool), turn on observation, and read a packet, using the C-16c example throughout (since 2026-11-28 N-9 builds that example; C-16b stays Later). It states the limits: GitHub only for the App, provenance and register (GitLab and Bitbucket would need adapters), and what a team gives up without the Argo CD gate.
 - **Done when.** On a fresh kind cluster with only Clearance installed, the reference gateway's agent opens a pull request that Clearance's App vouches for (`Clearance / agent-identity` and `agent-scope` confirmed), the reference workflow's deploy is held and cleared through the deployment protection rule, and a packet built from that chain verifies offline. Hangar's own trailers and headers are unchanged.
 - **Owner steps.** A GitHub org or account for the example's App installation, if the lab's cannot be used.
 
@@ -904,7 +904,7 @@ The statuses in every package line were reconciled on 2026-11-28 against merged 
 | O | Done but O-6 | **Closed.** O-6 stays Later. Audit on managed clusters (EKS) is N-12, not O-3 |
 | I | Done but I-2, I-3 | **Closed.** I-2 and I-3 stay Later on their triggers |
 | R | 8 of 10 done | R-9: annotate each follow-up line with its PR. R-10: the f docs (the decisions row, the architecture pages). R-10e (retiring the lab's `/mcp` alias) and R-4's lab leftovers are dropped with the lab. R-8's two open defects (`ChangeRequest.protected`, `ModelDecision.headers` forwarding) move to Later |
-| P | P-1, P-2 done | P-3: record the security review's sign-off, or leave the hosted page off and close. P-4 (needs a Vanta account) and P-5 move to Later |
+| P | P-1, P-2, P-3 done | P-3 is done with its hosted page off; enabling the page (after its security review) is a Later row. P-4 is the open question: the W6 gate requires a change to appear as an evidence item in a Vanta sandbox, and only P-4 delivers that. The owner decides (Strip Board A-46): keep P-4 as W6 work and verify it in a Vanta sandbox, or drop the Vanta item from the W6 gate and move P-4 to Later. P-5 is Later |
 | AW | AW-9 done, AW-3 in review | Finish AW-3, AW-4, AW-7, AW-10, AW-11 and AW-12 (small). Then AW-1, AW-2, AW-5, AW-6, AW-8 and AW-13 |
 | CG (plan) | CG-1 to CG-6 merged | Live checks for CG-3 to CG-6 on eks-dev, then CG-7 to CG-10. The render backstop (plan section 5.4) needs an owner: it joins CG-9 |
 | C | 13 of 17 done | C-8: one live check on eks-dev. C-11 is retagged done (built and live on the lab). C-9, C-12, C-13, C-16 (b and c) and C-17 move to Later. **C-15 (warm standby) is the one real build left**: the N-series production profile depends on it, so it stays |
@@ -931,7 +931,7 @@ Lab-only items dropped with the lab, so they are not owed on AWS: R-4's leftover
 | N Install and day-2 | N-6, N-7, N-11, N-13 now; N-1, then N-2, N-3, N-8; then N-4, N-9, N-10, N-12; then N-5 (N-14 dropped) | Now; independent of the W-gates (alongside W-34's CMP track) | **A stranger installs it**: quickstart to a verified packet in under an hour from the guide alone (ten minutes scripted), a standard install on AWS green in doctor, a gated upgrade (N-6e), and a clean uninstall |
 | SDK Gate SDK and subject kinds | SDK-1; then SDK-2, SDK-3, SDK-9; then SDK-4, SDK-8, SDK-13; then SDK-5, SDK-6 (Terraform), SDK-14; then SDK-10, SDK-11, SDK-7; SDK-12 on a trigger | Now; independent of the W-gates; shares N-3 and N-4 with the N-series | **A kind the core has never seen**: a third-party gate written from the guide passes conformance with no core release; Terraform runs on the generic engine with identical decisions on the live lab; a packet prints three kinds side by side and verifies offline |
 | AW Lessons from the AWS install | AW-3 and AW-9 first (the two open bugs); AW-1, AW-4, AW-8, AW-11, AW-12, AW-13 now; AW-2 and AW-5 after AW-1; AW-6 after AW-3; AW-7 after AW-3 and the I-87 release, before W-62's eks-prod gate; AW-10 after its decision | Now; independent of the W-gates | **A rebuild needs no hand step**: one AWS cluster rebuilt from an empty account by install.md alone, every app Healthy, a release through every gate with two approvers and no break-glass, its record reaching `healthy` |
-| Later | O-6, P-4, P-5, I-2, I-3, A-2, A-8, A-10, C-9, C-12, C-13, C-16 (b, c), C-17, G-TF-6, G-ARGO-10 (f to h), SDK-12, R-8's two open defects, section 13 | A paying partner, a second accepting firm, ten opted-in tenants, or the roadmap's phase 4 and 5 triggers |  |
+| Later | O-6, P-3 hosted page, P-5, I-2, I-3, A-2, A-8, A-10, C-9, C-12, C-13, C-16 (b, c), C-17, G-TF-6, G-ARGO-10 (f to h), SDK-12, R-8's two open defects, section 13 | A paying partner, a second accepting firm, ten opted-in tenants, or the roadmap's phase 4 and 5 triggers |  |
 
 ### Parallel tracks and who runs what
 
@@ -1180,7 +1180,9 @@ Five packages build what the packet is for once it exists: the recipients who ac
 - **Rollout.** Clearance release.
 
 ### P-3 · The verification statement and the hosted verify page
-<!-- pkg status=built wave=W6 -->
+<!-- pkg status=done wave=W6 -->
+
+**Disposition 2026-11-28: done, with the hosted page left off.** The statement and the offline verify are built and released (clearance 0.48.0). The hosted page ships off by default. Turning it on waits for its security review sign-off and moves to the Later row as "P-3 hosted page", tied to the Cloud K2 gate where the hosted verify was always meant to be proven.
 
 - **Repos.** clearance, apron (the public route), hangar docs.
 - **Depends on.** C-3, C-4, C-5, O-1 (the three-part coverage), C-14 (approver kind), P-1 (receipts to show).
@@ -1190,7 +1192,7 @@ Five packages build what the packet is for once it exists: the recipients who ac
 - **User steps.** The `verify.<domain>` DNS and certificate; the first shared statement, to a real prospect's reviewer if one exists.
 
 ### P-4 · GRC push, Vanta first
-<!-- pkg status=later wave=W6 -->
+<!-- pkg status=unverified wave=W6 -->
 
 - **Repos.** clearance, hangar docs.
 - **Depends on.** P-1, C-5. The roadmap's phase 2 item; it waits here only because the packet does.
@@ -2205,7 +2207,7 @@ Model: opus for the design step, sonnet for the build.
 Model: sonnet, then a fresh-eyes subagent that follows the guide with no other context.
 
 - **Repos.** clearance (docs, `cmd/clearance/demo.go`, `examples/`).
-- **Depends on.** N-2. It absorbs C-16d (`docs/byo.md`) and W-34 I9 (the ten-minute quickstart).
+- **Depends on.** N-2. It absorbs C-16d (`docs/byo.md`) and W-34 I9 (the ten-minute quickstart). Since C-16 moved to Later on 2026-11-28, N-9 also carries C-16c's example: a minimal reference gateway and CI wiring under `examples/byo/`, which `docs/byo.md` uses throughout. Done when: `docs/byo.md` exists, and its example passes in CI alongside `clearance demo`.
 - **Build.**
   - **`clearance demo`.** On a quickstart install it deploys a sample app behind the Argo CD gate, pushes a change, shows the hold, clears it as the test user, syncs, builds a packet and runs `clearance verify` on it. Each step prints what happened and where to see it in the UI.
   - **The guide.** `docs/getting-started.md` is that path for a reader: quickstart install, the demo, then the same steps on their own app. It ends at standard, with links out to BYO gateway and CI (C-16), observation, and production.
