@@ -2813,7 +2813,7 @@ Model: opus for the design step, sonnet for the build.
   - On a rebuilt cluster, a release record moves from `merged` to `healthy` with no hand step (live).
   - Rotating one relay token updates both sides, and the relay keeps working (live).
   - A deliberately mismatched pair is reported by the check, with no value printed (negative).
-- **Owner steps.** Decide AW-Q1 (A-42).
+- **Owner steps.** None: AW-Q1 was decided 2026-11-28 (A-42).
 
 ### AW-7 · Apron renders the core's trusted clusters from the fleet
 <!-- pkg status=proposal wave=AW depends=AW-3 -->
@@ -2872,7 +2872,7 @@ Model: opus for the design step, sonnet for the build.
 
 - **Repos.** hangar-infra (`stacks/40-clusters`), apron (Tower trust), docs.
 - **Depends on.** M-2 (done 2026-11-28).
-- **Build.** An EKS cluster takes exactly one OIDC identity provider config, and changing its `client_id` replaces it. M-2 therefore had a 20 to 40 minute window per cluster in which Tower couldn't read eks-dev and eks-man's Prometheus couldn't write. The recommendation (AW-Q2) is option (c): keep the OIDC config and make the window planned. Build (c) unless the owner's answer on A-43 says otherwise; the options considered were:
+- **Build.** An EKS cluster takes exactly one OIDC identity provider config, and changing its `client_id` replaces it. M-2 therefore had a 20 to 40 minute window per cluster in which Tower couldn't read eks-dev and eks-man's Prometheus couldn't write. The recommendation (AW-Q2) is option (c): keep the OIDC config and make the window planned. Build (c), which the owner decided on 2026-11-28 (A-43). The options considered were:
   - (a) EKS access entries for Tower's role, through EKS Pod Identity or IRSA from eks-man, instead of the OIDC config, so the identity provider config is no longer on Tower's path;
   - (b) a second, permanent provider path kept for break-glass reads;
   - (c) accepting the window, with a documented maintenance procedure and a Tower banner while a cluster's trust is being replaced.
@@ -2885,7 +2885,7 @@ Model: opus for the design step, sonnet for the build.
   - The procedure is in install.md.
   - The banner shows for the cluster being changed during a test replacement (live).
   - The remote-write alert fires during that window and clears after it (live).
-- **Owner steps.** Confirm AW-Q2 (A-43), and the `terraform apply` runs.
+- **Owner steps.** The `terraform apply` runs during the test replacement.
 
 ### AW-11 · No app left silently OutOfSync
 <!-- pkg status=proposal wave=AW -->
@@ -2944,7 +2944,7 @@ Model: sonnet.
   - The checks are required on all three repos.
   - A second push to a PR cancels the first run.
   - On a PR that changes `cluster.yaml` and rendered files, CodeRabbit reviews `cluster.yaml` only (live).
-- **Owner steps.** Enable the CodeRabbit App on the three repos (GitHub App settings).
+- **Owner steps.** None left: the owner enabled the CodeRabbit App on the three repos on 2026-11-28.
 
 ### Sequencing
 
@@ -2960,6 +2960,6 @@ Model: sonnet.
 
 | # | Question | Blocks | Recommendation | Decides |
 | --- | --- | --- | --- | --- |
-| AW-Q1 | Mint cross-cluster secrets in Terraform, or in Infisical with ESO PushSecret | AW-6 | An ESO generator plus PushSecret through Infisical: the value lives only in Infisical and the two clusters' Secrets. Target ESO v2.8.0, the version running on eks-dev 2026-11-28, whose Infisical provider supports PushSecret (its provider docs). Terraform's `random_password` would keep every token in plain text in the S3 state, a second long-lived copy. Revised 2026-11-28 | Owner (A-42) |
-| AW-Q2 | Tower's cluster access: OIDC config, EKS access entries, or both | AW-10 | Keep the OIDC config and accept the window (option c), with a written procedure and a Tower banner. Access entries are EKS-only (the fleet also runs kind and kiac), they turn Tower's federated `hangar:<home>:...` user into a per-account IAM role (RBAC and the actor flow get reworked, with a cross-account assume-role per cluster), and Prometheus's remote write through the API server proxy can't use an IAM token. Trust changes are rare. Revisit if a second change happens or a buyer needs the lifetime cap. Revised 2026-11-28 | Owner (A-43) |
-| AW-Q3 | CodeRabbit on the gitops repos | AW-13 | On, with path filters: review only the hand-written files (`cluster.yaml`, `clusters.yaml`, the fleet file) and skip the rendered output. The drift and schema checks cover renders. Revised 2026-11-28 | Owner (A-44) |
+| AW-Q1 | Mint cross-cluster secrets in Terraform, or in Infisical with ESO PushSecret | AW-6 | An ESO generator plus PushSecret through Infisical: the value lives only in Infisical and the two clusters' Secrets. Target ESO v2.8.0, the version running on eks-dev 2026-11-28, whose Infisical provider supports PushSecret (its provider docs). Terraform's `random_password` would keep every token in plain text in the S3 state, a second long-lived copy. Revised 2026-11-28 | **Decided 2026-11-28 (owner): as recommended (A-42 b)** |
+| AW-Q2 | Tower's cluster access: OIDC config, EKS access entries, or both | AW-10 | Keep the OIDC config and accept the window (option c), with a written procedure and a Tower banner. Access entries are EKS-only (the fleet also runs kind and kiac), they turn Tower's federated `hangar:<home>:...` user into a per-account IAM role (RBAC and the actor flow get reworked, with a cross-account assume-role per cluster), and Prometheus's remote write through the API server proxy can't use an IAM token. Trust changes are rare. Revisit if a second change happens or a buyer needs the lifetime cap. Revised 2026-11-28 | **Decided 2026-11-28 (owner): as recommended (A-43 c)** |
+| AW-Q3 | CodeRabbit on the gitops repos | AW-13 | On, with path filters: review only the hand-written files (`cluster.yaml`, `clusters.yaml`, the fleet file) and skip the rendered output. The drift and schema checks cover renders. Revised 2026-11-28 | **Decided 2026-11-28 (owner): as recommended (A-44 b); the CodeRabbit App is on the three eks repos** |
