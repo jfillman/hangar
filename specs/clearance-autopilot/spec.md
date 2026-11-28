@@ -2803,11 +2803,10 @@ Model: opus for the design step, sonnet for the build.
 
 - **Repos.** hangar-infra (Terraform), apron (ExternalSecrets, render), backstage (docs), glidepath (docs).
 - **Depends on.** None.
-- **Build.** Every value that must match on two clusters is generated once and written to both clusters' secret stores, with no hand step:
-  - the results-relay token pair: `relay-token-<cluster>` in `glidepath-eks-dev` and `platform-outcome-relay-token` in `glidepath-<cluster>`;
-  - Tower's catalog-token issuer, JWKS and subject prefix, read by the Clearance core;
-  - Tower's foreign-cluster issuer as each remote cluster's Clearance and gateway see it.
-  ESO generates each value on the cluster that owns it (a `Password` generator), and a PushSecret writes it to Infisical (ESO v2.8.0's Infisical provider supports PushSecret). The other cluster's ExternalSecret reads it from there. The value lives only in Infisical and the two clusters' Secrets; it is never in Terraform state or git (AW-Q1, 2026-11-28). The design step settles which cluster generates each pair and how the reading side waits for the first push, without a failing sync loop.
+- **Build.** Every value that must match on two clusters is set once, with no hand step. There are two kinds:
+  - **Shared secrets** are generated once and written to both clusters' stores. Today that's the results-relay token pair: `relay-token-<cluster>` in `glidepath-eks-dev` and `platform-outcome-relay-token` in `glidepath-<cluster>`.
+  - **Trust metadata** is never generated. It's derived from the issuing cluster's own OIDC configuration, using AW-3's helper, and rendered by apron into every consumer. That covers Tower's catalog-token issuer, JWKS URL and subject prefix (read by the Clearance core), and Tower's foreign-cluster issuer as each remote cluster's Clearance and gateway see it. The source is the fleet registry record or the issuing cluster's runtime. None of these values is secret.
+  For the shared secrets, ESO generates each value on the cluster that owns it (a `Password` generator), and a PushSecret writes it to Infisical (ESO v2.8.0's Infisical provider supports PushSecret). The other cluster's ExternalSecret reads it from there. The value lives only in Infisical and the two clusters' Secrets; it is never in Terraform state or git (AW-Q1, 2026-11-28). The design step settles which cluster generates each pair and how the reading side waits for the first push, without a failing sync loop.
   A doctor check (N-3, or a stand-in script until N-3 exists) compares the two sides by hash and reports a mismatch by name, never by value.
 - **Done when.**
   - On a rebuilt cluster, a release record moves from `merged` to `healthy` with no hand step (live).
