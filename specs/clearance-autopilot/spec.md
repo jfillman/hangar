@@ -14,6 +14,8 @@ Nov 2, 2026 · @James
 
 **Revised 2026-11-28, owner decisions.** N-Q2: a dedicated Clearance domain, with the name still to be chosen. N-Q4: the Warn window is 7 days, every protected app synced, and no unexplained would-deny. SDK-Q1: packs are trusted by default only when first-party or signed by a signer the subscriber lists, by key or by keyless identity. N-Q6: no operator, so N-14 is dropped.
 
+**Revised 2026-11-28, lessons from the AWS install.** The owner's review [Hangar on AWS: lessons learned](https://claude.ai/artifact/UFfvqr9c3JAxQQ6uHPDQfD) is folded in as a new series, [AW: lessons from the AWS install](#work-packages-aw) (AW-1 to AW-13), appended after the last section so every existing section number holds. Every open bug (13, 14), gotcha, recommendation and open item has a package or a Strip Board step, and a table maps each finding to where it lands. Six findings from the managing session's first day on AWS are added: the core's single foreign-cluster slot (I-87), the gate's unrouted grant reads (apron#311), EKS's one identity provider config per cluster (M-2), a manual-sync app left OutOfSync, gitops repos with no CI, and evidence features off by default. One row is added to the waves table.
+
 **Revised 2026-11-28, the gate SDK and subject kinds.** The owner's proposal "Clearance gate SDK and subject kinds: spec" (2026-11-25) is folded in as a new series, [SDK: the gate SDK and subject kinds as data](#work-packages-sdk). It keeps the proposal's ids SDK-1 to SDK-8 and adds SDK-9 to SDK-14, including the owner's idea of 2026-11-28 that AI writes the gate files and people approve what they mean (SDK-13, SDK-14). A table maps every piece onto existing work (the provider protocol, conformance, policy bundles, I-1's classes, the CMP's tree root, N-4's enrollment, O-1, G-TF-3, C-16), so nothing is built twice. Twelve refinements are recorded, several of them found by the worked exercise [Terraform on the CLI Gate](https://claude.ai/artifact/6QKHtqeQGsoKafb8USCiRw), which rebuilds today's Terraform gate as one `gate.yaml` and one kind pack. One row is added to the waves table.
 
 **Revised 2026-11-27, install and day-2 operations.** The owner's review "Clearance: install and operations review" (2026-11-27) is folded in as a new series, [N: install and day-2 operations](#work-packages-n) (N-1 to N-14), appended after the last section so every existing section number holds. The series has three profiles, the umbrella chart, `clearance install`, doctor, provider enrollment, upgrades, neutral names, signing modes, getting started, metrics, backup, air-gapped installs, safe uninstall, and the operator decision. It records six places where this spec departs from the review, and the answer to whether Clearance should have a Kubernetes operator. C-16d (the guide) moves into N-9. C-15 becomes a dependency of the production profile. One row is added to the waves table.
@@ -891,6 +893,7 @@ Shaded cells hold work; a wave's gate is passed only with the live evidence name
 | M Tower across the fleet | M-1 and M-2 in parallel, then M-3, then M-4 and M-5, then M-6 | The clearance-gate split is live on eks-dev (2026-11-26); independent of the W-gates | **Tower sees the fleet**: M-6's exit test (eks-man, eks-dev and eks-prod workloads in Tower, a test cluster added and removed through the registry alone) |
 | N Install and day-2 | N-6, N-7, N-11, N-13 now; N-1, then N-2, N-3, N-8; then N-4, N-9, N-10, N-12; then N-5 (N-14 dropped) | Now; independent of the W-gates (alongside W-34's CMP track) | **A stranger installs it**: quickstart to a verified packet in under an hour from the guide alone (ten minutes scripted), a standard install on AWS green in doctor, a gated upgrade (N-6e), and a clean uninstall |
 | SDK Gate SDK and subject kinds | SDK-1; then SDK-2, SDK-3, SDK-9; then SDK-4, SDK-8, SDK-13; then SDK-5, SDK-6 (Terraform), SDK-14; then SDK-10, SDK-11, SDK-7; SDK-12 on a trigger | Now; independent of the W-gates; shares N-3 and N-4 with the N-series | **A kind the core has never seen**: a third-party gate written from the guide passes conformance with no core release; Terraform runs on the generic engine with identical decisions on the live lab; a packet prints three kinds side by side and verifies offline |
+| AW Lessons from the AWS install | AW-3 and AW-9 first (the two open bugs); AW-1, AW-4, AW-6, AW-8, AW-11, AW-12, AW-13 now; AW-2 and AW-5 after AW-1; AW-7 after AW-3 and the I-87 release, before W-62's eks-prod gate; AW-10 after its decision | Now; independent of the W-gates | **A rebuild needs no hand step**: one AWS cluster rebuilt from an empty account by install.md alone, every app Healthy, a release through every gate with two approvers and no break-glass, its record reaching `healthy` |
 | Later | O-6, P-5, I-2, I-3, A-8, C-11, C-12, C-13, section 13 | A paying partner, a second accepting firm, ten opted-in tenants, or the roadmap's phase 4 and 5 triggers |  |
 
 ### Parallel tracks and who runs what
@@ -2669,3 +2672,289 @@ The series is independent of the W-gates. It shares N-4 (enrollment scopes) and 
 | SDK-Q4 | Cap gates without per-item enforcement | SDK-4 | No cap: levels in the record, minimums set by policy per tier | Proceed |
 | SDK-Q5 | Naming and governance of kinds | SDK-2, SDK-7 | Reverse-DNS names; the reserved first-party prefix is the reverse of the domain decided in N-Q2 (`dev.clearance.*` is a placeholder until then); a registry when there are several publishers | Follows N-Q2: waits on the owner's domain name only |
 | SDK-Q6 | Move Argo CD's tiering into a pack | SDK-6 | Only on a perfect replay; otherwise keep it in Go behind SDK-1's mapping | Proceed on the evidence |
+
+## Work packages, AW-series: lessons from the AWS install {#work-packages-aw}
+
+Added 2026-11-28 from the owner's review [Hangar on AWS: lessons learned](https://claude.ai/artifact/UFfvqr9c3JAxQQ6uHPDQfD) (2026-11-28) and from the managing session's first day on the new clusters. Hangar now runs on three EKS clusters: eks-dev (the hub: Clearance, Glidepath, Autopilot, people-dex), eks-man (Tower and Backstage) and eks-prod (workloads). Bring-up took about 26 hours and about 25 PRs. The install found 14 bugs; 12 are fixed and 2 are open. Only one was a regression (the clearance-gate Task outgrowing Tekton's argument limit, glidepath#305). The rest were lab assumptions: one kind or VM cluster, Cilium, local paths, the lab's issuer and the lab's sizes.
+
+This series turns every open bug, gotcha, recommendation and follow-up into a package, so the next install (a second region, a customer's AWS account, or a rebuild) needs no hand step and no rediscovery. The principle is one rule for each lesson: **a value that differs on EKS comes from the runtime, a value that must match on two clusters is minted once and planted on both, and a mistake found once by hand is caught next time by a check.**
+
+### Where each finding lands
+
+| Finding (review section) | Status 2026-11-28 | Lands in |
+| --- | --- | --- |
+| Bug 1: `apron init --create-repos` aborts on macOS bash 3.2 | Fixed, apron#299 | AW-4 (a bash 3.2 CI job keeps it fixed) |
+| Bug 2: glidepath-control-plane never syncs on a fresh cluster (fulcio-system assumed) | Fixed, apron#300 | AW-5 (fresh-cluster sync test) |
+| Bug 3: two Glidepath images amd64-only | Fixed, glidepath#304 | AW-4 (multi-arch check on every pinned image) |
+| Bug 4: workspace PVC not writable (EBS needs fsGroup) | Fixed, apron#303 | AW-1 (runtime-owned) |
+| Bug 5: RWO EBS workspace Multi-Attach | Fixed, apron#304 | AW-1 |
+| Bug 6: Cilium entities on the VPC CNI | Fixed, apron#305 | AW-1 |
+| Bug 7: Apron CI 23 minutes per PR | Fixed, apron#306 | Done; no package |
+| Bug 8: Clearance JWKS at `/jwks.json`, EKS serves `/keys` | Fixed, apron#307 | AW-3 (one helper) |
+| Bug 9: clearance-gate Task over 128 KiB | Fixed, glidepath#305 | Done: `task_script_size_test.py` guards 75% of the cap. AW-4 only confirms it gates every Task |
+| Bug 10: catalog-token issuer hard-coded to the lab | Fixed, backstage#306 | AW-6 (minted and planted, not hand-set) |
+| Bug 11: NLB HTTP/1.1 only | Fixed, apron#308 | AW-1 |
+| Bug 12: Tower pointed at clearance-api for `/clear` | Fixed, gitops-backstage#338 | AW-8 (one URL pair per cluster) |
+| Bug 13: Autopilot gateway still builds `/jwks.json` | **Open** | AW-3 |
+| Bug 14: Tower's in-cluster SA can't read `catalog.hangar.io` XRs on eks-man | **Open** | AW-9 |
+| Relay tokens must match on two clusters; records stuck at `merged` | Found by hand | AW-6 |
+| Duplicate top-level key in cluster.yaml silently last-wins (lost gvisor) | Found by hand | AW-4 |
+| Profile defaults sized for the lab (`gateConcurrency: 3`) | Found by hand | AW-2 |
+| First tier-3 release needs break-glass on a single-owner fleet | Break-glass used | AW-8 |
+| CronJobs that start before their CRDs (agentrun-reaper 404s) | Recovered alone | AW-5 |
+| SSO sessions expire mid-install with credential-shaped errors | Gotcha | AW-12 |
+| The lab's Crossplane still managing an app's repos while it moves | Gotcha | AW-12 |
+| Found 2026-11-28: the core trusts only one other cluster (I-87) | Fix open, clearance#239 | AW-7 |
+| Found 2026-11-28: the gate's grant reads not routed on `clearance.<domain>` | Fixed, apron#311 | AW-5 (the fresh-cluster test exercises it) |
+| Found 2026-11-28: an EKS cluster takes one OIDC identity provider config, so an audience change has a 20 to 40 minute access window (M-2) | Accepted in M-2 | AW-10 |
+| Found 2026-11-28: eks-man's kube-prometheus-stack has no automated sync and stayed OutOfSync after gitops-eks-man#1 | Owner step (Y-58) | AW-11 |
+| Found 2026-11-28: gitops-eks-dev, -man and -prod have no CI of their own and no CodeRabbit; GitHub Actions queued about an hour with seven PRs open | Observed | AW-13 |
+| Found 2026-11-28: eks-dev's Clearance came up with attestation, ledger and witness off; eks-prod had no Clearance | Fixed by W-63 and W-62 | AW-2 (profile states what is off and why) |
+
+Owner housekeeping from the review (two locked worktrees, three failed agentrun-reaper Jobs, `ch-6920c19be71215e1`, hangar-infra#15) goes on Strip Board Y strips, not packages.
+
+### AW-1 · `runtimes/eks.yaml` owns every EKS difference
+<!-- pkg status=proposal wave=AW -->
+
+Model: sonnet.
+
+- **Repos.** apron (`runtimes/eks.yaml`, the templates that read it, `hack/render.py`, tests, docs).
+- **Depends on.** None.
+- **Build.** Every value that differs on EKS comes from the runtime file, never from a cluster's own `cluster.yaml` or a template default:
+  - Tekton `coschedule: pipelineruns` (RWO EBS workspaces);
+  - the TaskRun-pod fsGroup MutatingPolicy (EBS ownership), kept off Tekton's default pod template, which `cicd-run-shape` refuses;
+  - `ciliumEntity: false` on every NetworkPolicy, with the VPC CNI's equivalents for the API server and host;
+  - the NLB annotations (`alpn-policy: HTTP2Preferred`, TLS, source ranges from the runtime's allow-list value);
+  - the OIDC JWKS path (`<issuer>/keys`), feeding AW-3's helper;
+  - the storage class, the volume binding mode and the zone spread rules.
+  A test renders one cluster per runtime (kind, kiac, eks) and asserts each runtime-owned value, so a lab default can't leak into EKS. `apron check` refuses an EKS cluster.yaml that sets a runtime-owned key by hand, naming the key.
+- **Done when.**
+  - The eks-dev, eks-man and eks-prod renders are byte-identical before and after (diff in the PR), with the hand-set values removed from their cluster.yaml.
+  - A test cluster.yaml that sets `ciliumEntity` on eks is refused (negative).
+  - The kind and kiac renders are unchanged (diff).
+
+### AW-2 · Profiles sized for real nodes, and every off switch explained
+<!-- pkg status=proposal wave=AW depends=AW-1 -->
+
+Model: sonnet.
+
+- **Repos.** apron (`profiles/*.yaml`, `runtimes/*.yaml`, docs).
+- **Depends on.** AW-1.
+- **Build.**
+  - Re-size every profile default that assumes the lab's one 11-CPU node (`gateConcurrency`, controller replicas, resource requests and limits, PVC sizes, Tekton concurrency). Each value gets a comment with its basis, for example "3: one gate per two vCPU on a 6-vCPU node". Values that depend on node shape move to the runtime or take a per-node-count formula.
+  - Every feature a profile leaves off (attestation, ledger, witness, web UI, observe-k8s, the Argo gate) carries one line saying why, and what turns it on. eks-dev came up with all four evidence features off and no record of why.
+  - `apron check --explain` prints the effective value of each sized key and where it came from (profile, runtime, cluster).
+- **Done when.** The AWS renders show the new sizes (diff). `--explain` names the source of every sized key. A test fails if a sized key has no basis comment.
+
+### AW-3 · One JWKS helper, derived from the issuer
+<!-- pkg status=proposal wave=AW -->
+
+Model: sonnet.
+
+- **Repos.** apron (render helper), autopilot (gateway envtable), backstage (catalog-token JWKS), clearance (docs only).
+- **Depends on.** None. Fixes bug 13.
+- **Build.**
+  - One render helper turns an issuer and its type into its JWKS URL: EKS `<issuer>/keys`, Dex and other OIDC providers by discovery (`/.well-known/openid-configuration`), kubeadm `/openid/v1/jwks`, or explicit for anything else. Clearance's `foreignCluster(s).jwksURL`, the Autopilot gateway's `TOWER_JWKS_URL` and `AUTOPILOT_OIDC_JWKS_URL`, and Backstage's catalog-token JWKS all read it.
+  - The Autopilot gateway's envtable accepts the URL instead of building `/jwks.json`.
+  - Each consumer logs the URL it fetched and the HTTP status when a key fetch fails, so a wrong URL no longer looks like a bad token.
+- **Done when.**
+  - On eks-dev, the gateway verifies a Tower token from eks-man (live, quoted).
+  - A unit test per issuer type gives the right URL, and an unknown type with no explicit URL is refused at render (negative).
+  - grep finds no `/jwks.json` built by string concatenation outside the helper.
+
+### AW-4 · Install-time mistakes caught in CI
+<!-- pkg status=proposal wave=AW -->
+
+Model: sonnet.
+
+- **Repos.** apron (CI, `hack/render.py`, tests), glidepath (CI, confirmation only).
+- **Depends on.** None.
+- **Build.**
+  - **Duplicate keys.** `render.py` and every apron YAML reader use a loader that refuses a duplicate key at any depth, naming the file, the key and both line numbers. A second `autopilot:` block silently dropped `hardenedRuntime: gvisor`.
+  - **Multi-arch.** A CI job reads every image apron pins, by digest, and fails unless its index lists `linux/amd64` and `linux/arm64`. It runs on a schedule as well, so a re-pushed tag is caught.
+  - **bash 3.2.** apron's shell entry points (`apron`, `init`, `fleet`) run under bash 3.2 with `set -u` in a CI job.
+  - **Task size.** `task_script_size_test.py` already guards 75% of the 128 KiB cap in glidepath. Confirm it renders every Task in the catalog (a test fails if a Task template is missing from its list), not only the gate Tasks.
+- **Done when.**
+  - A cluster.yaml with a duplicate key fails `apron check` (negative).
+  - An amd64-only image pin fails CI (negative, with a test fixture image).
+  - The bash 3.2 job runs `apron init --dry-run --create-repos`.
+  - A new Task template not in the size test's list fails CI.
+
+### AW-5 · A fresh-cluster sync test
+<!-- pkg status=proposal wave=AW depends=AW-1 -->
+
+Model: sonnet.
+
+- **Repos.** apron (CI workflow, tests), autopilot (CronJob defaults).
+- **Depends on.** AW-1.
+- **Build.**
+  - A CI job (GitHub Actions, never local) creates an empty kind cluster, applies the dev profile's render from scratch, and waits until every Argo CD app is Synced and Healthy. It fails with the first app that isn't, plus its last sync message. It catches namespace-order and CRD-order bugs like bug 2. It runs on PRs that touch templates, and nightly.
+  - It also exercises the routes a remote gate needs on `clearance.<domain>`, the gap apron#311 closed. Through the gateway route, a test client POSTs a clearance, reads it back, and reads its grant the way the CMP and the PreSync wait Job do (`GET /v1/clearances/{id}` and `/wait`). Each read must succeed.
+  - Platform CronJobs (agentrun-reaper and its kind) get `failedJobsHistoryLimit: 1` and a start condition: an initContainer that waits for their CRDs, or an equivalent that stops the job from running before they exist. `startingDeadlineSeconds` alone isn't enough: it only limits how late a missed run may start. Jobs failed before the CRDs exist no longer stay in history looking like a live fault.
+- **Done when.**
+  - The job passes on main.
+  - Removing a namespace app from the render makes it fail, naming the app (negative).
+  - On a fresh cluster the reaper leaves no failed Job behind.
+
+### AW-6 · Cross-cluster tokens and trust, minted once and planted on both sides
+<!-- pkg status=proposal wave=AW -->
+
+Model: opus for the design step, sonnet for the build.
+
+- **Repos.** hangar-infra (Terraform), apron (ExternalSecrets, render), backstage (docs), glidepath (docs).
+- **Depends on.** None.
+- **Build.** Every value that must match on two clusters is generated once and written to both clusters' secret stores, with no hand step:
+  - the results-relay token pair: `relay-token-<cluster>` in `glidepath-eks-dev` and `platform-outcome-relay-token` in `glidepath-<cluster>`;
+  - Tower's catalog-token issuer, JWKS and subject prefix, read by the Clearance core;
+  - Tower's foreign-cluster issuer as each remote cluster's Clearance and gateway see it.
+  Terraform mints the random values (`random_password`, kept only in state and the store) and writes them through the Infisical provider. Where Infisical is the source, ESO's PushSecret pushes them instead. The design step chooses between the two and records why, against two rules: gitops never holds a hand-made Secret, and the owner prefers credentials that are never persisted.
+  A doctor check (N-3, or a stand-in script until N-3 exists) compares the two sides by hash and reports a mismatch by name, never by value.
+- **Done when.**
+  - On a rebuilt cluster, a release record moves from `merged` to `healthy` with no hand step (live).
+  - Rotating one relay token updates both sides, and the relay keeps working (live).
+  - A deliberately mismatched pair is reported by the check, with no value printed (negative).
+- **Owner steps.** Approve the design step's choice (one Strip Board ask).
+
+### AW-7 · Apron renders the core's trusted clusters from the fleet
+<!-- pkg status=proposal wave=AW depends=AW-3 -->
+
+Model: sonnet.
+
+- **Repos.** apron (55-clearance values, render), clearance (only if a chart gap shows).
+- **Depends on.** I-87 (clearance#239, `CLEARANCE_FOREIGN_CLUSTERS`) released and pinned; AW-3 for the JWKS URLs.
+- **Build.**
+  - apron's `clearance.foreignServiceAccounts` today feeds the core's single foreign-cluster slot, which eks-man (Tower) fills. It becomes a list built from the fleet registry: for each registered cluster that runs a gate component or Tower, its issuer (from the registry record or the runtime), its JWKS URL (AW-3) and the service accounts the hub must trust there. That means the Argo CD repo-server and the agent on eks-prod, and Tower's actor on eks-man.
+  - The single-slot values keep rendering for the lab.
+  - eks-prod's gate (W-62) uses this list. It doesn't add a hand-written entry.
+- **Done when.**
+  - The eks-dev render's `CLEARANCE_FOREIGN_CLUSTERS` lists eks-man and eks-prod with the right service accounts (diff).
+  - A token from eks-prod's repo-server authenticates on the eks-dev core, and the same service account's token is refused under eks-man's issuer (live, negative).
+  - Adding a cluster to the fleet adds its entry with no apron change.
+
+### AW-8 · Approvals that work on the first gated release
+<!-- pkg status=proposal wave=AW -->
+
+Model: sonnet.
+
+- **Repos.** hangar-infra (`docs/install.md`), clearance (CLI profiles), tower and backstage (break-glass from the UI), apron (the people allow-list).
+- **Depends on.** None.
+- **Build.**
+  - **Approver bootstrap.** An install step, before the first gated release: a second person in `group:default/admins`, and a member of an outside group (`breakglass-reviewers`), both able to sign in. `apron check` warns when a cluster has gates on and fewer than two people who can approve tier 3. The step says how to approve as the second person from the same machine (a private browser window) and names the CLI config path.
+  - **CLI profiles.** `clearance profile add <cluster>` sets `CLEARANCE_URL` (the core host) and `CLEARANCE_API_URL` together from the cluster's domain, and `clearance` refuses a core URL that answers as clearance-api. That ends the `/clear` 404s (bug 12).
+  - **Break-glass from Tower.** The Tower backend route that lets the owner grant break-glass in the UI, recorded as today, with fresh sign-in for tier 3. The review lists this as open.
+  - **Explain "no eligible approver".** When Clearance can't read group membership from Tower's catalog, the hold says so, instead of "no eligible approver".
+- **Done when.**
+  - A fresh install following install.md clears its first tier-3 release with two people and no break-glass (live, on the next install or a test fleet).
+  - A CLI pointed at clearance-api for `/clear` is refused with the reason (negative).
+  - Break-glass granted from Tower is a record in the chain.
+  - A catalog-token failure shows as a catalog error on the hold (negative).
+- **Owner steps.** The second approver's account.
+
+### AW-9 · Tower's RBAC on every cluster
+<!-- pkg status=proposal wave=AW -->
+
+Model: sonnet.
+
+- **Repos.** apron (`00-bootstrap/backstage-ingestor-rbac` and the in-cluster role), docs.
+- **Depends on.** None. Fixes bug 14.
+- **Build.**
+  - A read role on `catalog.hangar.io` XRs for Tower's in-cluster service account on eks-man, and the same rule for its federated user on every remote cluster. Rendered from one list of the resources Tower reads, so the in-cluster and remote roles can't drift.
+  - A test diffs that list against the resources Tower's backend requests (a static list in backstage, checked in CI) and fails on a resource Tower reads with no grant.
+- **Done when.**
+  - On eks-man, Tower lists the `catalog.hangar.io` XRs with no 403 (live).
+  - A resource added to Tower's reader without a grant fails the test (negative).
+  - Nothing grants write (a test).
+
+### AW-10 · Cluster trust changes without an access gap
+<!-- pkg status=proposal wave=AW -->
+
+Model: opus for the design step, sonnet for the build.
+
+- **Repos.** hangar-infra (`stacks/40-clusters`), apron (Tower trust), docs.
+- **Depends on.** M-2 (done 2026-11-28).
+- **Build.** An EKS cluster takes exactly one OIDC identity provider config, and changing its `client_id` replaces it. M-2 therefore had a 20 to 40 minute window per cluster in which Tower couldn't read eks-dev and eks-man's Prometheus couldn't write. The design step picks the way out and records it:
+  - (a) EKS access entries for Tower's role, through EKS Pod Identity or IRSA from eks-man, instead of the OIDC config, so the identity provider config is no longer on Tower's path;
+  - (b) a second, permanent provider path kept for break-glass reads;
+  - (c) accepting the window, with a documented maintenance procedure and a Tower banner while a cluster's trust is being replaced.
+  Every identity that rides the provider config is covered, not only Tower: eks-man's Prometheus remote-writes to eks-dev through it too, so each option says how Prometheus keeps write access. The design also covers the lifetime cap that install.md lists as a known gap (an EKS OIDC config can't refuse tokens longer than 600 s), because (a) removes it.
+- **Done when.**
+  - The decision is recorded in hangar decisions and this spec.
+  - If (a) or (b): a trust change on eks-dev shows no 401 in Tower's logs and no refused remote write in Prometheus's logs during the change (live).
+  - If (c): the procedure is in install.md, and the banner shows during a test replacement.
+- **Owner steps.** The decision (one Strip Board ask), and the `terraform apply` runs.
+
+### AW-11 · No app left silently OutOfSync
+<!-- pkg status=proposal wave=AW -->
+
+Model: sonnet.
+
+- **Repos.** apron (sync policies), docs.
+- **Depends on.** None.
+- **Build.**
+  - An inventory of every Argo CD app apron renders with no automated sync. Today that's at least `kube-prometheus-stack` on eks-man and `cluster-registry`, which is manual by design. Each manual app either gets automated sync, or its reason is recorded in the template with what syncing it changes.
+  - A Prometheus rule fires when a manual app has been OutOfSync with its target for more than an hour, naming the app and the commit. The rule routes to the owner's existing alert channel.
+  - The rollout chain in section 1 gains a step: after a gitops merge, list the apps it made OutOfSync and sync or hand over each one.
+- **Done when.**
+  - The inventory is in the PR, with every manual app justified.
+  - Merging a change to a manual app's values fires the alert within its window (live).
+  - No app the inventory marks automated is manual in the render (a test).
+
+### AW-12 · install.md: every gotcha a line, every line a guard
+<!-- pkg status=proposal wave=AW -->
+
+Model: sonnet.
+
+- **Repos.** hangar-infra (`docs/install.md`), hangar (`specs/plans/aws-install-plan.md`), apron (scripts).
+- **Depends on.** None. Absorbs hangar-infra#15 (clearing holds on AWS).
+- **Build.** A "Before you start" and a "Gotchas" section in install.md, one line per item, each linking the guard that now catches it (AW-1 to AW-11) or saying there is none:
+  - SSO session expiry mid-install: `apron` and the Terraform wrappers check `aws sts get-caller-identity` first, and also catch an expired-session error from any later AWS call, printing "SSO session expired: run `aws sso login --profile <p>`" in both cases instead of a credential error;
+  - pause the lab app's XRs and managed resources before moving an app (`scripts/lab-app-pause.sh`);
+  - EBS is RWO and single-zone;
+  - EKS has no Cilium;
+  - the NLB needs ALPN for SSE;
+  - JWKS at `/keys`;
+  - Tekton's default pod template;
+  - a second approver from a private window;
+  - the relay tokens.
+  The install plan's phase-5 gate and "Still not built" list are brought up to date, including M-2's deviation and the open items above.
+- **Done when.** Every gotcha in the lessons doc has a line, and each line names its guard or "none yet". `apron` prints the SSO hint on an expired session, both at preflight and when a later call fails (tests with a stubbed `aws`). hangar-infra#15 is merged or folded in.
+
+### AW-13 · CI and review on the AWS gitops repos
+<!-- pkg status=proposal wave=AW -->
+
+Model: sonnet.
+
+- **Repos.** gitops-eks-dev, gitops-eks-man and gitops-eks-prod (workflows, rulesets), apron (the workflow template it renders into each).
+- **Depends on.** None.
+- **Build.**
+  - Each AWS gitops repo has only the two Clearance agent checks, and gitops-eks-prod has none, so a render PR merges with nothing checked. apron renders a workflow into each repo that:
+    - re-renders from apron at the pinned version over a clean export, and fails on any drift (the diff check done by hand today);
+    - validates every manifest against its schema (kubeconform with the CRD catalog);
+    - refuses hostAliases and private LAN addresses, which are lab-only.
+  - The check is required on main by a ruleset.
+  - CodeRabbit is enabled on the three repos, or the decision not to is recorded (it reviews rendered YAML poorly).
+  - GitHub Actions queued about an hour with seven PRs open on 2026-11-28. Add per-workflow concurrency groups that cancel superseded runs on the same PR, and record whether self-hosted runners on eks-dev are worth their cost.
+- **Done when.**
+  - A render PR with a hand edit fails the drift check (negative).
+  - A hostAlias in a render fails (negative).
+  - The checks are required on all three repos.
+  - A second push to a PR cancels the first run.
+- **Owner steps.** Enable CodeRabbit on the repos (GitHub App settings), or decline it.
+
+### Sequencing
+
+- AW-1, AW-3, AW-4, AW-6, AW-8, AW-9, AW-11, AW-12 and AW-13 can start now.
+- AW-2 and AW-5 follow AW-1.
+- AW-7 follows AW-3 and the I-87 release, and comes before W-62's eks-prod gate PR.
+- AW-10 needs its decision first.
+- Bugs 13 and 14 (AW-3, AW-9) go first: they are the two open bugs.
+
+**The gate.** A rebuild of one AWS cluster from an empty account follows install.md with no hand step outside the ones it lists, reaches every app Healthy, releases through every gate with two approvers and no break-glass, and moves its first release record to `healthy`.
+
+### Open questions for this series
+
+| # | Question | Blocks | Recommendation | Decides |
+| --- | --- | --- | --- | --- |
+| AW-Q1 | Mint cross-cluster secrets in Terraform, or in Infisical with ESO PushSecret | AW-6 | Terraform, so a rebuild is one apply and the pair is never typed; Infisical stays the store | Owner (AW-6's ask) |
+| AW-Q2 | Tower's cluster access: OIDC config, EKS access entries, or both | AW-10 | Access entries (option a): no window on a change, and they enforce the token lifetime | Owner |
+| AW-Q3 | CodeRabbit on the gitops repos | AW-13 | Off; the drift and schema checks carry the review | Owner |
