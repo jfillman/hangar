@@ -893,7 +893,7 @@ Shaded cells hold work; a wave's gate is passed only with the live evidence name
 | M Tower across the fleet | M-1 and M-2 in parallel, then M-3, then M-4 and M-5, then M-6 | The clearance-gate split is live on eks-dev (2026-11-26); independent of the W-gates | **Tower sees the fleet**: M-6's exit test (eks-man, eks-dev and eks-prod workloads in Tower, a test cluster added and removed through the registry alone) |
 | N Install and day-2 | N-6, N-7, N-11, N-13 now; N-1, then N-2, N-3, N-8; then N-4, N-9, N-10, N-12; then N-5 (N-14 dropped) | Now; independent of the W-gates (alongside W-34's CMP track) | **A stranger installs it**: quickstart to a verified packet in under an hour from the guide alone (ten minutes scripted), a standard install on AWS green in doctor, a gated upgrade (N-6e), and a clean uninstall |
 | SDK Gate SDK and subject kinds | SDK-1; then SDK-2, SDK-3, SDK-9; then SDK-4, SDK-8, SDK-13; then SDK-5, SDK-6 (Terraform), SDK-14; then SDK-10, SDK-11, SDK-7; SDK-12 on a trigger | Now; independent of the W-gates; shares N-3 and N-4 with the N-series | **A kind the core has never seen**: a third-party gate written from the guide passes conformance with no core release; Terraform runs on the generic engine with identical decisions on the live lab; a packet prints three kinds side by side and verifies offline |
-| AW Lessons from the AWS install | AW-3 and AW-9 first (the two open bugs); AW-1, AW-4, AW-6, AW-8, AW-11, AW-12, AW-13 now; AW-2 and AW-5 after AW-1; AW-7 after AW-3 and the I-87 release, before W-62's eks-prod gate; AW-10 after its decision | Now; independent of the W-gates | **A rebuild needs no hand step**: one AWS cluster rebuilt from an empty account by install.md alone, every app Healthy, a release through every gate with two approvers and no break-glass, its record reaching `healthy` |
+| AW Lessons from the AWS install | AW-3 and AW-9 first (the two open bugs); AW-1, AW-4, AW-8, AW-11, AW-12, AW-13 now; AW-2 and AW-5 after AW-1; AW-6 after AW-3; AW-7 after AW-3 and the I-87 release, before W-62's eks-prod gate; AW-10 after its decision | Now; independent of the W-gates | **A rebuild needs no hand step**: one AWS cluster rebuilt from an empty account by install.md alone, every app Healthy, a release through every gate with two approvers and no break-glass, its record reaching `healthy` |
 | Later | O-6, P-5, I-2, I-3, A-8, C-11, C-12, C-13, section 13 | A paying partner, a second accepting firm, ten opted-in tenants, or the roadmap's phase 4 and 5 triggers |  |
 
 ### Parallel tracks and who runs what
@@ -2797,12 +2797,12 @@ Model: sonnet.
   - On a fresh cluster the reaper leaves no failed Job behind.
 
 ### AW-6 · Cross-cluster tokens and trust, minted once and planted on both sides
-<!-- pkg status=proposal wave=AW -->
+<!-- pkg status=proposal wave=AW depends=AW-3 -->
 
 Model: opus for the design step, sonnet for the build.
 
 - **Repos.** hangar-infra (Terraform), apron (ExternalSecrets, render), backstage (docs), glidepath (docs).
-- **Depends on.** None.
+- **Depends on.** AW-3 (its helper derives the trust metadata).
 - **Build.** Every value that must match on two clusters is set once, with no hand step. There are two kinds:
   - **Shared secrets** are generated once and written to both clusters' stores. Today that's the results-relay token pair: `relay-token-<cluster>` in `glidepath-eks-dev` and `platform-outcome-relay-token` in `glidepath-<cluster>`.
   - **Trust metadata** is never generated. It's derived from the issuing cluster's own OIDC configuration, using AW-3's helper, and rendered by apron into every consumer. That covers Tower's catalog-token issuer, JWKS URL and subject prefix (read by the Clearance core), and Tower's foreign-cluster issuer as each remote cluster's Clearance and gateway see it. The source is the fleet registry record or the issuing cluster's runtime. None of these values is secret.
@@ -2947,8 +2947,9 @@ Model: sonnet.
 
 ### Sequencing
 
-- AW-1, AW-3, AW-4, AW-6, AW-8, AW-9, AW-11, AW-12 and AW-13 can start now.
+- AW-1, AW-3, AW-4, AW-8, AW-9, AW-11, AW-12 and AW-13 can start now.
 - AW-2 and AW-5 follow AW-1.
+- AW-6 follows AW-3.
 - AW-7 follows AW-3 and the I-87 release, and comes before W-62's eks-prod gate PR.
 - AW-10 needs its decision first.
 - Bugs 13 and 14 (AW-3, AW-9) go first: they are the two open bugs.
