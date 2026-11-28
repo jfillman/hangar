@@ -2955,6 +2955,6 @@ Model: sonnet.
 
 | # | Question | Blocks | Recommendation | Decides |
 | --- | --- | --- | --- | --- |
-| AW-Q1 | Mint cross-cluster secrets in Terraform, or in Infisical with ESO PushSecret | AW-6 | Terraform, so a rebuild is one apply and the pair is never typed; Infisical stays the store | Owner (AW-6's ask) |
+| AW-Q1 | Mint cross-cluster secrets in Terraform, or in Infisical with ESO PushSecret | AW-6 | An ESO generator plus PushSecret through Infisical: the value lives only in Infisical and the two clusters' Secrets. Terraform's `random_password` would keep every token in plain text in the S3 state, a second long-lived copy. Revised 2026-11-28 | Owner (A-42) |
 | AW-Q2 | Tower's cluster access: OIDC config, EKS access entries, or both | AW-10 | Access entries (option a): no window on a change, and they enforce the token lifetime | Owner |
 | AW-Q3 | CodeRabbit on the gitops repos | AW-13 | Off; the drift and schema checks carry the review | Owner |
