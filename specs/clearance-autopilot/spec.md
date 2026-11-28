@@ -2789,8 +2789,8 @@ Model: sonnet.
 - **Depends on.** AW-1.
 - **Build.**
   - A CI job (GitHub Actions, never local) creates an empty kind cluster, applies the dev profile's render from scratch, and waits until every Argo CD app is Synced and Healthy. It fails with the first app that isn't, plus its last sync message. It catches namespace-order and CRD-order bugs like bug 2. It runs on PRs that touch templates, and nightly.
-  - It also exercises the routes a remote gate needs on `clearance.<domain>`, the gap apron#311 closed: a test client POSTs a clearance and reads it back through the gateway route.
-  - Platform CronJobs (agentrun-reaper and its kind) get `failedJobsHistoryLimit: 1` and a start condition: an initContainer that waits for their CRDs, or `startingDeadlineSeconds`. Jobs failed before the CRDs exist no longer stay in history looking like a live fault.
+  - It also exercises the routes a remote gate needs on `clearance.<domain>`, the gap apron#311 closed. Through the gateway route, a test client POSTs a clearance, reads it back, and reads its grant the way the CMP and the PreSync wait Job do (`GET /v1/clearances/{id}` and `/wait`). Each read must succeed.
+  - Platform CronJobs (agentrun-reaper and its kind) get `failedJobsHistoryLimit: 1` and a start condition: an initContainer that waits for their CRDs, or an equivalent that stops the job from running before they exist. `startingDeadlineSeconds` alone isn't enough: it only limits how late a missed run may start. Jobs failed before the CRDs exist no longer stay in history looking like a live fault.
 - **Done when.**
   - The job passes on main.
   - Removing a namespace app from the render makes it fail, naming the app (negative).
@@ -2876,10 +2876,10 @@ Model: opus for the design step, sonnet for the build.
   - (a) EKS access entries for Tower's role, through EKS Pod Identity or IRSA from eks-man, instead of the OIDC config, so the identity provider config is no longer on Tower's path;
   - (b) a second, permanent provider path kept for break-glass reads;
   - (c) accepting the window, with a documented maintenance procedure and a Tower banner while a cluster's trust is being replaced.
-  The design also covers the lifetime cap that install.md lists as a known gap (an EKS OIDC config can't refuse tokens longer than 600 s), because (a) removes it.
+  Every identity that rides the provider config is covered, not only Tower: eks-man's Prometheus remote-writes to eks-dev through it too, so each option says how Prometheus keeps write access. The design also covers the lifetime cap that install.md lists as a known gap (an EKS OIDC config can't refuse tokens longer than 600 s), because (a) removes it.
 - **Done when.**
   - The decision is recorded in hangar decisions and this spec.
-  - If (a) or (b): a trust change on eks-prod shows no 401 in Tower's logs during the change (live).
+  - If (a) or (b): a trust change on eks-dev shows no 401 in Tower's logs and no refused remote write in Prometheus's logs during the change (live).
   - If (c): the procedure is in install.md, and the banner shows during a test replacement.
 - **Owner steps.** The decision (one Strip Board ask), and the `terraform apply` runs.
 
@@ -2907,7 +2907,7 @@ Model: sonnet.
 - **Repos.** hangar-infra (`docs/install.md`), hangar (`specs/plans/aws-install-plan.md`), apron (scripts).
 - **Depends on.** None. Absorbs hangar-infra#15 (clearing holds on AWS).
 - **Build.** A "Before you start" and a "Gotchas" section in install.md, one line per item, each linking the guard that now catches it (AW-1 to AW-11) or saying there is none:
-  - SSO session expiry mid-install: `apron` and the Terraform wrappers check `aws sts get-caller-identity` first, and say "SSO session expired: run `aws sso login --profile <p>`" instead of a credential error;
+  - SSO session expiry mid-install: `apron` and the Terraform wrappers check `aws sts get-caller-identity` first, and also catch an expired-session error from any later AWS call, printing "SSO session expired: run `aws sso login --profile <p>`" in both cases instead of a credential error;
   - pause the lab app's XRs and managed resources before moving an app (`scripts/lab-app-pause.sh`);
   - EBS is RWO and single-zone;
   - EKS has no Cilium;
@@ -2917,7 +2917,7 @@ Model: sonnet.
   - a second approver from a private window;
   - the relay tokens.
   The install plan's phase-5 gate and "Still not built" list are brought up to date, including M-2's deviation and the open items above.
-- **Done when.** Every gotcha in the lessons doc has a line, and each line names its guard or "none yet". `apron` prints the SSO hint on an expired session (test with a stubbed `aws`). hangar-infra#15 is merged or folded in.
+- **Done when.** Every gotcha in the lessons doc has a line, and each line names its guard or "none yet". `apron` prints the SSO hint on an expired session, both at preflight and when a later call fails (tests with a stubbed `aws`). hangar-infra#15 is merged or folded in.
 
 ### AW-13 · CI and review on the AWS gitops repos
 <!-- pkg status=proposal wave=AW -->
