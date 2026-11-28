@@ -99,11 +99,10 @@ Backends are chosen by `ledger.key.store` (`CLEARANCE_LEDGER_KEY_STORE`):
 
 - **`secret` (built in PR 3).** A Kubernetes Secret `<release>-ledger-key-<keyID>` in the core's own namespace (read from
   the ServiceAccount's namespace file), written by the core with its own token, create-only, labelled, never updated. The
-  chart adds a namespaced **Role** (not a ClusterRole): `create` on `secrets` (a create cannot be narrowed by name, which
-  is why the Role is namespace-bound and carries nothing else), and `get` on `secrets` restricted by `resourceNames`
-  to the key Secrets' names it already created is not possible before they exist, so `get`
-  is granted on `secrets` in the namespace and the chart documents that the namespace is the core's. Nothing in it names
-  another namespace. It needs the namespace's etcd encryption at rest (the chart's NOTES say so). This is the lowest
+  chart adds a namespaced **Role** (not a ClusterRole): `create` on `secrets`, and `get` on `secrets` (the names do not
+  exist before the first mint, so `resourceNames` cannot narrow either verb). The Role is bound to the core's ServiceAccount
+  only and nothing in it names another namespace; the namespace is the core's own. It needs the cluster's etcd encryption
+  at rest (the chart's NOTES say so). This is the lowest
   common denominator: it works on any Kubernetes.
 - **`kms` (PR 3b, later).** The private key never exists in the process. The core holds a KMS reference and signs through
   the KMS `Sign` API; the public key comes from the KMS `GetPublicKey`. This is the `token.Signer` shape the core already
@@ -139,9 +138,8 @@ Both backends keep the public side identical, so the endpoint and the cloud adap
   verifiable). `public_key` is standard base64 of the raw 32 bytes. Times are RFC 3339 UTC. `not_after` is `null` (or omitted)
   for the current key and a time for a retired one. The body is capped well under the adapter's 1 MiB; 10,000 keys would
   still fit, and the rotation limit (3.4) makes that unreachable.
-- **Not-ready contract.** `404` while the core has no key yet is **not** used for "not found"; the route answers `503` with
-  `{"error":"ledger key not minted"}` (the adapter treats 404 and 503 as "empty, keep waiting"), and `404` only when the
-  route is off (source is `file`). The adapter then waits; it never creates a key (a GET never mints).
+- **Not-ready contract.** While the core has no key yet the route answers `503` with `{"error":"ledger key not minted"}`
+  (the adapter treats 404 and 503 as "empty, keep waiting"); `404` only when the route is off (source is `file`). The adapter then waits; it never creates a key (a GET never mints).
 - **Companion, for verifiers that speak signed notes:** `GET /v1/ledger/vkeys` returns `text/plain`, one C2SP vkey per line,
   oldest first, with the origin. It is a separate route because the JSON contract above cannot grow a field without
   breaking the adapter.
@@ -176,9 +174,9 @@ Both backends keep the public side identical, so the endpoint and the cloud adap
 
 One migration: `clearance_ledger_keys (key_id text primary key, origin text not null, public_key bytea not null
 check (octet_length(public_key) = 32), not_before timestamptz not null, not_after timestamptz null, created_at ...)`,
-a partial unique index on `(origin)` where `not_after is null and not_before <= ...` is not expressible, so the
-"one open key" rule is enforced in the store's transaction and by a trigger-free CHECK on write paths, as the existing
-migration tests do for the checkpoint table. Additive; the existing migrations' rules (`migrate_rules_test.go`) apply.
+the "one open key per origin" rule is enforced inside the store's transaction (a partial unique index on `(origin)` where
+`not_after is null` covers the open key, and the pending key is the one row with `not_before` in the future), tested the way the
+checkpoint table's rules are. Additive; the existing migrations' rules (`migrate_rules_test.go`) apply.
 
 ### 3.6 Config and chart
 
@@ -384,7 +382,7 @@ adds `CLEARANCE_WORKLOAD_ISSUER` as **required** with `jwks` and documents that 
   `auth.workload.mode: tokenreview`. A golden render of the chart with the previous release's values is compared byte for
   byte in `tools/charttest`; a start-up test boots the previous release's environment variables and expects no new refusal.
   The one rename (`ledger.key` to `ledger.key.existingSecret`) keeps the old key working for one release with a notice in
-  `NOTES.txt`, and `docs/upgrade.md` says so. Migration `0001..` are untouched; the new table is additive and created on
+  `NOTES.txt`, and `docs/upgrade.md` says so. Existing migrations are untouched; the new table is additive and created on
   start like the others.
 - **Order independence.** Each feature lands and releases alone and works in `standard` mode; `hosted-recorder` is the last
   PR and only composes them. A self-hosted install can take feature 2 or 3 without feature 1.
