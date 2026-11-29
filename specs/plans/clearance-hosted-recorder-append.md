@@ -255,17 +255,22 @@ Response `200`:
 - **Binding a continuation to its sender.** A hash chain alone cannot say whose chain a continuation is: two chains that share
   a restored head and then diverge both pass `evidence.Resume(head)` and `Add` on the other's stream, and the wrong one
   would be committed and the right one then looks like a fork. So a stream is registered with a `binding`:
-  - **`checkpoint` (the hosted default).** Every batch carries a sender-signed checkpoint (a C2SP signed note, verified
-    against the stream's registered vkeys and origin) whose size is the batch's last `seq` plus one. Before anything is
-    committed the receiver verifies the batch's records, recomputes the root over the held hashes plus the batch's hashes
-    (with the frontier of section 4.2 when the stream is anchored), and requires it to equal the signed root. Records,
-    checkpoint, head, `attested_count` and the `sync.accepted` record then commit together, and the batch is
-    **all-or-nothing**: a record that fails, or a root that does not match, stores nothing and names the bad index. A
-    continuation from another chain cannot produce a root signed by this stream's key, so it is refused before durable
-    acceptance, never stored and never later misreported as a fork. This is a **per-batch sender signature, not a per-record
-    one**: the chain is unchanged, which keeps decision 4 of the open questions (no per-record signature). The cost is that
-    the sender ships records only up to its latest signed checkpoint, so the stream trails by one checkpoint interval and
-    needs the sender's ledger on (the hosted chart turns it on, decision 12). `POST /v1/sync/checkpoints` still exists for a
+  - **`checkpoint` (the hosted default).** Every batch carries a sender-signed checkpoint `M` (a C2SP signed note, verified
+    against the stream's registered vkeys and origin) and an **RFC 6962 consistency proof** from the batch's end size `N` to
+    `M`. A batch may end at any `N` with `N <= M` and `N - from <=` the batch limit, so a backlog whose first signed
+    checkpoint is beyond the batch limit still drains in bounded batches, each against the same (or a later) signed
+    checkpoint. Before anything is committed the receiver verifies the batch's records, computes `root(N)` over the held
+    hashes plus the batch's hashes (with the frontier of section 4.2 when the stream is anchored), and verifies that the
+    proof links `root(N)` to the signed `root(M)`. A continuation from another chain cannot link to a root signed by this
+    stream's key, so it is refused before durable acceptance, never stored and never later misreported as a fork. Records,
+    head, `attested_count` and the `sync.accepted` record commit together, and the batch is **all-or-nothing**: a record that
+    fails, a root that does not link, or a bad proof stores nothing and names the bad index (a proof failure is `bad-proof`).
+    The records up to `N` are attested by the proof (the signed tree contains them as a prefix), so `attested_count` becomes
+    `N`; records above `N` are not counted until the receiver holds them. The note `M` is kept with the batch and its
+    checkpoint row is stored once the receiver holds `M` records (section 4.3 step 4 is unchanged). This is a **per-batch
+    sender signature plus a proof, not a per-record signature**: the chain is unchanged, which keeps decision 4 of the open
+    questions. The stream trails only to the **latest checkpoint the sender has**, not to batch-aligned checkpoints, and needs
+    the sender's ledger on (the hosted chart turns it on, decision 12). `POST /v1/sync/checkpoints` still exists for a
     checkpoint that arrives alone (a newer one over records already held).
   - **`none`.** For a stream whose sender has no ledger (decision 12: allowed and labelled). Records are held on the strength
     of the authenticated principal, the registered anchor and the chain, and are `received`, never `attested`. The receiver
@@ -597,11 +602,13 @@ Model: sonnet.
 - **Done when.** A 30-day lab chain syncs in batches and `clearance verify` on the copy matches the source byte for byte;
   a resend of any overlap changes nothing; a record with one altered byte is refused at its index with the verifier's
   reason, nothing from the batch is stored in a `checkpoint` stream (the prefix before it stays in a `none` stream), and one `sync.refused` record exists; a fork and a gap answer `409` and store nothing;
-  a checkpoint with a wrong root, a wrong signature, or a size beyond the head is refused with the right code; after a
+  a checkpoint with a wrong root, a wrong signature, or a size beyond the head is refused with the right code; a batch with a
+  corrupted consistency proof is refused `bad-proof` and nothing is stored; after a
   verified checkpoint `attested_count` equals its size; a record in stream A cannot be written to stream B; the
   `sync.accepted` record is checkpointed by the cell's ledger; killing the process mid-batch leaves a verifiable prefix (a
   `checkpoint` stream: nothing, since a batch is all-or-nothing); a continuation of another chain that shares the restored
-  head is refused before storage, never reported as a fork; an anchored stream attests from its anchor with a pinned frontier
+  head is refused before storage, never reported as a fork; a backlog whose first signed checkpoint is past the batch limit
+  drains in bounded batches with consistency proofs, `attested_count` equals each batch end, and a bad proof stores nothing; an anchored stream attests from its anchor with a pinned frontier
   and a wrong frontier fails attestation; the stream and record reads refuse (`403`) a caller not registered for the stream.
 - **Rollout.** Clearance release.
 
@@ -613,7 +620,7 @@ Model: sonnet.
 - **Repos.** clearance (client, store cursor, health, chart, docs).
 - **Depends on.** C-23. It can be built against a test receiver (C-24 and C-25 in standard mode) before any cloud exists.
 - **Build.** A sender that reads its own chain from a stored cursor (the chain is the queue; the cursor is one additive row
-  per target), ships records in sequence and its signed checkpoints (to a `checkpoint` stream each batch ends at its latest signed checkpoint and carries it), resumes from `GET /v1/sync/streams/{id}`, backs off with
+  per target), ships records in sequence and its signed checkpoints (to a `checkpoint` stream each batch ends at any size up to its latest signed checkpoint and carries that checkpoint and a consistency proof from the batch end to it), resumes from `GET /v1/sync/streams/{id}`, backs off with
   `Retry-After` and exponential delay, never blocks or slows the decide path, and exposes `sync.lag` (records and seconds
   behind) on clearance-api, in `/readyz` and as an observation-health record. A chart `sync.send` block (target URL, stream
   id, audience, token source). Nothing in it names the cloud.
@@ -638,7 +645,7 @@ parallel (it needs only C-23). Then C-25. C-22 and C-19 are already scheduled; t
 | Cloud card | Work |
 | --- | --- |
 | CS-1 (the drain; its sub-card, call it CS-1e) | The real cell client behind the existing `Append(tenant, entries) -> acked`: one `POST /v1/sync/entries` per batch with a freshly minted audience-bound token; `acked` is the response's `acked`; `429` and `503` `Retry-After` feed the existing per-tenant back-off; a non-retryable `stopped` parks the row after a bounded number of attempts with its own audit event (question 5). Batches are sized by encoded bytes against the body limit as well as by count; a `413` halves the batch and resends, and an entry that alone exceeds the limit is parked (section 3.3) Registers the appender and the allowed principals in the cell chart's providers value. Replaces the "not configured" client; the staging error disappears |
-| CS-2 (ingest) | The front: authenticates the customer, maps it to a tenant and a cell, runs the exported verifier from C-23, meters, forwards to the cell's `/v1/sync/records` and `/v1/sync/checkpoints` with the front's own token, and returns the cell's answer. Records its own verification refusals as `audit.event` entries to the cell (section 4.4). Registers each tenant's stream (vkeys, binding `checkpoint`, the front's principal, and the frontier for an anchored stream) at provisioning through the admin route. Imports the verifier by tag |
+| CS-2 (ingest) | The front: authenticates the customer, maps it to a tenant and a cell, runs the exported verifier from C-23, meters, forwards to the cell's `/v1/sync/records` and `/v1/sync/checkpoints` with the front's own token, and returns the cell's answer. Answers `GET /v1/sync/streams/{id}` for the streams it fronts by forwarding the read to the cell under its own registration, so a customer's sender with no stored cursor can resume. Records its own verification refusals as `audit.event` entries to the cell (section 4.4). Registers each tenant's stream (vkeys, binding `checkpoint`, the front's principal, and the frontier for an anchored stream) at provisioning through the admin route. Imports the verifier by tag |
 | CS-3 | Unchanged. The cell's ledger already commits to the `sync.accepted` and `audit.event` records |
 | CS-9 | The meter reads bytes and records from the front, not from the cell |
 
