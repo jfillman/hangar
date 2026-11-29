@@ -94,7 +94,7 @@ Do not start a phase until the previous gate passes. Each gate is a check from `
 | 2. Infisical | 6-7 | Infisical on Fargate (about 25 minutes), ENCRYPTION_KEY backed up, first-run admin, sign-ups off, three provider identities | two healthy targets; the org and the three identities exist |
 | 3. Clusters | 8 | `35-bootstrap-secrets`, then eks-man, eks-dev and eks-prod (about 20 minutes each) | nodes Ready (eks-dev: 3 general plus the gVisor node), `gp3` default, Infisical's `/api/status` reachable from a pod over PrivateLink, `runsc` on the sandbox node |
 | 4. Hub | 9-13 | Bootstrap values into Secrets Manager, then `bootstrap_secrets = ["eks-dev"]`, `apron up` on eks-dev, import the lab's `glidepath-hangar-dev` project, fleet file, gateway DNS, GitHub App URLs (decision 1) | every ExternalSecret Synced; `https://argocd.eks-dev...` answers from your address only; a PaC delivery returns 200 |
-| 5. Prod, platform, Tower | 14-15 | The same for eks-prod and eks-man; Tower registered on the AWS fleet with the lab's XRs paused; Tower's values per the step 15 table | Tower signs you in; eks-dev's API server logs Tower's federated user; with decision 2 built, Tower lists an app's eks-prod workloads and eks-prod's API server logs the same federated user. Without it, record "eks-prod not visible in Tower" as an accepted gap here |
+| 5. Prod, platform, Tower | 14-15 | The same for eks-prod and eks-man; Tower registered on the AWS fleet with the lab's XRs paused; Tower's values per the step 15 table | Tower signs you in; eks-dev's API server logs Tower's federated user; Tower lists an app's eks-prod workloads and eks-prod's API server logs the same federated user (decision 2 is the fleet-registry reader, M-3: live, Backstage 1.0.2-6128abd and then 1.0.2-6a7a40a (M-4) run on eks-man, and the owner verified Tower showing eks-prod on Y-63). Every remote cluster trusts one audience, `hangar-tower` (M-2), see the deviation below |
 | 6. Prove it | 16 | A new app end to end; G1 (scale eks-dev to zero, prod keeps serving); a 30-minute Infisical outage; G4 restore from the backup vault; RDS failover | the times written down |
 | 7. Clearance on AWS | (new runbook section, to write) | observe-aws for the hangar-dev/prod accounts (an `observe/<account>` stack per account, using the cluster's EKS issuer); Kubernetes audit from EKS control-plane logs; the ledger witness on eks-man; targets and backup; the Argo CD gate per app on eks-prod; Slack; then the Go gateway (it needs the apps' Agent XR namespaces) | each feature's own verification, as on the lab |
 
@@ -123,9 +123,30 @@ Run phases 1-3 in one session, leave the secrets account up, and do phases 4-6 i
 between sessions (install.md, Teardown). Each recreate gives a cluster a new OIDC issuer: re-print the `apron_init`
 command and update `issuer` and `tower.issuer`.
 
+### M-2's deviation: a trust change has an access window (updated 2026-11-28, AW-12)
+
+The plan assumed Tower's trust could change in place. An EKS cluster takes exactly one OIDC identity provider config, and
+changing its `client_id` replaces it (disassociate, then associate, 10-20 minutes each). So moving a cluster to the
+`hangar-tower` audience (M-2) leaves that cluster refusing every Tower token for 20-40 minutes, and eks-man's Prometheus
+remote write to eks-dev stops with it. The owner accepted this (AW-Q2, option c: keep the OIDC config, plan the window).
+The order is in install.md's "Changing Tower's audience". AW-10 adds the banner and the written procedure. Apron's
+structured trust (kubeadm, kind, kiac) can accept both audiences at once; EKS can't.
+
+## Gotchas and their guards
+
+install.md's "Before you start" and "Gotchas from the first install" carry one line per gotcha, each naming the guard that
+catches it or saying "no guard" (AW-12). Guards merged by 2026-11-29: duplicate keys, multi-arch pins and bash 3.2 (apron#319),
+the Task-size test (glidepath#311), manual-sync inventory and alert (apron#318), Tower's read role on every cluster
+(apron#312), one JWKS helper (apron#313), the core's trusted clusters from the fleet (apron#314), and the SSO-expiry hint
+in `apron up` (apron#320). Still no guard: EBS and Cilium differences on EKS and the NLB's ALPN policy (AW-1), the
+fresh-cluster sync (AW-5), relay tokens and Tower's catalog values (AW-6), first-release approvals (AW-8), the access window
+(AW-10), and Terraform's SSO expiry (nothing wraps Terraform).
+
 ## Still not built
 
 These are carried from install.md's Known gaps, and they don't block the install:
+
+- the open AW packages above: AW-1, AW-2, AW-5, AW-6, AW-8, AW-10 and AW-13 (the gitops repos' CI and review)
 
 - Infisical AWS Auth for machine identities (they still use universal auth with a client secret)
 - Infisical SSO
