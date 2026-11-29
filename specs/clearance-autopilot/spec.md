@@ -700,7 +700,7 @@ Model: sonnet. Folded in 2026-11-29 from the same plan (former label CC-3).
 - **Repos.** clearance (core, store, ledger, api routes, contract, chart, docs).
 - **Depends on.** None.
 - **Build.** The `clearance_ledger_keys` table, the `KeyStore` interface, the `secret` store (a namespaced `create secrets` Role for the core's ServiceAccount), mint on first start, the unauthenticated `GET /v1/ledger/keys` (guarded by NetworkPolicy in a cell) and `/vkeys`, the `ledger.key` chart value becoming a map with `ledger.key.existingSecret` (a string stays accepted until the next MAJOR chart version). Detail: the plan, section 3.
-- **Shared rule with N-2.** In hosted-recorder mode the core mints the ledger key; everywhere else `clearance keys init` (N-2) creates it.
+- **Shared rule with N-2: the key source decides who creates the key, not the mode.** With `ledger.key.source: minted` (in any mode; `hosted-recorder` allows only this) the core mints the key on first start and `clearance keys init` must not create one. With `source: file` (the default) `clearance keys init` (N-2) creates it as today. `clearance keys init` reads the chosen source and skips the ledger key for `minted`, so an installer never produces a key the core does not use.
 - **Done when.** An adapter-decoder fixture passes, a retired-key checkpoint verifies, and a negative test shows the route answers `503` before a key is minted.
 
 ### C-20 · Ledger key rotation
@@ -2123,7 +2123,7 @@ Model: sonnet.
   5. Then either runs `helm upgrade --install`, or, with `--gitops DIR`, writes the values, the Argo CD Application and the ExternalSecrets into a directory for the subscriber's repo and installs nothing.
   6. Ends with `clearance doctor` (N-3).
   `clearance install --dry-run` prints the plan.
-- **Shared ledger-key rule (C-19).** In hosted-recorder mode the core mints the ledger key itself, so `clearance keys init` does not create one there. In every other mode `clearance keys init` creates it.
+- **Shared ledger-key rule (C-19).** The key source decides, not the mode: with `ledger.key.source: minted` (any mode) the core mints the ledger key and `clearance keys init` skips it; with `source: file` (the default) `clearance keys init` creates it.
 - **Done when.** On a fresh kind cluster, `clearance install --profile quickstart` reaches a green doctor with no hand-edited file, in under ten minutes in CI. `--gitops` output, committed and synced by Argo CD, gives the same objects as the direct install (diff). No key appears in stdout, the values file or a log (a test greps for every key's bytes).
 - **Owner steps.** A GitHub account to run the manifest flow against once, live.
 
