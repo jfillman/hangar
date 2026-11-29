@@ -38,6 +38,7 @@ h1{font-size:1.7rem;font-weight:600;line-height:1.2;margin:0;text-wrap:balance}
 .count{font-family:var(--mono);font-size:12px;border:1px solid var(--rule-solid);padding:3px 9px;color:var(--muted);background:var(--panel)}
 .count b{color:var(--ink);font-weight:600}
 .count.hot{border-color:var(--accent);color:var(--accent)} .count.hot b{color:var(--accent)}
+.count.stale{border-color:var(--bad);color:var(--bad)} .count.stale b{color:var(--bad)}
 
 section{display:grid;gap:8px;min-width:0}
 .sec-head{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap;border-bottom:1px solid var(--rule-solid);padding-bottom:6px}
@@ -74,6 +75,18 @@ h3.group:first-child{margin-top:4px} h3.group .n{color:var(--ink);font-weight:60
 .kv dd{margin:0;overflow-wrap:anywhere}
 .answered{border-left:2px solid var(--good);padding:4px 10px;background:var(--good-tint);font-size:14px;white-space:pre-wrap;overflow-wrap:anywhere}
 .ownernote{border-left:2px solid var(--link);padding:4px 10px;background:var(--link-tint);font-size:14px;white-space:pre-wrap;overflow-wrap:anywhere}
+/* the four-line top: Now / Needs you / Next (links live in .meta) */
+.top{display:grid;grid-template-columns:auto minmax(0,1fr);gap:2px 10px;font-size:14px}
+.top dt{font-family:var(--mono);font-size:11.5px;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);padding-top:2px}
+.top dd{margin:0;overflow-wrap:anywhere}
+.top dt.needs{color:var(--accent)}
+details.detail summary{cursor:pointer;font-size:13px;color:var(--muted)}
+details.detail[open] summary{margin-bottom:5px}
+/* an owner action carried by any strip */
+.needbox{border:1px solid var(--accent);background:var(--accent-tint);padding:7px 10px;display:grid;gap:6px}
+.needbox .act-line{font-weight:600;overflow-wrap:anywhere}
+.needbox .why{font-size:13px;color:var(--muted)}
+pre.cmd{margin:0;font-family:var(--mono);font-size:12.5px;background:var(--bg);border:1px solid var(--rule-solid);padding:6px 8px;white-space:pre-wrap;overflow-wrap:anywhere}
 
 form.ans{display:grid;gap:8px;border-top:1px dashed var(--rule-solid);padding-top:8px;margin-top:2px}
 .opts{display:grid;gap:4px}
@@ -92,9 +105,19 @@ details.how ol{margin:8px 0 4px;padding-left:1.3em;max-width:46rem} details.how 
 details.how code{font-family:var(--mono);font-size:.88em;background:var(--bg2);padding:.05em .3em}
 .newstrip{border:1px solid var(--rule-solid);background:var(--panel);padding:10px 12px;display:grid;gap:8px}
 .grid2{display:grid;grid-template-columns:minmax(0,11rem) minmax(0,1fr);gap:8px}
+/* running log */
+.log{display:grid;border:1px solid var(--rule-solid);background:var(--panel)}
+.logrow{display:grid;grid-template-columns:7.6rem 4.6rem 6.4rem minmax(0,1fr);gap:8px;padding:6px 10px;border-top:1px solid var(--rule);font-size:13.5px;align-items:start}
+.logrow:first-child{border-top:0}
+.logrow .t,.logrow .sid,.logrow .lk{font-family:var(--mono);font-size:11.5px;color:var(--muted);padding-top:2px}
+.logrow .sid{color:var(--ink);font-weight:600}
+.logrow .tx{overflow-wrap:anywhere;white-space:pre-wrap}
+.logrow details summary{cursor:pointer;font-size:12.5px;color:var(--muted)}
+.logrow pre{margin:4px 0 0;font-family:var(--mono);font-size:12px;white-space:pre-wrap;overflow-wrap:anywhere}
 @media (max-width:640px){
   .strip{grid-template-columns:4.2rem minmax(0,1fr)} .st{grid-column:1 / -1;border-left:0;border-top:1px solid var(--rule);justify-items:start;display:flex;flex-wrap:wrap}
   .grid2{grid-template-columns:1fr}
+  .logrow{grid-template-columns:1fr} .logrow .t{order:0}
 }
 </style>
 
@@ -109,7 +132,7 @@ details.how code{font-family:var(--mono);font-size:.88em;background:var(--bg2);p
   </header>
 
   <section aria-labelledby="h-need">
-    <div class="sec-head"><h2 id="h-need">Needs you</h2><span class="sub">Questions waiting for an answer and steps only you can take. Nothing else on this page needs you.</span></div>
+    <div class="sec-head"><h2 id="h-need">Needs you</h2><span class="sub">Every question, decision and step that only you can take, from any strip. Nothing else on this page needs you.</span></div>
     <div id="need"></div>
   </section>
 
@@ -140,12 +163,14 @@ details.how code{font-family:var(--mono);font-size:.88em;background:var(--bg2);p
     <summary>How this board works</summary>
     <ol>
       <li><strong>Everything goes on a strip.</strong> A strip has an id that never changes and is never reused: <code>A</code> ask, <code>Y</code> yours, <code>I</code> issue, <code>W</code> work, <code>C</code> change, <code>R</code> unverified, <code>O</code> one you added.</li>
-      <li><strong>Chat stays short.</strong> A chat message names strip ids and says only what changed: what needs you, what broke, what went live. The detail is here.</li>
+      <li><strong>Needs you is the whole list.</strong> Any strip, of any kind, can carry an action for you (what to do, the exact command or link, and why it is yours). Every one shows in Needs you, oldest first within priority, with its age. Press Done when it is done; Claude checks the result and clears it.</li>
+      <li><strong>Each strip opens with four lines:</strong> Now (one sentence on where it stands), Needs you, Next (what Claude does next), and its links. History and detail sit behind "Detail".</li>
+      <li><strong>Chat stays short; the Log holds the rest.</strong> Progress, CI results, merges, subagent reports and checks go to the Log tab. Chat carries only what changed that matters and what needs you; a quiet check says nothing.</li>
       <li><strong>A question is never asked only in chat.</strong> Each ask carries its options, Claude's recommendation, what it blocks, and what Claude does if you say nothing. Things that cannot be undone, or that only you may do, never have a default.</li>
       <li><strong>Answer here or in chat.</strong> Pick an option and press Answer, or type <code>A-7: b</code> in chat. A chat answer is copied onto the strip word for word.</li>
-      <li><strong>Claude reads the board at the start of every turn</strong> and before acting on anything an ask gates. Your notes and new strips are picked up then.</li>
+      <li><strong>Claude reads your changes, not the whole board.</strong> Every answer, note, Done and new strip you make here is recorded as an event; Claude reads the events since its last check, so nothing you write is missed and nothing else is re-read.</li>
       <li><strong>A change says where it is live and how that was checked.</strong> Anything claimed but not proven gets its own <code>R</code> strip until it is.</li>
-      <li><strong>Strips are closed, never deleted.</strong> Answered asks stay under Decided as the record of what was decided, when, and in whose words. Fixed issues and finished work move to Closed, so Issues and In flight show only what is still outstanding.</li>
+      <li><strong>Strips are closed, never deleted.</strong> Answered asks stay under Decided. Fixed issues and finished work move to Closed, and after a week to the Archive tab, so the working rack stays short.</li>
     </ol>
   </details>
 </div>
@@ -169,7 +194,9 @@ details.how code{font-family:var(--mono);font-size:.88em;background:var(--bg2);p
     yours: null, risk: null  // only "open" is open
   };
   function closed(s){ var c=CLOSED[s.kind]; if(c===null) return s.state!=="open"; return !!c && c.indexOf(s.state)>=0; }
-  // The Issues tab in three groups, most urgent first; inside each, high severity first, then priority, then id.
+  // An owner action on any strip: s.needs = {action, cmd?, why?, default?, since?, done_at?}.
+  function needsOpen(s){ return !!(s.needs && typeof s.needs==="object" && s.needs.action && !s.needs.done_at); }
+  function needsYou(s){ return ((s.kind==="ask"||s.kind==="yours") && s.state==="open") || needsOpen(s); }
   var ISSUE_GROUPS = [
     {id:"todo",  label:"Needs a fix",     states:null},
     {id:"fix",   label:"Fix in progress", states:["fixing","fix-open","building","verifying"]},
@@ -185,12 +212,14 @@ details.how code{font-family:var(--mono);font-size:.88em;background:var(--bg2);p
     {id:"risk",   label:"Unverified", test:function(s){return s.kind==="risk" && s.state==="open";}},
     {id:"owner",  label:"From you",   test:function(s){return s.kind==="owner";}},
     {id:"decided",label:"Decided",    test:function(s){return s.kind==="ask" && s.state!=="open";}},
-    {id:"closed", label:"Closed",     test:function(s){return (s.kind==="yours"||s.kind==="work"||s.kind==="issue"||s.kind==="risk") && closed(s);}}
+    {id:"closed", label:"Closed",     test:function(s){return (s.kind==="yours"||s.kind==="work"||s.kind==="issue"||s.kind==="risk") && closed(s);}},
+    {id:"log",    label:"Log",        special:true},
+    {id:"archive",label:"Archive",    special:true}
   ];
   var CHIP = {open:"amber", "new":"bad", diagnosing:"amber", "fix-open":"sky", "known-limit":"", fixed:"good", accepted:"", fixing:"sky", building:"sky", verifying:"sky", diagnosed:"amber",
               queued:"", running:"sky", review:"sky", blocked:"bad", done:"good", merged:"sky", live:"good", verified:"good",
               answered:"good", withdrawn:"", closed:""};
-  var state = {strips:{}, meta:null, tab:"work", q:"", db:null, loaded:false, drafts:{}};
+  var state = {strips:{}, meta:null, tab:"work", q:"", db:null, loaded:false, drafts:{}, log:[], logLoaded:false, archive:null, archiveLoading:false};
   try { var t = localStorage.getItem("sb-tab"); if (t) state.tab = t; } catch(e){}
 
   function $(id){ return document.getElementById(id); }
@@ -198,8 +227,12 @@ details.how code{font-family:var(--mono);font-size:.88em;background:var(--bg2);p
   function fmt(iso){ if(!iso) return ""; var d=new Date(iso); if(isNaN(d)) return iso;
     var p=function(n){return String(n).padStart(2,"0");};
     return d.getFullYear()+"-"+p(d.getMonth()+1)+"-"+p(d.getDate())+" "+p(d.getHours())+":"+p(d.getMinutes()); }
+  function age(iso){ if(!iso) return ""; var ms=Date.now()-new Date(iso).getTime(); if(isNaN(ms)||ms<0) return "";
+    var h=ms/36e5; if(h<1) return Math.max(1,Math.round(ms/6e4))+"m"; if(h<48) return Math.round(h)+"h"; return Math.round(h/24)+"d"; }
+  function needSince(s){ return (s.needs && s.needs.since) || s.created || s.updated || ""; }
   function num(s){ var m=/-(\d+)$/.exec(s.id||""); return m?parseInt(m[1],10):0; }
   function byPrio(a,b){ return ((a.p||2)-(b.p||2)) || (num(a)-num(b)); }
+  function byNeed(a,b){ return ((a.p||2)-(b.p||2)) || String(needSince(a)).localeCompare(String(needSince(b))) || (num(a)-num(b)); }
   function newest(a,b){ return String(b.updated||"").localeCompare(String(a.updated||"")) || (num(b)-num(a)); }
 
   function links(s){
@@ -212,13 +245,55 @@ details.how code{font-family:var(--mono);font-size:.88em;background:var(--bg2);p
     return box;
   }
 
+  // Record every owner write as an event, so Claude reads only what the owner changed.
+  function event(stripId, what){
+    if(!state.db) return Promise.resolve();
+    var now=new Date().toISOString(); var id=now.replace(/[^0-9]/g,"").slice(0,17)+"-"+Math.random().toString(36).slice(2,7);
+    return state.db.doc("events/"+id).set({at:now, strip:stripId, what:what, by:"owner"}).catch(function(){});
+  }
+
+  function needBox(s){
+    var n=s.needs; var box=el("div","needbox");
+    box.appendChild(el("div","act-line", n.action));
+    if (n.cmd) box.appendChild(el("pre","cmd", n.cmd));
+    var bits=[]; if(n.why) bits.push("Why it's yours: "+n.why); if(n["default"]) bits.push("If you do nothing: "+n["default"]);
+    var a=age(needSince(s)); if(a) bits.push("waiting "+a);
+    if (bits.length) box.appendChild(el("div","why", bits.join(" · ")));
+    var f=el("form","ans"); f.style.borderTop="0"; f.style.paddingTop="0";
+    var ta=document.createElement("textarea"); ta.placeholder="Note for Claude (optional)"; ta.maxLength=4000;
+    var key="need-"+s.id; ta.value=(state.drafts[key]&&state.drafts[key].text)||"";
+    ta.addEventListener("input",function(){ (state.drafts[key]=state.drafts[key]||{}).text=ta.value; });
+    var row=el("div","row"); var b=el("button","act","Done"); b.type="submit"; var b2=el("button","act quiet","Note only"); b2.type="button"; var m=el("span","msg");
+    row.appendChild(b); row.appendChild(b2); row.appendChild(m); f.appendChild(ta); f.appendChild(row);
+    function go(done){ var now=new Date().toISOString(); var text=(ta.value||"").trim();
+      if(!done && !text){ m.className="msg err"; m.textContent="Type a note first."; return; }
+      var patch={updated:now}; var nn={}; Object.keys(n).forEach(function(k){nn[k]=n[k];});
+      if(done){ nn.done_at=now; nn.done_by="owner"; } if(text){ nn.owner_note=text; } patch.needs=nn;
+      write(state.db.doc("strips/"+s.id), patch, m, b, s.id, done?"needs-done":"needs-note").then(function(ok){ if(ok) delete state.drafts[key]; }); }
+    f.addEventListener("submit",function(ev){ ev.preventDefault(); go(true); });
+    b2.addEventListener("click",function(){ go(false); });
+    box.appendChild(f); return box;
+  }
+
   function strip(s, need){
     var k = KINDS[s.kind] || {name:s.kind||"?"};
     var root = el("article","strip"+(need?" need":"")); root.setAttribute("aria-label", s.id+" "+(s.title||""));
     var cs = el("div","cs", s.id); cs.appendChild(el("small",null,k.name)); root.appendChild(cs);
     var what = el("div","what");
     what.appendChild(el("div","title", s.title||"(no title)"));
-    if (s.body) what.appendChild(el("div","body", s.body));
+    var hasTop = !!(s.now || s.next);
+    if (hasTop){
+      var top=el("dl","top");
+      if (s.now){ top.appendChild(el("dt",null,"Now")); top.appendChild(el("dd",null,s.now)); }
+      if (needsOpen(s)){ var dt=el("dt","needs","Needs you"); top.appendChild(dt); top.appendChild(el("dd",null,s.needs.action)); }
+      if (s.next){ top.appendChild(el("dt",null,"Next")); top.appendChild(el("dd",null,s.next)); }
+      what.appendChild(top);
+    }
+    if (need && needsOpen(s)) what.appendChild(needBox(s));
+    // Detail: the body and Claude's replies. Behind a fold when the strip has a four-line top.
+    var detail = hasTop ? document.createElement("details") : what;
+    if (hasTop){ detail.className="detail"; var sm=document.createElement("summary"); sm.textContent="Detail"; detail.appendChild(sm); }
+    if (s.body) detail.appendChild(el("div","body", s.body));
     if (s.kind==="ask"){
       var kv = el("dl","kv");
       if (s.blocks){ kv.appendChild(el("dt",null,"Blocks")); kv.appendChild(el("dd",null,s.blocks)); }
@@ -230,7 +305,7 @@ details.how code{font-family:var(--mono);font-size:.88em;background:var(--bg2);p
       if (s.live){ kv2.appendChild(el("dt",null,"Live")); kv2.appendChild(el("dd",null,s.live)); }
       if (s.checked){ kv2.appendChild(el("dt",null,"Checked")); kv2.appendChild(el("dd",null,s.checked)); }
       if (s.unverified){ kv2.appendChild(el("dt",null,"Not checked")); kv2.appendChild(el("dd",null,s.unverified)); }
-      if (kv2.children.length) what.appendChild(kv2);
+      if (kv2.children.length) detail.appendChild(kv2);
     }
     if (s.answer && (s.answer.choice || s.answer.text)){
       var opt = (Array.isArray(s.options)?s.options:[]).filter(function(o){return o.key===s.answer.choice;})[0];
@@ -238,23 +313,27 @@ details.how code{font-family:var(--mono);font-size:.88em;background:var(--bg2);p
       what.appendChild(el("div","answered", line));
     }
     if (s.note) what.appendChild(el("div","ownernote","Your note: "+s.note));
-    if (s.reply) what.appendChild(el("div","answered","Claude: "+s.reply));
+    if (s.needs && s.needs.done_at) detail.appendChild(el("div","answered","You marked done "+fmt(s.needs.done_at)+": "+s.needs.action+(s.needs.owner_note?"\n"+s.needs.owner_note:"")));
+    if (s.reply) detail.appendChild(el("div","answered","Claude: "+s.reply));
+    if (s.note_claude) detail.appendChild(el("div","answered","Claude's note: "+s.note_claude));
+    if (hasTop && detail.children.length>1) what.appendChild(detail);
     what.appendChild(links(s));
-    if (need && s.kind==="ask") what.appendChild(askForm(s));
-    else if (need && s.kind==="yours") what.appendChild(doneForm(s));
-    else what.appendChild(noteForm(s));
+    if (need && s.kind==="ask" && s.state==="open") what.appendChild(askForm(s));
+    else if (need && s.kind==="yours" && s.state==="open") what.appendChild(doneForm(s));
+    else if (!need) what.appendChild(noteForm(s));
     root.appendChild(what);
     var st = el("div","st");
     st.appendChild(el("span","chip "+(CHIP[s.state]||""), s.state||"?"));
     if (s.sev) st.appendChild(el("span","chip "+(s.sev==="high"?"bad":s.sev==="medium"?"amber":""), s.sev));
+    if (need){ var a=age(needSince(s)); if(a) st.appendChild(el("span","chip"+(Date.now()-new Date(needSince(s)).getTime()>864e5?" bad":""),"waiting "+a)); }
     root.appendChild(st);
     return root;
   }
 
-  function write(ref, patch, msg, btn){
+  function write(ref, patch, msg, btn, stripId, what){
     if(!state.db){ msg.textContent="The board's store is not available in this view."; msg.className="msg err"; return Promise.resolve(false); }
     if(btn) btn.disabled=true; msg.className="msg"; msg.textContent="Saving…";
-    return ref.update(patch).then(function(){ msg.textContent="Saved."; if(btn) btn.disabled=false; return true; })
+    return ref.update(patch).then(function(){ msg.textContent="Saved."; if(btn) btn.disabled=false; return event(stripId, what).then(function(){ return true; }); })
       .catch(function(e){ msg.className="msg err"; msg.textContent="Not saved ("+((e&&e.code)||"error")+"). Try again, or answer in chat."; if(btn) btn.disabled=false; return false; });
   }
 
@@ -278,7 +357,7 @@ details.how code{font-family:var(--mono);font-size:.88em;background:var(--bg2);p
       var d=state.drafts[s.id]||{}; var choice=d.choice||""; var text=(ta.value||"").trim();
       if(!choice && !text){ m.className="msg err"; m.textContent="Pick an option or type an answer."; return; }
       var now=new Date().toISOString();
-      write(state.db.doc("strips/"+s.id), {answer:{choice:choice,text:text,at:now,by:"owner"}, state:"answered", updated:now}, m, b)
+      write(state.db.doc("strips/"+s.id), {answer:{choice:choice,text:text,at:now,by:"owner"}, state:"answered", updated:now}, m, b, s.id, "answer")
         .then(function(ok){ if(ok) delete state.drafts[s.id]; });
     });
     return f;
@@ -293,7 +372,7 @@ details.how code{font-family:var(--mono);font-size:.88em;background:var(--bg2);p
     function go(done){ var now=new Date().toISOString(); var text=(ta.value||"").trim(); var patch={updated:now};
       if(text) patch.note=text; if(done){ patch.state="done"; patch.done_at=now; }
       if(!done && !text){ m.className="msg err"; m.textContent="Type a note first."; return; }
-      write(state.db.doc("strips/"+s.id), patch, m, b).then(function(ok){ if(ok) delete state.drafts[s.id]; }); }
+      write(state.db.doc("strips/"+s.id), patch, m, b, s.id, done?"done":"note").then(function(ok){ if(ok) delete state.drafts[s.id]; }); }
     f.addEventListener("submit",function(ev){ ev.preventDefault(); go(true); });
     b2.addEventListener("click",function(){ go(false); });
     return f;
@@ -307,8 +386,29 @@ details.how code{font-family:var(--mono);font-size:.88em;background:var(--bg2);p
     var row=el("div","row"); var b=el("button","act quiet","Save note"); b.type="submit"; var m=el("span","msg"); row.appendChild(b); row.appendChild(m);
     f.appendChild(ta); f.appendChild(row);
     f.addEventListener("submit",function(ev){ ev.preventDefault(); var now=new Date().toISOString();
-      write(state.db.doc("strips/"+s.id), {note:(ta.value||"").trim(), note_at:now, updated:now}, m, b).then(function(ok){ if(ok) delete state.drafts[s.id]; }); });
+      write(state.db.doc("strips/"+s.id), {note:(ta.value||"").trim(), note_at:now, updated:now}, m, b, s.id, "note").then(function(ok){ if(ok) delete state.drafts[s.id]; }); });
     d.appendChild(f); return d;
+  }
+
+  function renderLog(rack, q){
+    if(!state.logLoaded){ rack.appendChild(el("div","empty","Loading the log…")); return; }
+    var rows = state.log.filter(function(e){ if(!q) return true; return ((e.strip||"")+" "+(e.kind||"")+" "+(e.text||"")+" "+(e.detail||"")).toLowerCase().indexOf(q)>=0; });
+    if(!rows.length){ rack.appendChild(el("div","empty", q?"No log entry matches that filter.":"Nothing logged yet.")); return; }
+    var box=el("div","log");
+    rows.forEach(function(e){
+      var r=el("div","logrow"); r.appendChild(el("span","t",fmt(e.at))); r.appendChild(el("span","sid",e.strip||"")); r.appendChild(el("span","lk",e.kind||""));
+      var tx=el("div","tx",e.text||"");
+      if (e.detail){ var d=document.createElement("details"); var sm=document.createElement("summary"); sm.textContent="full report"; d.appendChild(sm); d.appendChild(el("pre",null,e.detail)); tx.appendChild(d); }
+      r.appendChild(tx); box.appendChild(r); });
+    rack.appendChild(box);
+  }
+  function loadArchive(){
+    if(!state.db || state.archive || state.archiveLoading) return;
+    state.archiveLoading=true;
+    state.db.collection("archive").limit(1000).get().then(function(snap){
+      var out=[]; snap.docs.forEach(function(d){ var v=d.data(); if(v){ var o={}; Object.keys(v).forEach(function(k){o[k]=v[k];}); if(!o.id) o.id=d.id; out.push(o); } });
+      state.archive=out; state.archiveLoading=false; render();
+    }).catch(function(){ state.archive=[]; state.archiveLoading=false; render(); });
   }
 
   function render(){
@@ -317,25 +417,33 @@ details.how code{font-family:var(--mono);font-size:.88em;background:var(--bg2);p
     $("program").textContent = m.program || "Program";
     $("focus").textContent = state.loaded ? (m.focus || (all.length ? "" : "No strips yet. Claude adds them as work starts; you can add one below.")) : "Loading the board…";
     $("stamp").textContent = m.updated ? ("Claude last wrote "+fmt(m.updated)+(m.session?" · session "+m.session:"")) : "";
-    var need = all.filter(function(s){ return (s.kind==="ask"||s.kind==="yours") && s.state==="open"; }).sort(byPrio);
+    var need = all.filter(needsYou).sort(byNeed);
     var counts=$("counts"); counts.textContent="";
-    function c(label,n,hot){ var e=el("span","count"+(hot&&n?" hot":"")); e.appendChild(el("b",null,String(n))); e.appendChild(document.createTextNode(" "+label)); counts.appendChild(e); }
-    c("need you", need.length, true);
-    TABS.forEach(function(t){ if(t.id==="closed"||t.id==="decided") return; c(t.label.toLowerCase(), all.filter(t.test).length, false); });
+    function c(label,n,cls){ var e=el("span","count"+(cls&&n?" "+cls:"")); e.appendChild(el("b",null,String(n))); e.appendChild(document.createTextNode(" "+label)); counts.appendChild(e); }
+    c("need you", need.length, "hot");
+    if (need.length){ var oldest=need.map(needSince).filter(Boolean).sort()[0]; var a=age(oldest);
+      if (a){ var stale = Date.now()-new Date(oldest).getTime() > 864e5; c("oldest waiting "+a, 1, stale?"stale":"hot"); counts.lastChild.firstChild.textContent="⏱"; } }
+    TABS.forEach(function(t){ if(t.special||t.id==="closed"||t.id==="decided") return; c(t.label.toLowerCase(), all.filter(t.test).length, null); });
     var nb=$("need"); nb.textContent="";
     if(!need.length) nb.appendChild(el("div","empty", state.loaded ? "Nothing needs you right now." : "Loading…"));
     need.forEach(function(s){ nb.appendChild(strip(s,true)); });
 
     var tabs=$("tabs"); tabs.textContent="";
-    TABS.forEach(function(t){ var b=el("button","tab", t.label+" "+all.filter(t.test).length); b.type="button"; b.setAttribute("role","tab");
+    TABS.forEach(function(t){
+      var n = t.id==="log" ? state.log.length : t.id==="archive" ? (state.archive?state.archive.length:"") : all.filter(t.test).length;
+      var b=el("button","tab", t.label+(n===""?"":" "+n)); b.type="button"; b.setAttribute("role","tab");
       b.setAttribute("aria-selected", String(state.tab===t.id));
       b.addEventListener("click",function(){ state.tab=t.id; try{localStorage.setItem("sb-tab",t.id);}catch(e){} render(); }); tabs.appendChild(b); });
     var tab = TABS.filter(function(t){return t.id===state.tab;})[0] || TABS[0];
     var q = state.q.trim().toLowerCase();
-    var rows = all.filter(tab.test).filter(function(s){ if(!q) return true;
-      return ((s.id||"")+" "+(s.title||"")+" "+(s.body||"")+" "+(s.spec||"")).toLowerCase().indexOf(q)>=0; });
-    rows.sort(tab.id==="change"||tab.id==="decided"||tab.id==="closed" ? newest : byPrio);
     var rack=$("rack"); rack.textContent="";
+    if (tab.id==="log"){ renderLog(rack, q); return; }
+    var pool = all;
+    if (tab.id==="archive"){ loadArchive(); if(!state.archive){ rack.appendChild(el("div","empty","Loading the archive…")); return; } pool=state.archive; }
+    var test = tab.id==="archive" ? function(){return true;} : tab.test;
+    var rows = pool.filter(test).filter(function(s){ if(!q) return true;
+      return ((s.id||"")+" "+(s.title||"")+" "+(s.now||"")+" "+(s.body||"")+" "+(s.spec||"")).toLowerCase().indexOf(q)>=0; });
+    rows.sort(tab.id==="change"||tab.id==="decided"||tab.id==="closed"||tab.id==="archive" ? newest : byPrio);
     if(!rows.length) rack.appendChild(el("div","empty", state.loaded ? (q?"No strip here matches that filter.":"Nothing in "+tab.label.toLowerCase()+".") : "Loading…"));
     if (tab.id==="issue" && rows.length){
       ISSUE_GROUPS.forEach(function(g,i){
@@ -354,14 +462,16 @@ details.how code{font-family:var(--mono);font-size:.88em;background:var(--bg2);p
     if(!title){ m.className="msg err"; m.textContent="Give it a one-line title."; return; }
     if(!state.db){ m.className="msg err"; m.textContent="The board's store is not available in this view. Tell Claude in chat."; return; }
     var max=0; Object.keys(state.strips).forEach(function(k){ var s=state.strips[k]; if(s.kind==="owner") max=Math.max(max,num(s)); });
+    (state.archive||[]).forEach(function(s){ if(s.kind==="owner") max=Math.max(max,num(s)); });
     var id="O-"+(max+1); var now=new Date().toISOString();
     b.disabled=true; m.className="msg"; m.textContent="Saving…";
     state.db.doc("strips/"+id).set({id:id,kind:"owner",sub:$("new-kind").value,title:title,body:$("new-body").value.trim(),state:"open",p:1,created:now,updated:now,by:"owner"})
-      .then(function(){ m.textContent="Added as "+id+"."; $("new-title").value=""; $("new-body").value=""; b.disabled=false; state.tab="owner"; render(); })
+      .then(function(){ event(id,"new-strip"); m.textContent="Added as "+id+"."; $("new-title").value=""; $("new-body").value=""; b.disabled=false; state.tab="owner"; render(); })
       .catch(function(e){ m.className="msg err"; m.textContent="Not saved ("+((e&&e.code)||"error")+"). Tell Claude in chat."; b.disabled=false; });
   });
 
   render();
+  setInterval(function(){ render(); }, 60000);  // keeps the "waiting" ages current
   var slow = setTimeout(function(){ if(!state.loaded){ var bn=$("banner"); bn.hidden=false; bn.textContent="The board's data has not arrived yet. It may be unreachable from this view; anything shown may be out of date."; } }, 10000);
   function settled(){ state.loaded=true; clearTimeout(slow); $("banner").hidden=true; }
 
@@ -374,6 +484,9 @@ details.how code{font-family:var(--mono);font-size:.88em;background:var(--bg2);p
       state.strips=next; if(!snap.metadata || !snap.metadata.fromCache) settled(); else state.loaded=true; render();
     }, function(e){ state.loaded=true; clearTimeout(slow); var bn=$("banner"); bn.hidden=false; bn.textContent="The board stopped updating ("+((e&&e.code)||"error")+"). Reload the page to reconnect."; render(); });
     db.doc("meta/board").onSnapshot(function(d){ state.meta = d.exists ? d.data() : null; render(); }, function(){});
+    db.collection("log").orderBy("at","desc").limit(300).onSnapshot(function(snap){
+      var out=[]; snap.docs.forEach(function(d){ var v=d.data(); if(v) out.push(v); }); state.log=out; state.logLoaded=true; render();
+    }, function(){ state.logLoaded=true; render(); });
   }).catch(function(){ state.loaded=true; render(); });
 })();
 </script>
