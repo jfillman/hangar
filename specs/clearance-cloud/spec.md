@@ -407,7 +407,7 @@ Modules pin provider versions, run `terraform validate`, `tflint` and `checkov` 
   - Applied by the local Terraform CLI against HCP state while HCP Terraform runs were failing for Free-tier organizations (HashiCorp incident, 2026-11-22).
 
 ### INF-3 · EKS and platform add-ons
-<!-- pkg status=built wave=K0 strip=W-4 -->
+<!-- pkg status=live wave=K0 strip=W-4 -->
 
 - **Repos.** clearance-cloud-infra (cluster), clearance-cloud (add-on charts and values), gitops-clearance-cloud.
 - **Depends on.** INF-2.
@@ -421,6 +421,7 @@ Modules pin provider versions, run `terraform validate`, `tflint` and `checkov` 
 - **Done when.** The tenant-isolation test (section 12) passes: a pod in namespace `tenant-a` with the shared cell role is refused on tenant-b's S3 prefix, KMS key and secret path. If ABAC fails, the card falls back to one role per tenant and says so. A pod from a non-ECR image is refused. Argo CD syncs an empty app.
 - **Rollout.** Staging, then prod.
 - **Evidence.** Part 1, the cluster module, is merged but not applied: [clearance-cloud-infra#7](https://github.com/jfillman/clearance-cloud-infra/pull/7). It sits behind `cluster_enabled` (off), so nothing runs until we decide to run the cluster. Part 2 (add-ons and Argo CD) is not started.
+- **Progress (2026-11-29).** The staging platform is live on EKS, and part 2 (add-ons and Argo CD) is live, superseding the older "not started" text above. Prod stays code only until a tenant moves to production (decisions A-3 c and A-26 a).
 
 ### INF-4 · Data stores and keys
 <!-- pkg status=verified wave=K0 strip=W-5 -->
@@ -465,6 +466,7 @@ Modules pin provider versions, run `terraform validate`, `tflint` and `checkov` 
 - **Done when.** A test tenant signs in through an Okta developer org over SAML, a recipient signs in once with an emailed link and once through their own SSO, and a used link is refused, and a disabled user is refused. No password sign-in path exists for a tenant that has SSO.
 - **User steps.** An Okta or Entra test org, and SES production access.
 - **Decision (2026-11-22, A-8).** Owners always sign in through their organization's SSO, whose identity provider supplies the MFA. A tenant without SSO is not onboarded until it has one, so no non-SSO owner path is built.
+- **Progress (2026-11-29).** The owner's SAML sign-in works end to end on staging (Okta SAML, Cognito, cloud-api). Known limit: SAML users arrive with email_verified=false, so the first sign-in needs the subject bound by a seed.
 
 ### INF-6 · Delivery: CI, images, Argo CD and gated deploys
 <!-- pkg status=in-progress wave=K0 strip=W-7 -->
@@ -481,6 +483,7 @@ Modules pin provider versions, run `terraform validate`, `tflint` and `checkov` 
 - **Done when.** A digest bump syncs to staging without a hold. The same bump to prod holds until a person clears it, quoted as the record id. A Terraform plan on a prod workspace shows the run task result. An unsigned image is refused at admission.
 - **User steps.** The HCP Terraform organization, and clearing the first prod deploy.
 - **Progress (2026-11-24).** Built: GitHub OIDC push roles (immutable subject), the image workflow (multi-arch, SBOM, provenance, keyless signing, push by digest; first release cloud-v0.1.0), the shared-services registry, render-and-diff for gitops, and the staging Argo CD Applications (all Synced and Healthy). The admission policy admits only environment-registry images by digest (verified 5/5, Warn mode). Open: signature verification at admission (an unsigned image is not refused yet), the cloud-api digest bump to staging (waits on CS-1's deploy chart), the portal bundle workflow, the ops core with the Argo CD gate on prod, and the HCP run task on prod workspaces.
+- **Progress (2026-11-29).** This supersedes the "not refused yet" text above: unsigned images are now refused in the cloud namespace by the sigstore policy-controller (verified). Cloud images are signed in both bundle and legacy format. The core image is mirrored into the cloud registry by digest and re-signed, and the cell chart is published (release cloud-v0.3.0). The worker labels tenant namespaces for enforcement. Enforcement on a tenant cell namespace is not yet proven, because no cell is provisioned.
 
 ### INF-7 · Observability, backups and DR
 <!-- pkg status=proposal wave=K1 -->
@@ -544,6 +547,7 @@ Ten packages build the Go services in jfillman/clearance-cloud: `cmd/cloud-api`,
 - **Rollout.** Cloud release chain.
 - **User steps.** None.
 - **Progress (2026-11-24).** Code built and merged (CS-1a to CS-1d) with unit tests. Database access uses RDS IAM authentication with a token per connection and verify-full TLS against a pinned CA bundle, so no database password is stored. Staging prerequisites merged in the infra repo behind a flag: Pod Identity roles for cloud-api, cloud-migrate and cloud-worker, an app secret seeded in-VPC (no value in Terraform state), and in-VPC tasks that create the IAM login roles. Next: apply and run those tasks, cut a release with the IAM code, then the gitops chart (Deployment, migrate Job, target group binding, external secret, Postgres egress). The done bar also needs the real cloud-worker adapters (KMS, Secrets Manager, Cognito, Kubernetes, Helm), which are still stubs.
+- **Progress (2026-11-29).** The worker v0.3.0 is deployed with the provisioning adapters enabled, which supersedes the "still stubs" text above. A real provisioning run is blocked on two core features, a hosted-recorder mode and a cell signing-key endpoint, specified in specs/plans/clearance-core-hosted-cell.md (hangar PR #167).
 
 ### CS-2 · Record sync from the customer's core
 <!-- pkg status=proposal wave=K1 -->
