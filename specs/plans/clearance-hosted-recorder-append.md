@@ -425,7 +425,9 @@ The receiver checks, in order, and stores only what passes:
 6. Monotonic: size at least the last accepted checkpoint's; the same size must carry the same root; a larger size is
    consistent by construction, since both roots are recomputed over the same held hashes.
 
-On success the stream's `attested_count` becomes `size`, the checkpoint row is stored, and the response is
+On success the checkpoint row is stored and the stream's `attested_count` becomes the larger of its current value and
+`size` (the derived rule in section 4.2: a verified checkpoint smaller than an existing partial attestation's `n` is
+stored as evidence but never lowers the count), and the response is
 `{"stream", "size", "root", "attested_count", "duplicate": bool}`. A repeat is a no-op (`duplicate: true`).
 
 A stream can sync with **no checkpoints**: the sender's ledger is off by default. Its records then stay `received` and
@@ -610,7 +612,8 @@ Model: sonnet.
   reason, nothing from the batch is stored in a `checkpoint` stream (the prefix before it stays in a `none` stream), and one `sync.refused` record exists; a fork and a gap answer `409` and store nothing;
   a checkpoint with a wrong root, a wrong signature, or a size beyond the head is refused with the right code; a batch with a
   corrupted consistency proof is refused `bad-proof` and nothing is stored; after a
-  verified checkpoint `attested_count` equals its size; a test that drops the cached `attested_count` and rebuilds it from the stored records, checkpoints and attestation rows alone gets the same value, and re-verifies each stored proof against the stored hashes and the registered vkeys, also after the full checkpoint row for `M` has arrived; a record in stream A cannot be written to stream B; the
+  verified checkpoint `attested_count` equals the larger of its size and any stored attestation's `n` (a checkpoint of
+  size 300 after a partial attestation at 500 is stored and leaves the count at 500); a test that drops the cached `attested_count` and rebuilds it from the stored records, checkpoints and attestation rows alone gets the same value, and re-verifies each stored proof against the stored hashes and the registered vkeys, also after the full checkpoint row for `M` has arrived; a record in stream A cannot be written to stream B; the
   `sync.accepted` record is checkpointed by the cell's ledger; killing the process mid-batch leaves a verifiable prefix (a
   `checkpoint` stream: nothing, since a batch is all-or-nothing); a continuation of another chain that shares the restored
   head is refused before storage, never reported as a fork; a backlog whose first signed checkpoint is past the batch limit
