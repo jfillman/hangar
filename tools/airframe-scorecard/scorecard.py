@@ -189,20 +189,37 @@ def collect(tech: Path) -> dict:
     # base layer / ownership split in the ApplicationSets
     # The lower-envs ApplicationSet moved into Glidepath's glidepath-app chart (ADR-0023, Oct 7, 2026).
     # The dev cluster repo was renamed gitops-cluster-dev to gitops-hangar-dev in the Oct 17, 2026 rebuild.
-    appsets = [p for repo in ("gitops-cluster-dev", "gitops-hangar-dev")
-               for p in glob.glob(str(tech / repo / "02-argocd-apps" / "**" / "*.yaml"), recursive=True)] + \
+    # Hangar moved to AWS (Nov 2026): every cluster repo (eks-dev hub, eks-prod workloads, eks-man Backstage)
+    # carries its own tenant-onboarding ApplicationSet. The lab repos are read only when no AWS repo is present,
+    # so a tree holding both scores today's layout, not the retired one.
+    cluster_repos = [r for r in CLUSTER_REPOS if (tech / r / "02-argocd-apps").is_dir()] or \
+        [r for r in LEGACY_CLUSTER_REPOS if (tech / r / "02-argocd-apps").is_dir()]
+    m["cluster_repos"] = cluster_repos
+    cluster_appsets = [p for repo in cluster_repos
+                       for p in glob.glob(str(tech / repo / "02-argocd-apps" / "**" / "*.yaml"), recursive=True)]
+    appsets = cluster_appsets + \
         glob.glob(str(tech / "glidepath" / "charts" / "glidepath-app" / "templates" / "argocd" / "*.yaml"))
     text = "\n".join(Path(p).read_text() for p in appsets)
     m["base_layer"] = bool(re.search(r"valueFiles:[\s\S]{0,400}base", text))
     m["release_file_split"] = "values.release.yaml" in text or ".release.yaml" in text
 
     # live values files
-    upper = [p for p in glob.glob(str(tech / "gitops-*" / "*" / "*" / "values.yaml"))
-             if "appName" in (load_yaml(p) or {})]
+    # An upper env file is live when a live cluster's ApplicationSet reads its cluster directory
+    # ($appsrc/<cluster>/<env>/values.yaml). App gitops repos still hold the retired lab's hangar-prod/ and
+    # kind-prod/ directories; nothing deploys them, so they are not live. With no $appsrc paths found (an older
+    # layout), every <cluster>/<env>/values.yaml counts, as before.
+    live_dirs = sorted(set(re.findall(r"\$appsrc/([a-z0-9-]+)/", "\n".join(Path(p).read_text() for p in cluster_appsets))))
+    m["upper_cluster_dirs"] = live_dirs
+    upper_all = [p for p in glob.glob(str(tech / "gitops-*" / "*" / "*" / "values.yaml"))
+                 if "appName" in (load_yaml(p) or {})]
+    upper = [p for p in upper_all if not live_dirs or Path(p).parent.parent.name in live_dirs]
+    m["upper_not_live"] = sorted(str(Path(p).relative_to(tech)) for p in upper_all if p not in upper)
+    m["upper_files"] = sorted(str(Path(p).relative_to(tech)) for p in upper)
     # App repos renamed platform/ to glidepath/ (Oct 6, 2026). <env>.release.yaml is the machine-owned
     # overlay layered over <env>.yaml, not a values file of its own, so it is not a live file here.
     lower = [p for d in ("platform", "glidepath") for p in glob.glob(str(tech / "*" / d / "envs" / "*.yaml"))
              if not p.endswith(".release.yaml")]
+    m["lower_files"] = sorted(str(Path(p).relative_to(tech)) for p in lower)
     m["live_upper"], m["live_lower"] = len(upper), len(lower)
 
     def keys_mixed_upper(d):
@@ -272,19 +289,54 @@ def collect(tech: Path) -> dict:
                 pass
     m["doc_yaml_blocks"], m["doc_yaml_parse"] = blocks, parsed
     m["doc_yaml_validated_in_ci"] = 0 if not (af / "docs" / "walkthroughs").exists() else 1
-    # Clearance moved into the autopilot repo (DX-0); the loose ~/tech/clearance copy is stale
-    clearance = [tech / "autopilot" / "src" / "clearance", tech / "clearance" / "src" / "clearance"]
-    # airframe.* tools registered with Clearance's tier table, not a file name (a file alone used to pass).
+    # The gateway's tool registry, agent profiles and scope gate: Python Clearance (src/clearance) left Clearance
+    # in v0.30.0 and the gateway half is Autopilot's engine now (autopilot/src/autopilot/engine, R-3); the Hangar
+    # tools (airframe.*, glidepath.*) are Autopilot's Hangar pack, src/autopilot/hangar_tools.py. The older
+    # locations stay as fallbacks for an older tree.
+    clearance = [tech / "autopilot" / "src" / "autopilot" / "engine",
+                 tech / "autopilot" / "src" / "clearance", tech / "clearance" / "src" / "clearance"]
+    # airframe.* tools registered in a tier table (a ToolSpec with a tier), not a file name (a file alone used to pass).
     tiers = next((c / "tiers.py" for c in clearance if (c / "tiers.py").exists()), None)
+    pack = tech / "autopilot" / "src" / "autopilot" / "hangar_tools.py"
     names = set(re.findall(r'"(airframe\.[a-z_.]+)"', tiers.read_text())) if tiers else set()
+    if pack.exists():  # the pack's registry: ToolSpec("airframe.x", Tier.Tn, ...)
+        names |= set(re.findall(r'ToolSpec\(\s*"(airframe\.[a-z_.]+)"\s*,\s*Tier\.', pack.read_text()))
+    m["tool_registries"] = [str(p.relative_to(tech)) for p in (tiers, pack) if p and p.exists()]
     m["mcp_tools"] = len(names)
+    m["mcp_tool_names"] = sorted(names)
     m["describe_status_tools"] = {"airframe.describe", "airframe.status"} <= names
     profile = next((c / "profile.py" for c in clearance if (c / "profile.py").exists()), None)
     m["escape_hatch_denied"] = bool(profile) and bool(
         re.search(r"BASELINE_DENY_FIELDS[^=]*=\s*\([^)]*\"/extraManifests\"", profile.read_text(), re.S))
     scope = next((c / "scope.py" for c in clearance if (c / "scope.py").exists()), None)
     m["field_scope_gate"] = bool(scope) and "def field_violations" in scope.read_text()
+
+    # Every glob above, counted: an input that matches nothing must show, not pass (a check over zero files
+    # passes vacuously; 2026-11-29 found the Clearance inputs had matched nothing since src/clearance left).
+    m["inputs"] = {
+        "airframe xrds": x["count"],
+        "cluster repos (02-argocd-apps)": len(cluster_repos),
+        "cluster ApplicationSet files": len(cluster_appsets),
+        "glidepath-app argocd templates": len(appsets) - len(cluster_appsets),
+        "upper cluster dirs ($appsrc)": len(live_dirs),
+        "live upper values files": len(upper),
+        "live lower env files": len(lower),
+        "env entries": tot,
+        "chart tests": m["chart_tests"],
+        "airframe CI workflows": len(wf),
+        "user-doc yaml blocks": blocks,
+        "tool registries": len(m["tool_registries"]),
+        "airframe.* tools": len(names),
+        "agent profile module": int(bool(profile)),
+        "agent scope module": int(bool(scope)),
+    }
     return m
+
+
+# Cluster repos whose 02-argocd-apps hold the tenant-onboarding ApplicationSets. AWS (Nov 2026) first; the lab
+# names are read only when none of the AWS repos is in the tree.
+CLUSTER_REPOS = ("gitops-eks-dev", "gitops-eks-prod", "gitops-eks-man")
+LEGACY_CLUSTER_REPOS = ("gitops-cluster-dev", "gitops-hangar-dev")
 
 
 # --------------------------------------------------------------------------- scoring
@@ -390,14 +442,15 @@ ACCEPTANCE = [
     ("contract bundle published", lambda m: m["contract_bundle"]),
     ("AGENTS.md at root and on every component", lambda m: m["agents_md"] and m["agents_md_components"] >= m["xrd"]["count"]),
     ("all component XRDs declare outputs and verify checks", lambda m: m["outputs_meta"] >= 6 and m["verify_meta"] >= 6),
-    ("no derived-name literals in live env entries", lambda m: m["derived_literals"] == 0),
+    # The fleet checks need a fleet: over zero files they would pass vacuously (2026-11-29).
+    ("no derived-name literals in live env entries", lambda m: m["env_entries"] > 0 and m["derived_literals"] == 0),
     ("airframe validate exists and is a required check", lambda m: m["validate_cli"] and m["ci_chart_workflow"]),
-    ("no live file mixes human and machine-owned keys", lambda m: m["mixed_owner_files"] == 0),
+    ("no live file mixes human and machine-owned keys", lambda m: m["live_files"] > 0 and m["mixed_owner_files"] == 0),
     ("shared base layer in the ApplicationSets", lambda m: m["base_layer"]),
     ("airframe.* tools exist", lambda m: m["mcp_tools"] > 0),
     ("AppSpec schema exists", lambda m: m["appspec_schema"]),
     ("executable walkthroughs replace prose quickstarts", lambda m: m["walkthroughs"] >= 3),
-    ("every live values file renders cleanly", lambda m: m["fleet_baseline_ok"] == m["fleet_total"]),
+    ("every live values file renders cleanly", lambda m: m["fleet_total"] > 0 and m["fleet_baseline_ok"] == m["fleet_total"]),
 ]
 
 
@@ -419,12 +472,19 @@ def main():
     print(f"\n  acceptance checks passing: {sum(ok for _, ok in acc)}/{len(acc)}")
     for n, ok in acc:
         print(f"    [{'x' if ok else ' '}] {n}")
+    empty = [k for k, v in m["inputs"].items() if not v]
+    print("\n  inputs read (an EMPTY one means a moved path, not a pass):")
+    for k, v in m["inputs"].items():
+        print(f"    {k:34} {v:>4}{'  EMPTY' if not v else ''}")
+    if m["upper_not_live"]:
+        print(f"    (not live, skipped: {len(m['upper_not_live'])} upper files outside {m['upper_cluster_dirs']})")
+    res["empty_inputs"] = empty
     if a.json:
         Path(a.json).write_text(json.dumps(res, indent=2, default=str))
         print(f"\nwrote {a.json}")
     if a.baseline:
         base = json.loads(Path(a.baseline).read_text())
-        bad = []
+        bad = [f"input matched nothing: {k}" for k in empty]
         if res["overall"] < base["overall"]:
             bad.append(f"overall {base['overall']} -> {res['overall']}")
         for name, d in res["dimensions"].items():

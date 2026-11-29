@@ -56,6 +56,11 @@ const labels: Record<string, { date: string; label: string; note: string }> = {
     label: 'A+: fromService',
     note: 'The last derived-name literals are gone: env[].fromService (airframe v0.3.168) builds another app\'s Service URL from the namespace convention the platform now passes every environment, so an agent never guesses it. All 14 acceptance checks pass and the overall clears 97: the A+ bar. The milestone it measures readiness for, the parachute sentence running live through Clearance, is still ahead (airframe.apply, the agents\' GitHub App, AgentRun).',
   },
+  'baseline-2026-11-29': {
+    date: '2026-11-29',
+    label: 'Re-measured on AWS',
+    note: 'Still A+ after the move to AWS (eks-dev, eks-prod, eks-man). The scorecard had drifted: the gateway code it reads (the tool registry, agent profiles, field scope) moved from Python Clearance to Autopilot\'s engine, so those inputs matched nothing and Interaction surface and Safety integration would have read F; it also counted seven values files from the retired lab. It now reads the eks cluster repos, Autopilot\'s engine and Hangar pack, and only the upper files a live ApplicationSet reads, and it prints a count for every input. Three new XRDs (Agent, AgentRepository, AgentRun; 26 in all), nine airframe.* tools including apply and configure.',
+  },
 };
 
 export type Snapshot = Raw & { id: string; date: string; label: string; note: string; passed: number };
@@ -86,44 +91,44 @@ export const aPlus = 97;
 // snapshot's own metrics; update these when a new snapshot moves a dimension.
 export const findings: Record<string, { found: string; next: string }> = {
   '1 Discoverability': {
-    found: 'AGENTS.md on all 23 components and every XRD in the catalog; the chart README is down to 170 lines',
+    found: 'AGENTS.md on all 26 components and every XRD in the catalog with an agent summary; the chart README is 197 lines',
     next: 'a chart README that documents every values key again',
   },
   '2 Schema precision': {
-    found: 'every schema node is described; all 67 non-passthrough objects strict, 12 passthroughs marked; 22 of 23 XRDs carry a cross-field CEL rule',
-    next: 'tighter leaf fields (78 of 206 constrained), examples',
+    found: 'every schema node is described; all 68 non-passthrough objects strict, 12 passthroughs marked; 16 of 26 XRDs carry a cross-field CEL rule',
+    next: 'CEL on the other 10 XRDs, tighter leaf fields (85 of 214 constrained), examples (none yet)',
   },
   '3 Component contracts': {
-    found: 'every component declares outputs and verify checks; no env entry hard-codes a derived name (fromComponent, fromService)',
+    found: '26 of 26 XRDs declare verify checks, 20 declare outputs; no env entry hard-codes a derived name (0 of 76: fromComponent, fromService)',
     next: 'held; AF-SVC-001 flags a hand-written in-cluster URL',
   },
   '4 Pre-merge validation': {
-    found: 'airframe validate is a required check, with 23 chart guards that say what to fix',
-    next: 'the last two chart guards',
+    found: 'airframe validate is a CI check, with 25 chart guards that say what to fix and 12 dead-end rules',
+    next: 'held; kubeconform (L3) and SARIF output are still not built',
   },
   '5 Write safety': {
-    found: 'every values field carries an owner and a risk class; no live file mixes owners',
+    found: 'every values field carries an owner and a risk class; none of the 15 live files mixes owners',
     next: 'held; keep machine-owned data in the release file',
   },
   '6 Observe and verify': {
-    found: '20 of 23 XRDs declare status conditions and a closed set of reason codes',
-    next: 'the last three XRDs; describe and status tools are live',
+    found: '23 of 26 XRDs declare status conditions and a closed set of reason codes; describe, status and verify are tools',
+    next: 'RolloutWatch, SecretStore and SLO',
   },
   '7 Docs for agents': {
-    found: 'seven walkthroughs replay live, and every YAML block in the user docs parses',
+    found: 'seven walkthroughs, and every YAML block in the user docs parses',
     next: 'held; every new component ships its walkthrough',
   },
   '8 Interaction surface': {
-    found: 'seven read-only airframe.* tools behind Clearance, live through MCP; the planner\'s output passes Glidepath\'s agent scope',
-    next: 'airframe.apply as the agents\' own GitHub App (AF-8b), and a config API beside Tower\'s UI',
+    found: 'nine airframe.* tools in Autopilot\'s Hangar pack: seven read-only, plus apply and configure, which open pull requests for a person to merge',
+    next: 'a config API beside Tower\'s UI',
   },
   '9 Safety integration': {
-    found: 'every values field is risk-classed and field-level agent scope is built into Clearance',
+    found: 'every values field is risk-classed; field-level agent scope and the extraManifests deny are in Autopilot\'s gateway',
     next: 'held; extraManifests and the other escape hatches stay denied to agents',
   },
   '10 Hygiene and determinism': {
-    found: 'helm lint, 48 chart tests and chart CI; all 17 live values files render',
-    next: 'held; keep the fleet rendering clean',
+    found: 'helm lint, 60 chart tests and chart CI; all 15 live values files render',
+    next: 'held; the scorecard job in Airframe CI is skipped (no fleet token) and clones the retired lab repos',
   },
 };
 
