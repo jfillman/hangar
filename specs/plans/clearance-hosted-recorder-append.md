@@ -186,7 +186,14 @@ cloud's "a batch never skips" rule, enforced on the receiving side too. Codes:
 A non-retryable `stopped` makes the sender's queue stuck behind one entry. That is a sender policy, and the cloud's
 (question 5); the receiver's contribution is that the answer is precise, stable and names the entry.
 
-Batch-level refusals have an HTTP status instead of a `200`: `400` (not JSON, unknown field, empty or over-long `entries`),
+**Entries are decoded one at a time.** The envelope (`{"entries": [...]}`) is decoded strictly and a malformed envelope, an
+unknown envelope field, an empty or over-long `entries` is a batch-level `400`. Each entry is then decoded and checked
+separately, so an entry with an unknown field, a wrong type or a bad shape is an entry-level `invalid-entry` with a `stopped`
+index: the entries before it are acked and the drain can park exactly that entry (question 5). An unknown field never
+becomes a batch-wide `400`.
+
+Batch-level refusals have an HTTP status instead of a `200`: `400` (envelope not JSON, unknown envelope field, empty or
+over-long `entries`),
 `401` (not authenticated), `403` (authenticated, not this provider or not this route), `413` (over the size limits),
 `415`, `429` and `503` (section 3.4).
 
@@ -213,6 +220,9 @@ Request:
 - **`records`** are the sender's stored records, canonical JSON as `evidence.Seal` produced them (`hash` included), in `seq`
   order starting at `from`. The receiver stores their canonical bytes **verbatim**.
 - **`from`/`prev_hash`** state the continuation point so a mismatch is caught before any record is read.
+- **`checkpoint`** (optional field, required for a stream registered with `binding: checkpoint`): a sender-signed
+  checkpoint note whose `size` equals the last `seq` of this batch plus one. See "Binding a continuation to its sender"
+  below.
 
 The receiver holds, per stream, a head `(count, hash)`. Verification before write (details in section 6) uses
 `evidence.Resume(head)` and `Add` for each record, so a gap, a changed link or an altered body is found at the first bad
@@ -242,11 +252,32 @@ Response `200`:
   `fork`, nothing stored, and the receiver records the refusal (section 4.4).
 - **Gap.** `from` above the held count answers `409` `gap` with the head, so the sender rewinds. The receiver never stores a
   record it cannot link.
-- **Partial failure.** Records are verified in order from the head; the longest valid prefix is committed in one transaction
+- **Binding a continuation to its sender.** A hash chain alone cannot say whose chain a continuation is: two chains that share
+  a restored head and then diverge both pass `evidence.Resume(head)` and `Add` on the other's stream, and the wrong one
+  would be committed and the right one then looks like a fork. So a stream is registered with a `binding`:
+  - **`checkpoint` (the hosted default).** Every batch carries a sender-signed checkpoint (a C2SP signed note, verified
+    against the stream's registered vkeys and origin) whose size is the batch's last `seq` plus one. Before anything is
+    committed the receiver verifies the batch's records, recomputes the root over the held hashes plus the batch's hashes
+    (with the frontier of section 4.2 when the stream is anchored), and requires it to equal the signed root. Records,
+    checkpoint, head, `attested_count` and the `sync.accepted` record then commit together, and the batch is
+    **all-or-nothing**: a record that fails, or a root that does not match, stores nothing and names the bad index. A
+    continuation from another chain cannot produce a root signed by this stream's key, so it is refused before durable
+    acceptance, never stored and never later misreported as a fork. This is a **per-batch sender signature, not a per-record
+    one**: the chain is unchanged, which keeps decision 4 of the open questions (no per-record signature). The cost is that
+    the sender ships records only up to its latest signed checkpoint, so the stream trails by one checkpoint interval and
+    needs the sender's ledger on (the hosted chart turns it on, decision 12). `POST /v1/sync/checkpoints` still exists for a
+    checkpoint that arrives alone (a newer one over records already held).
+  - **`none`.** For a stream whose sender has no ledger (decision 12: allowed and labelled). Records are held on the strength
+    of the authenticated principal, the registered anchor and the chain, and are `received`, never `attested`. The receiver
+    states plainly that it cannot tell a wrong continuation from the right one until a checkpoint arrives. If a later signed
+    checkpoint's root does not match the held hashes, the stream is marked `diverged`, stops accepting writes and records
+    one `sync.refused`; nothing is deleted (the stored rows are the evidence), and recovery is an admin registering a fresh
+    stream id from a new anchor. The hosted product never registers `binding: none`.
+- **Partial failure.** For a `binding: none` stream, records are verified in order from the head; the longest valid prefix is committed in one transaction
   and `stopped` names the first bad record: `{"index", "seq", "code", "message", "retryable"}` with codes `chain-broken`
   (bad `seq`, `prev_hash` or hash, with the verifier's reason), `invalid-record` (schema, size or not storable),
-  `store-unavailable`. A tampered record is `retryable: false` and is recorded (section 4.4); the prefix before it stays
-  accepted, because it verified.
+  `store-unavailable`. A tampered record is `retryable: false` and is recorded (section 4.4); in a `none` stream the prefix
+  before it stays accepted, because it verified; in a `checkpoint` stream nothing is stored (above).
 - **`GET /v1/sync/streams/{id}`** returns the state a sender resumes from: `{"stream", "head": {count, hash},
   "attested_count", "checkpoint": {"size", "root", "received_at"}|null, "lag_hint": ...}`. It is read-only and served by
   clearance-api as well.
@@ -273,6 +304,15 @@ are not looser by accident).
 | Checkpoint note | 8 KiB | 16 KiB | `413` |
 | Idempotency key | 200 characters | 200 | `invalid-entry` |
 
+**The limits are independent, and the sender sizes by bytes.** Entries per batch times the per-entry limit can exceed the body
+limit (100 x 16 KiB is 1.6 MiB against 1 MiB), because real entries are about 1 KiB; the body limit is the binding one. So a
+sender must size a batch by **encoded bytes** as well as count: it fills a batch until it holds the configured entry count
+or adding the next entry would take the encoded request past the body limit (the receiver returns its `max_body` in every
+`413`, and the sender's default is the 1 MiB default). A `413` on a batch of more than one entry is answered by **halving**
+the batch and resending (the prefix that fits first); a `413` on a single entry is a non-retryable local fact, and the sender
+parks that entry. The receiver refuses to start if the per-entry limit plus the envelope is larger than the body limit, so a
+single valid entry always fits.
+
 A mirrored record larger than the existing per-record limits of the core that wrote it cannot exist, so a record over the
 ceiling is a sign of tampering and is refused, not truncated.
 
@@ -288,7 +328,8 @@ ceiling is a sign of tampering and is refused, not truncated.
   `assurance` says `recorded-not-checkpointed`; only tier 3 clearance waits, as today (`ledger.tier3Wait`). A receiver that
   stopped accepting evidence because a witness was slow would turn a witness outage into data loss at the sender's queue.
 - Senders honour `Retry-After` first and fall back to their own exponential back-off (the cloud's: `1s * 2^(n-1)`, capped at
-  15 minutes). A sender must not retry a `4xx` other than `429`, `409 gap` (rewind, then retry) and `408`.
+  15 minutes). A sender must not retry a `4xx` other than `429`, `409 gap` (rewind, then retry), `408`, and `413` (never unchanged: it
+  resends a smaller batch, section 3.3).
 
 ## 4. How entries become chain records and ledger leaves
 
@@ -320,14 +361,26 @@ must pass on the copy "byte for byte against the in-cluster copy" (CS-2's done t
 
 - **Stream registration.** `PUT /v1/sync/streams/{id}` (admin, `CLEARANCE_ADMINS`; recorded in the chain as
   `sync.stream.register`) creates a stream with: the sender's expected **origin** and its **verifier keys** (signed-note vkeys,
-  C2SP; more than one, for the sender's own key rotation), the **principals** that may write it (globs), and an optional
-  `anchor` (a held head `(count, hash)` for a sender that began syncing from a trimmed or restored chain; default none:
-  the stream starts at genesis). The vkeys are public. Registration is explicit (open question 7): a stream no one
+  C2SP; more than one, for the sender's own key rotation), the **principals** that may write it (globs), a `binding`
+  (`checkpoint` or `none`, section 3.2) and an optional `anchor` (a held head `(count, hash)` for a sender that began syncing
+  from a trimmed or restored chain; default none: the stream starts at genesis). **An anchor with `count > 0` must carry
+  its Merkle frontier**: the RFC 6962 compact range, the at most `log2(count)+1` subtree hashes of the first `count` leaves,
+  which is all the state needed to extend the tree and recompute any later root without the earlier record hashes. The admin
+  supplies it at registration and it is pinned and recorded in `sync.stream.register`. The receiver checks the frontier
+  folds to a root for `count` leaves, and the first checkpoint at a size above the anchor must match the root computed from
+  frontier plus held hashes, so a wrong frontier makes attestation fail loudly, never pass. A checkpoint with a size below
+  the anchor is refused `before-anchor` (those records are not held and cannot be attested here). The vkeys are public. Registration is explicit (open question 7): a stream no one
   registered cannot be created by a first write.
 - **Storage.** Additive tables: `clearance_sync_streams` (id, origin, vkeys, principals, head count and hash, attested count,
   created), `clearance_sync_records` (stream, seq, hash, record as canonical jsonb or bytes, received_at; primary key
-  `(stream, seq)`; no update or delete path in the store's interface) and `clearance_sync_checkpoints` (stream, size, root,
-  signed note, received_at, verified). Reads use the existing role split: the writer writes, clearance-api's read role reads.
+  `(stream, seq)`) and `clearance_sync_checkpoints` (stream, size, root, signed note, received_at, verified). **Record and
+  checkpoint rows are immutable: no update or delete path in the store's interface, and the role holds no `UPDATE` or
+  `DELETE` on those two tables.** `clearance_sync_streams` is different: the writer updates its **head and `attested_count`**
+  (and the frontier), only inside the same transaction that inserts the rows they describe, with a conditional update
+  (`WHERE head_count = <the head the batch was verified against>`) so two writers cannot race, and forward-only (the count
+  and `attested_count` never decrease; the head hash changes only when the count grows). The registration fields (origin,
+  vkeys, principals, binding, anchor) change only through the admin route and are recorded. Nothing deletes a stream row.
+  Reads use the existing role split: the writer writes, clearance-api's read role reads.
   The migration follows the rules `migrate_rules_test.go` enforces.
 - **The cell's commitment: one `sync.accepted` record per accepted batch**, appended to the receiver's chain **in the same
   transaction** as the stream rows. It carries: the stream id, the first and last `seq` accepted, the count, the stream head
@@ -354,7 +407,8 @@ The receiver checks, in order, and stores only what passes:
 4. `size <= head.count`. A checkpoint over records the receiver does not hold yet is `409` `ahead-of-records` with the head:
    the sender sends the records first. The receiver never records a count it cannot back with records.
 5. **The root is recomputed**, not trusted: the receiver computes the RFC 6962 root over the held record hashes `0 .. size-1`
-   and requires it equal the note's root. This is what makes "ingest never trusts a count" true for checkpoints too. (The
+   (for an anchored stream: the anchor's pinned frontier extended by the held hashes from the anchor on, section 4.2) and
+   requires it equal the note's root. This is what makes "ingest never trusts a count" true for checkpoints too. (The
    ledger and `clearance verify` already carry a Merkle implementation; C-23 reuses it from the same dependency and states
    which.)
 6. Monotonic: size at least the last accepted checkpoint's; the same size must carry the same root; a larger size is
@@ -376,13 +430,28 @@ reason, and counting the suppressed repeats in the next record. Refusals for an 
 never recorded (an unauthenticated request must not write). This is the CS-2 done test "a record with an altered body is
 refused and the refusal is recorded".
 
+**Refusals made by the ingest front.** The front verifies with the same code and refuses a bad request itself, so the cell
+never sees it and cannot write `sync.refused`. The front therefore records its own refusal: for an *authenticated* customer
+(mapped to a tenant) it sends one `audit.event` entry through `POST /v1/sync/entries` to that tenant's cell (action
+`ingest.refused`, with the customer's mapped principal, the stream, the code, the first bad `seq` and the verifier's reason as
+claimed fields), with the same at-most-one-per-(stream, code)-per-hour suppression and a suppressed-repeats count. For this the
+front's principal is also registered as an appender allowed `audit.event` on `sync.entries` and nothing else (it remains a
+stream principal; the two grants are separate). A refusal before authentication or tenant mapping is only logged and counted.
+If the cell is unreachable the refusal is counted in the front's metric and retried by the same outbox discipline as the
+drain. CS-2's check observes it two ways: the `audit.event` with action `ingest.refused` appears in the tenant's chain, and
+the front's refusal counter (by code, no per-record labels) increases.
+
 ## 5. Authentication
 
 **Every route in this plan requires an authenticated caller, in every mode.** Section 3.3 of the hosted-cell plan made
 `GET /v1/ledger/keys` unauthenticated because it returns public key material the verify page already holds and is guarded by
 the cell's NetworkPolicy. These routes write, so there is no "public by default" and no empty-list-means-open setting: the
-receiver **refuses to start** with `sync.receive.enabled` and no registered appender or stream, and `--insecure-dev-auth` is
-refused with `hosted-recorder` and with `sync.receive.enabled`.
+receiver **refuses to start** with `sync.receive.enabled` unless at least one of an appender, a registered stream, or an
+**admin principal** (`CLEARANCE_ADMINS`) is configured, and `--insecure-dev-auth` is refused with `hosted-recorder` and with
+`sync.receive.enabled`. The admin principal is the bootstrap path: a new receiver can start with only admins configured, the
+workload authenticator on, and nothing open, since every data route answers `403` or `404 unknown-stream` until the admin
+authenticates and registers the first stream (or the operator adds an appender). A receiver with none of the three has no one
+who could ever use it, and refuses.
 
 - **Mechanism.** The existing `WorkloadAuthenticator`: in a cell, `auth.workload.mode: jwks` (C-22, decided 2026-11-29: the
   1 hour token bound), so a namespace-scoped install authenticates callers with a projected ServiceAccount token verified
@@ -394,10 +463,13 @@ refused with `hosted-recorder` and with `sync.receive.enabled`.
   (the cloud spec: "an audience-bound service-account token").
 - **Authorization is by registry, per route.** The caller's principal must match the registered provider's globs
   (`POST /v1/sync/entries`) or the stream's principals (`POST /v1/sync/records`, `/checkpoints`,
-  `GET /v1/sync/streams/{id}`). Registration of a stream and of a provider is admin-only and recorded. A caller registered for
+  `GET /v1/sync/streams/{id}` and **`GET /v1/sync/streams/{id}/records`**). The two reads are served by clearance-api, whose
+  database read role does not look at a stream, so the **handler** authenticates the caller and checks the principal against
+  the stream's registered principals (or `CLEARANCE_ADMINS`) before reading a row; anyone else is `403`, and so is an unknown
+  stream id for a non-admin, so the route is not an oracle for which streams exist. Registration of a stream and of a provider is admin-only and recorded. A caller registered for
   one route is refused on the other (`403`).
 - **The two identities.** The cloud's **drain** is one workload principal, registered as the appender, allowed `audit.event`
-  on `sync.entries` and nothing else. The cloud's **ingest front** is a different workload principal, registered on each
+  on `sync.entries` and nothing else (the ingest front is also registered there, for its own refusal records, section 4.4). The cloud's **ingest front** is a different workload principal, registered on each
   stream, and it is the only principal that can write a customer's mirrored stream through the cloud. A **customer's core**
   authenticates to the front with its own federated identity (a per-tenant issuer; mTLS on the Regulated tier), which the
   *front* verifies; the cell never sees it. The cell trusts the front only for who it is, and verifies the data itself
@@ -428,7 +500,7 @@ front already did.
 | Gap and fork against what is held | Against its own view | **Against the stream's held head** |
 | Checkpoint signature, root recomputation, size | Yes | **Yes** (4.3) |
 | Entry kind, fields, key format and reuse | n/a | **Yes** |
-| Forward-only, append-only storage | n/a | The stream tables have no update or delete in the store interface; the role cannot either |
+| Forward-only, append-only storage | n/a | Record and checkpoint rows have no update or delete in the store interface and the role cannot either; the stream row's head and `attested_count` move forward only, in the writing transaction |
 
 Reasons the cell repeats the front's checks: the cell is the authority and the part that holds the evidence; a compromised or
 buggy front must not be able to write an unverifiable chain; the check is hashing, which is cheap against the network and
@@ -505,7 +577,7 @@ Model: sonnet.
   100 with `duplicate: true` and the chain length unchanged; a batch whose 41st entry is invalid acks 40 and names index 40;
   a reused key with another body is `key-reused`; a kill of the process between commit and response, then a retry, leaves
   one record per key (the idempotency test against real Postgres); a caller registered for another provider or without a
-  token is refused and writes nothing; over-rate answers `429` with a usable `Retry-After`; no decision, clearance or
+  token is refused and writes nothing; over-rate answers `429` with a usable `Retry-After`; an entry with an unknown field is `invalid-entry` at its index with the entries before it acked; no decision, clearance or
   observation kind is accepted; and a live check in a cell: the cloud's drain, with the real client, ships a staged outbox and
   the records appear in the chain and then under a witnessed checkpoint.
 - **Rollout.** Clearance release.
@@ -524,10 +596,13 @@ Model: sonnet.
   `attested` states, `clearance verify --stream` and `clearance chain verify --stream` on a DSN, docs.
 - **Done when.** A 30-day lab chain syncs in batches and `clearance verify` on the copy matches the source byte for byte;
   a resend of any overlap changes nothing; a record with one altered byte is refused at its index with the verifier's
-  reason, the prefix before it stays, and one `sync.refused` record exists; a fork and a gap answer `409` and store nothing;
+  reason, nothing from the batch is stored in a `checkpoint` stream (the prefix before it stays in a `none` stream), and one `sync.refused` record exists; a fork and a gap answer `409` and store nothing;
   a checkpoint with a wrong root, a wrong signature, or a size beyond the head is refused with the right code; after a
   verified checkpoint `attested_count` equals its size; a record in stream A cannot be written to stream B; the
-  `sync.accepted` record is checkpointed by the cell's ledger; killing the process mid-batch leaves a verifiable prefix.
+  `sync.accepted` record is checkpointed by the cell's ledger; killing the process mid-batch leaves a verifiable prefix (a
+  `checkpoint` stream: nothing, since a batch is all-or-nothing); a continuation of another chain that shares the restored
+  head is refused before storage, never reported as a fork; an anchored stream attests from its anchor with a pinned frontier
+  and a wrong frontier fails attestation; the stream and record reads refuse (`403`) a caller not registered for the stream.
 - **Rollout.** Clearance release.
 
 ### C-26 · The sync client in the core
@@ -538,7 +613,7 @@ Model: sonnet.
 - **Repos.** clearance (client, store cursor, health, chart, docs).
 - **Depends on.** C-23. It can be built against a test receiver (C-24 and C-25 in standard mode) before any cloud exists.
 - **Build.** A sender that reads its own chain from a stored cursor (the chain is the queue; the cursor is one additive row
-  per target), ships records in sequence and its signed checkpoints, resumes from `GET /v1/sync/streams/{id}`, backs off with
+  per target), ships records in sequence and its signed checkpoints (to a `checkpoint` stream each batch ends at its latest signed checkpoint and carries it), resumes from `GET /v1/sync/streams/{id}`, backs off with
   `Retry-After` and exponential delay, never blocks or slows the decide path, and exposes `sync.lag` (records and seconds
   behind) on clearance-api, in `/readyz` and as an observation-health record. A chart `sync.send` block (target URL, stream
   id, audience, token source). Nothing in it names the cloud.
@@ -562,8 +637,8 @@ parallel (it needs only C-23). Then C-25. C-22 and C-19 are already scheduled; t
 
 | Cloud card | Work |
 | --- | --- |
-| CS-1 (the drain; its sub-card, call it CS-1e) | The real cell client behind the existing `Append(tenant, entries) -> acked`: one `POST /v1/sync/entries` per batch with a freshly minted audience-bound token; `acked` is the response's `acked`; `429` and `503` `Retry-After` feed the existing per-tenant back-off; a non-retryable `stopped` parks the row after a bounded number of attempts with its own audit event (question 5). Registers the appender and the allowed principals in the cell chart's providers value. Replaces the "not configured" client; the staging error disappears |
-| CS-2 (ingest) | The front: authenticates the customer, maps it to a tenant and a cell, runs the exported verifier from C-23, meters, forwards to the cell's `/v1/sync/records` and `/v1/sync/checkpoints` with the front's own token, and returns the cell's answer. Registers each tenant's stream (vkeys, the front's principal) at provisioning through the admin route. Imports the verifier by tag |
+| CS-1 (the drain; its sub-card, call it CS-1e) | The real cell client behind the existing `Append(tenant, entries) -> acked`: one `POST /v1/sync/entries` per batch with a freshly minted audience-bound token; `acked` is the response's `acked`; `429` and `503` `Retry-After` feed the existing per-tenant back-off; a non-retryable `stopped` parks the row after a bounded number of attempts with its own audit event (question 5). Batches are sized by encoded bytes against the body limit as well as by count; a `413` halves the batch and resends, and an entry that alone exceeds the limit is parked (section 3.3) Registers the appender and the allowed principals in the cell chart's providers value. Replaces the "not configured" client; the staging error disappears |
+| CS-2 (ingest) | The front: authenticates the customer, maps it to a tenant and a cell, runs the exported verifier from C-23, meters, forwards to the cell's `/v1/sync/records` and `/v1/sync/checkpoints` with the front's own token, and returns the cell's answer. Records its own verification refusals as `audit.event` entries to the cell (section 4.4). Registers each tenant's stream (vkeys, binding `checkpoint`, the front's principal, and the frontier for an anchored stream) at provisioning through the admin route. Imports the verifier by tag |
 | CS-3 | Unchanged. The cell's ledger already commits to the `sync.accepted` and `audit.event` records |
 | CS-9 | The meter reads bytes and records from the front, not from the cell |
 
@@ -696,3 +771,4 @@ Beyond each card's own done list, the plan as a whole is done when:
     **Recommendation: allow, label, and make the hosted chart turn the sender's ledger on.** The protocol should not refuse
     an install for a setting it can display; the product should not offer sync without attestation by default.
    **Decided 2026-11-29.** Allow, label, and make the hosted chart turn the sender's ledger on. Owner accepted the recommendation (board decision A-34, option a).
+   **Clarified after review (2026-11-29).** Decision 12 stands (unattested streams are allowed), with one consequence: only a stream registered `binding: checkpoint` can refuse a wrong continuation before storage, and the hosted product registers only those (section 3.2). Decision 4 stands: the binding is a per-batch signed checkpoint, not a per-record signature.
