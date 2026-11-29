@@ -714,12 +714,13 @@ Model: sonnet. Folded in 2026-11-29 from the same plan (former label CC-4).
 - **Done when.** Rotation and consistency-across-switch tests pass, a rotation shows as a chain record, and a negative test refuses a non-admin caller.
 
 ### C-21 · The hosted-recorder preset
-<!-- pkg status=proposal depends=C-18,C-19,C-20,C-22 -->
+<!-- pkg status=proposal depends=C-18,C-19,C-20,C-22,C-24 -->
 
 Model: sonnet. Folded in 2026-11-29 from the same plan (former label CC-5).
 
 - **Repos.** clearance (core, chart, docs).
 - **Depends on.** C-18, C-19, C-20 and C-22.
+- **Amendment (2026-11-29, proposed in the [append and sync plan](https://github.com/jfillman/hangar/blob/main/specs/plans/clearance-hosted-recorder-append.md), section 8).** `hosted-recorder` also requires `sync.receive.enabled` and refuses `--insecure-dev-auth`; C-21 additionally depends on C-24 for its end-to-end check (C-25 is not required).
 - **Build.** `CLEARANCE_MODE=hosted-recorder`: the validations in the plan's section 2, `/readyz` `mode`, the token routes answering `501`, the chart `mode` key. The append and sync API is its own spec PR, started right after C-19 (owner decision 6, 2026-11-29). Detail: the plan, sections 2 and 9.
 - **Done when.** Refusal tests pass for every invalid combination, and the standard-mode golden render diff is empty.
 
@@ -732,6 +733,50 @@ Model: sonnet. Folded in 2026-11-29 from the same plan (former label CC-1).
 - **Depends on.** AW-3.
 - **Build.** `auth.workload.mode=jwks` with a 1h token bound, local-cluster issuer discovery, principal mapping, and the chart switch with a no-cluster-scoped-object render test. It reuses AW-3's single issuer-to-JWKS derivation and adds no second one. Detail: the plan, section 5.
 - **Done when.** Unit and fuzz tests pass, the golden render diff is empty in standard mode, and a live check in a plain namespace authenticates a caller with no cluster-scoped object.
+
+### C-23 · The sync protocol, the shared verifier and the audit event kind
+<!-- pkg status=proposal -->
+
+Model: sonnet. Proposed in the plan [Clearance core: the append and sync API for a hosted recorder](https://github.com/jfillman/hangar/blob/main/specs/plans/clearance-hosted-recorder-append.md) (section 8; decision A-33, no new series; questions decided 2026-11-29, A-34). Built by the Clearance Cloud K0 session and tracked on its Strip Board; pick it up only from that board. Detail: the plan, sections 3, 4 and 6.
+
+- **Repos.** clearance (contract, schemas, an exported verifier package, evidence schema, docs).
+- **Depends on.** None (R-6 and O-1 are built).
+- **Build.** `docs/sync.md` and a JSON schema for every request and response in sections 3 and 4 of the plan, with the error codes. A batch verifier in an **exported package** (not `internal/`: the cloud imports the core by tag, and Go refuses `internal/` across modules), wrapping `evidence.Resume`/`Add` with the size caps, and the checkpoint check of section 4.3, with a conformance fixture set that both the core and the cloud's front run. The `audit.event` kind in the evidence schema (additive, verify passes across the boundary), and `POST /v1/records` accepting it. Records the existing body cap so the new limits are not looser. Fuzz targets.
+- **Done when.** The fixtures (good chains, a gap, a fork, a bit-flipped body, a wrong `prev_hash`, a bad checkpoint signature, a checkpoint whose root does not match, an oversize record) produce the documented result from the exported package, `clearance verify` passes on a lab chain with `audit.event` records, and the schema files validate every example in `docs/sync.md`.
+- **Rollout.** Clearance release.
+
+### C-24 · Receive entries: `POST /v1/sync/entries`
+<!-- pkg status=proposal depends=C-23,C-22 -->
+
+Model: sonnet. Same plan, section 3.1.
+
+- **Repos.** clearance (server, store, chart, docs).
+- **Depends on.** C-23; C-22 for the live check (jwks workload authentication).
+- **Build.** `sync.receive.enabled` and the settings of section 7 with their refusals; the appender (a provider gains the `sync.entries` route); the batch handler of section 3.1: validate then append the longest valid prefix in one `Store.Atomic`, per-entry de-duplication through `EventRecord`, `key-reused`, the `stopped` codes; per-principal rate limit and queue depth with `429` and `Retry-After`; the one-per-hour `sync.refused` record; metrics (counts by route and result, batch size, queue depth; no per-entry labels); chart values; docs.
+- **Done when.** A batch of 100 appends 100 records with `acked: 100` and a chain that verifies; the same batch again acks 100 with `duplicate: true` and the chain length unchanged; a batch whose 41st entry is invalid acks 40 and names index 40; a reused key with another body is `key-reused`; a kill of the process between commit and response, then a retry, leaves one record per key (the idempotency test against real Postgres); a caller registered for another provider or without a token is refused and writes nothing; over-rate answers `429` with a usable `Retry-After`; no decision, clearance or observation kind is accepted; and a live check in a cell: the cloud's drain, with the real client, ships a staged outbox and the records appear in the chain and then under a witnessed checkpoint.
+- **Rollout.** Clearance release.
+
+### C-25 · Receive mirrored streams and checkpoints
+<!-- pkg status=proposal depends=C-23,C-24 -->
+
+Model: sonnet. Same plan, sections 3.2 and 4.
+
+- **Repos.** clearance (server, store, migration, clearance-api read routes, CLI, chart, docs).
+- **Depends on.** C-23, C-24 (the shared authentication, limits and error layer).
+- **Build.** The stream registry (`PUT /v1/sync/streams/{id}`, recorded as `sync.stream.register`), the three additive tables, `POST /v1/sync/records` (section 3.2), `POST /v1/sync/checkpoints` (section 4.3), `GET /v1/sync/streams/{id}` on the core and clearance-api, the read of a mirrored stream's records (`GET /v1/sync/streams/{id}/records?from=&limit=`, same record shape as `/v1/records`) served by clearance-api, the `sync.accepted` record in the same transaction, the `received` and `attested` states, `clearance verify --stream` and `clearance chain verify --stream` on a DSN, docs.
+- **Done when.** A 30-day lab chain syncs in batches and `clearance verify` on the copy matches the source byte for byte; a resend of any overlap changes nothing; a record with one altered byte is refused at its index with the verifier's reason, the prefix before it stays, and one `sync.refused` record exists; a fork and a gap answer `409` and store nothing; a checkpoint with a wrong root, a wrong signature, or a size beyond the head is refused with the right code; after a verified checkpoint `attested_count` equals its size; a record in stream A cannot be written to stream B; the `sync.accepted` record is checkpointed by the cell's ledger; killing the process mid-batch leaves a verifiable prefix.
+- **Rollout.** Clearance release.
+
+### C-26 · The sync client in the core
+<!-- pkg status=proposal depends=C-23 -->
+
+Model: sonnet. Same plan, section 8.
+
+- **Repos.** clearance (client, store cursor, health, chart, docs).
+- **Depends on.** C-23. It can be built against a test receiver (C-24 and C-25 in standard mode) before any cloud exists.
+- **Build.** A sender that reads its own chain from a stored cursor (the chain is the queue; the cursor is one additive row per target), ships records in sequence and its signed checkpoints, resumes from `GET /v1/sync/streams/{id}`, backs off with `Retry-After` and exponential delay, never blocks or slows the decide path, and exposes `sync.lag` (records and seconds behind) on clearance-api, in `/readyz` and as an observation-health record. A chart `sync.send` block (target URL, stream id, audience, token source). Nothing in it names the cloud.
+- **Done when.** The sender catches up a 30-day chain; cutting the receiver for an hour leaves decisions unchanged (latency and result) and the backlog drains on return; a `429` is honoured; a `gap` rewinds; a `fork` stops the sender, raises `sync.lag` and an exception rather than retrying forever.
+- **Rollout.** Clearance release.
 
 ### A-11 · Agent provisioning hardening (parachute test findings, 2026-11-12)
 <!-- pkg status=done -->

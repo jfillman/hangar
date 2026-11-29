@@ -548,6 +548,7 @@ Ten packages build the Go services in jfillman/clearance-cloud: `cmd/cloud-api`,
 - **User steps.** None.
 - **Progress (2026-11-24).** Code built and merged (CS-1a to CS-1d) with unit tests. Database access uses RDS IAM authentication with a token per connection and verify-full TLS against a pinned CA bundle, so no database password is stored. Staging prerequisites merged in the infra repo behind a flag: Pod Identity roles for cloud-api, cloud-migrate and cloud-worker, an app secret seeded in-VPC (no value in Terraform state), and in-VPC tasks that create the IAM login roles. Next: apply and run those tasks, cut a release with the IAM code, then the gitops chart (Deployment, migrate Job, target group binding, external secret, Postgres egress). The done bar also needs the real cloud-worker adapters (KMS, Secrets Manager, Cognito, Kubernetes, Helm), which are still stubs.
 - **Progress (2026-11-29).** The worker v0.3.0 is deployed with the provisioning adapters enabled, which supersedes the "still stubs" text above. A real provisioning run is blocked on two core features, a hosted-recorder mode and a cell signing-key endpoint, specified in specs/plans/clearance-core-hosted-cell.md (hangar PR #167).
+- **Progress/Design (2026-11-29).** CS-1e, the real outbox drain client, builds on core package C-24 (`POST /v1/sync/entries`, [plan](https://github.com/jfillman/hangar/blob/main/specs/plans/clearance-hosted-recorder-append.md), section 8). One `POST` per batch with a freshly minted audience-bound token, `acked` taken from the response, `429` and `503` `Retry-After` feeding the existing per-tenant back-off, and a non-retryable `stopped` parking the row after a bounded number of attempts with its own audit event (decided 2026-11-29, A-34). It replaces the "not configured" client.
 
 ### CS-2 · Record sync from the customer's core
 <!-- pkg status=proposal wave=K1 -->
@@ -563,6 +564,7 @@ Ten packages build the Go services in jfillman/clearance-cloud: `cmd/cloud-api`,
   - A record with an altered body is refused and the refusal is recorded.
   - Cutting ingest for an hour leaves the core's decide path unchanged, and the backlog drains when it returns.
   - A token from tenant A cannot write to tenant B.
+- **Progress/Design (2026-11-29).** The ingest front builds on core packages C-25 and C-26 (and the verifier from C-23): it authenticates the customer, maps it to a tenant and a cell, runs the exported verifier, meters, and forwards to the cell's `/v1/sync/records` and `/v1/sync/checkpoints` with the front's own token ([plan](https://github.com/jfillman/hangar/blob/main/specs/plans/clearance-hosted-recorder-append.md), section 8). Each tenant's stream is registered at provisioning through the admin route (decided 2026-11-29, A-34).
 - **Rollout.** Clearance release, then the cloud release chain.
 - **User steps.** Point hangar-dev's core at staging ingest.
 

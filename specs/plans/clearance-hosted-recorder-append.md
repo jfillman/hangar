@@ -625,51 +625,74 @@ Beyond each card's own done list, the plan as a whole is done when:
    sequence. Or one route with a discriminator?
    **Recommendation: two routes.** One route would make "append my claim" and "append a record claiming to be another chain"
    one mistake apart, and would force one limit and one ordering rule on two jobs (section 2.2).
+   **Decided 2026-11-29.** Two routes. Owner accepted the recommendation (board decision A-34, option a).
+
 2. **Where a customer's records live in the cell.** Verbatim in a mirror beside the cell's chain, with the cell's chain
    committing to each batch (section 4.2), or re-sealed one by one into the cell's own chain?
    **Recommendation: verbatim mirror plus the commitment.** Re-sealing changes every hash, so `clearance verify` on the copy
    would not match the customer's chain, which CS-2's done test requires; and the customer's own checkpoints could never
    cover it. The cost is a second storage shape in the cell, and the ledger commits to batches, not records.
+   **Decided 2026-11-29.** Verbatim mirror plus the commitment. Owner accepted the recommendation (board decision A-34, option a).
+
 3. **How often the cell's chain commits to a mirror.** One `sync.accepted` record per accepted batch in the same transaction,
    or coalesced on a timer (at most one per stream per interval)?
    **Recommendation: per batch, in the transaction.** It is the strongest statement ("acked means committed to") and the
    `429` limit already bounds the rate. Revisit with the load test if a busy stream grows the log faster than the witnesses
    can follow.
+   **Decided 2026-11-29.** Per batch, in the transaction. Owner accepted the recommendation (board decision A-34, option a).
+
 4. **"Signature" in the cloud spec.** The chain has no per-record signature; the signature is on ledger checkpoints. May the
    cloud spec's "re-verifies each record's hash chain and signature" be read as "the hash chain, and the signed checkpoint
    that covers it", with records after the last checkpoint held as unattested?
    **Recommendation: yes.** Add a per-record signature only if the owner wants a chain change, which is a much larger decision
    (it touches R-6, verify and every writer). The text of the cloud spec's section 4 is fixed in the follow-up spec PR.
+   **Decided 2026-11-29.** Yes. Owner accepted the recommendation (board decision A-34, option a).
+
 5. **A poison entry.** The receiver stops at the first entry it will never accept, so the drain's queue for that tenant is stuck
    behind it. Who decides what happens?
    **Recommendation: the sender parks it.** After a bounded number of non-retryable `stopped` answers for the same entry the
    drain marks the row parked, records its own audit event about the park (an ordinary entry, so the park is in the chain),
    alerts, and continues. The receiver stays strict and never skips. This is a cloud-side behaviour in CS-1e.
+   **Decided 2026-11-29.** The sender parks it. Owner accepted the recommendation (board decision A-34, option a).
+
 6. **A new record kind.** Add `audit.event` (generic, small, all fields claimed), or reuse an existing kind?
    **Recommendation: add it.** Every existing kind has a meaning in the gate or the observation pipeline; reusing one would
    put a control-plane event into a coverage statement. One additive kind is the smaller change.
+   **Decided 2026-11-29.** Add it. Owner accepted the recommendation (board decision A-34, option a).
+
 7. **How a stream starts.** Registered explicitly by an admin (with the sender's vkeys and principals), or created by the
    first write and pinned to the first checkpoint's key?
    **Recommendation: explicit registration.** A first-write rule lets whoever writes first choose the origin, and the
    cloud's provisioning job already has the customer's public key at onboarding to register it.
+   **Decided 2026-11-29.** Explicit registration. Owner accepted the recommendation (board decision A-34, option a).
+
 8. **Direct core-to-cell sync.** The protocol is the same whether the receiver is the cloud's front or a core. Allow a
    customer's core to write a cell directly (a registered principal on the stream), or only through the front?
    **Recommendation: the protocol allows it, the hosted product does not use it.** The cloud's cells only register the front's
    principal, so metering, quota and the customer's identity stay in one place; a Regulated install that wants a direct path
    registers its own principal. Nothing in the core changes either way.
+   **Decided 2026-11-29.** The protocol allows it, the hosted product does not use it. Owner accepted the recommendation (board decision A-34, option a).
+
 9. **Waiting for the checkpoint.** Offer `?wait=checkpointed` so a caller can block until a witnessed checkpoint covers its
    entries?
    **Recommendation: no.** It ties a writer slot to a witness's latency; the response's `seq` and the record routes'
    `assurance` already let a sender poll.
+   **Decided 2026-11-29.** No. Owner accepted the recommendation (board decision A-34, option a).
+
 10. **The numbers in section 3.3 and 3.4** (batch sizes, body sizes, rate, queue depth).
     **Recommendation: accept them as defaults and fix them in C-24 and C-25 with a load test,** documenting the measured
     ceiling. They are settings, so changing them later is not a protocol change; the ceilings are.
+   **Decided 2026-11-29.** Accept them as defaults and fix them in C-24 and C-25 with a load test,. Owner accepted the recommendation (board decision A-34, option a).
+
 11. **Receive in standard mode.** May `sync.receive.enabled` be turned on in a `standard` core (a central collector for
     several self-hosted installs), or only in `hosted-recorder`?
     **Recommendation: allowed in both, off by default.** It keeps the feature generic and the cloud's reason for it
     invisible; `hosted-recorder` just requires it. A standard-mode receiver that also decides is the operator's choice, and
     the writer queue limit protects the decide path.
+   **Decided 2026-11-29.** Allowed in both, off by default. Owner accepted the recommendation (board decision A-34, option a).
+
 12. **Ledger on the sender.** Records from a core with no ledger can never be attested. Require the sender's ledger for
     hosted sync, or allow unattested streams?
     **Recommendation: allow, label, and make the hosted chart turn the sender's ledger on.** The protocol should not refuse
     an install for a setting it can display; the product should not offer sync without attestation by default.
+   **Decided 2026-11-29.** Allow, label, and make the hosted chart turn the sender's ledger on. Owner accepted the recommendation (board decision A-34, option a).
