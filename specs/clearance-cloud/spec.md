@@ -3,7 +3,7 @@ title: Clearance Cloud Build Specification
 program: Hangar · Clearance Cloud
 board: https://claude.ai/artifact/N9sDgHyHKjF8aMfAcxjr8f
 source: https://claude.ai/artifact/XByvsn2wm6xmVcGnA32tJb
-updated: 2026-11-24
+updated: 2026-11-29
 ---
 
 Nov 9, 2026 · @James
@@ -692,7 +692,7 @@ Nine packages build the portal in `web/` of jfillman/clearance-cloud. The stack 
 The visual source is the canvas board named on each card, in direction A. Every screen meets WCAG 2.2 AA, works from 1280 px wide down to a 390 px phone for read-only views, and renders from live staging data before it is called done. Pages that are a Proposal in the product carry the proposal chip, as the Backstage plugins do.
 
 ### CW-1 · App shell, design kit and sign-in
-<!-- pkg status=proposal wave=K0 strip=W-9 -->
+<!-- pkg status=in-progress wave=K0 strip=W-9 -->
 
 - **Repos.** clearance-cloud.
 - **Depends on.** CS-1.
@@ -702,7 +702,7 @@ The visual source is the canvas board named on each card, in direction A. Every 
   - BFF sign-in, a tenant switcher for people in more than one tenant, error and empty states.
   - A Storybook of the kit, published to the staging bucket.
 - **Done when.** The kit's screenshots match the canvas boards within the visual-diff threshold the card sets. Signed out, every route redirects. The CSP report endpoint receives nothing on a full Playwright run.
-
+- **Progress (2026-11-29).** The portal (portal-v0.1.1) is live on staging behind CloudFront, and the owner's SSO sign-in works end to end through it. Still needed for the done bar: the `@clearance/cloud-ui` design kit with screenshots inside the visual-diff threshold, a check that every route redirects when signed out, and a full Playwright run with nothing reaching the CSP report endpoint.
 ### CW-2 · Overview, Changes and Exceptions (P1)
 <!-- pkg status=proposal wave=K1 -->
 
