@@ -215,7 +215,7 @@ def collect(tech: Path) -> dict:
     m["upper_cluster_dirs"] = live_dirs
     upper_all = [p for p in glob.glob(str(tech / "gitops-*" / "*" / "*" / "values.yaml"))
                  if "appName" in (load_yaml(p) or {})]
-    upper = [p for p in upper_all if not live_dirs or Path(p).parent.parent.name in live_dirs]
+    upper = [p for p in upper_all if not aws_layout or Path(p).parent.parent.name in live_dirs]
     m["upper_not_live"] = sorted(str(Path(p).relative_to(tech)) for p in upper_all if p not in upper)
     m["upper_files"] = sorted(str(Path(p).relative_to(tech)) for p in upper)
     # App repos renamed platform/ to glidepath/ (Oct 6, 2026). <env>.release.yaml is the machine-owned
