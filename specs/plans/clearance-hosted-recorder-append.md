@@ -221,8 +221,9 @@ Request:
   order starting at `from`. The receiver stores their canonical bytes **verbatim**.
 - **`from`/`prev_hash`** state the continuation point so a mismatch is caught before any record is read.
 - **`checkpoint`** (optional field, required for a stream registered with `binding: checkpoint`): a sender-signed
-  checkpoint note whose `size` equals the last `seq` of this batch plus one. See "Binding a continuation to its sender"
-  below.
+  checkpoint note `M` (size above or equal to the batch end `N`, the last `seq` plus one) and the RFC 6962 consistency proof
+  from `N` to `M` (`consistency_proof`). A batch ends at `N <= M`, never necessarily at a checkpoint. See "Binding a
+  continuation to its sender" below.
 
 The receiver holds, per stream, a head `(count, hash)`. Verification before write (details in section 6) uses
 `evidence.Resume(head)` and `Add` for each record, so a gap, a changed link or an altered body is found at the first bad
@@ -378,9 +379,14 @@ must pass on the copy "byte for byte against the in-cluster copy" (CS-2's done t
   registered cannot be created by a first write.
 - **Storage.** Additive tables: `clearance_sync_streams` (id, origin, vkeys, principals, head count and hash, attested count,
   created), `clearance_sync_records` (stream, seq, hash, record as canonical jsonb or bytes, received_at; primary key
-  `(stream, seq)`) and `clearance_sync_checkpoints` (stream, size, root, signed note, received_at, verified). **Record and
-  checkpoint rows are immutable: no update or delete path in the store's interface, and the role holds no `UPDATE` or
-  `DELETE` on those two tables.** `clearance_sync_streams` is different: the writer updates its **head and `attested_count`**
+  `(stream, seq)`) and `clearance_sync_checkpoints` (stream, size, root, signed note, received_at, verified) and
+  `clearance_sync_attestations` (stream, `n`, the signed note `M` as sent or a reference to its checkpoint row, the
+  consistency proof from `n` to `M`, received_at; primary key `(stream, n)`), one row per partial attestation. **Record,
+  checkpoint and attestation rows are immutable: no update or delete path in the store's interface, and the role holds no `UPDATE` or
+  `DELETE` on those three tables.** Attestation rows are kept after the full checkpoint row for `M` arrives. The stream's
+  `attested_count` is a cached value **derived from them**: the largest of every attestation's `n` and every verified
+  checkpoint's size, so it can always be rebuilt from storage alone, and `GET /v1/sync/streams/{id}` can show the evidence
+  (the signed note and proof) behind it. `clearance_sync_streams` is different: the writer updates its **head and `attested_count`**
   (and the frontier), only inside the same transaction that inserts the rows they describe, with a conditional update
   (`WHERE head_count = <the head the batch was verified against>`) so two writers cannot race, and forward-only (the count
   and `attested_count` never decrease; the head hash changes only when the count grows). The registration fields (origin,
@@ -505,7 +511,7 @@ front already did.
 | Gap and fork against what is held | Against its own view | **Against the stream's held head** |
 | Checkpoint signature, root recomputation, size | Yes | **Yes** (4.3) |
 | Entry kind, fields, key format and reuse | n/a | **Yes** |
-| Forward-only, append-only storage | n/a | Record and checkpoint rows have no update or delete in the store interface and the role cannot either; the stream row's head and `attested_count` move forward only, in the writing transaction |
+| Forward-only, append-only storage | n/a | Record, checkpoint and attestation rows have no update or delete in the store interface and the role cannot either; the stream row's head and `attested_count` move forward only, in the writing transaction |
 
 Reasons the cell repeats the front's checks: the cell is the authority and the part that holds the evidence; a compromised or
 buggy front must not be able to write an unverifiable chain; the check is hashing, which is cheap against the network and
@@ -594,7 +600,7 @@ Model: sonnet.
 
 - **Repos.** clearance (server, store, migration, clearance-api read routes, CLI, chart, docs).
 - **Depends on.** C-23, C-24 (the shared authentication, limits and error layer).
-- **Build.** The stream registry (`PUT /v1/sync/streams/{id}`, recorded as `sync.stream.register`), the three additive tables,
+- **Build.** The stream registry (`PUT /v1/sync/streams/{id}`, recorded as `sync.stream.register`), the four additive tables (streams, records, checkpoints, attestations),
   `POST /v1/sync/records` (section 3.2), `POST /v1/sync/checkpoints` (section 4.3), `GET /v1/sync/streams/{id}` on the core
   and clearance-api, the read of a mirrored stream's records (`GET /v1/sync/streams/{id}/records?from=&limit=`, same record
   shape as `/v1/records`) served by clearance-api, the `sync.accepted` record in the same transaction, the `received` and
@@ -604,7 +610,7 @@ Model: sonnet.
   reason, nothing from the batch is stored in a `checkpoint` stream (the prefix before it stays in a `none` stream), and one `sync.refused` record exists; a fork and a gap answer `409` and store nothing;
   a checkpoint with a wrong root, a wrong signature, or a size beyond the head is refused with the right code; a batch with a
   corrupted consistency proof is refused `bad-proof` and nothing is stored; after a
-  verified checkpoint `attested_count` equals its size; a record in stream A cannot be written to stream B; the
+  verified checkpoint `attested_count` equals its size; a test that drops the cached `attested_count` and rebuilds it from the stored records, checkpoints and attestation rows alone gets the same value, and re-verifies each stored proof against the stored hashes and the registered vkeys, also after the full checkpoint row for `M` has arrived; a record in stream A cannot be written to stream B; the
   `sync.accepted` record is checkpointed by the cell's ledger; killing the process mid-batch leaves a verifiable prefix (a
   `checkpoint` stream: nothing, since a batch is all-or-nothing); a continuation of another chain that shares the restored
   head is refused before storage, never reported as a fork; a backlog whose first signed checkpoint is past the batch limit
