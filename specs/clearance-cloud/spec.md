@@ -407,7 +407,7 @@ Modules pin provider versions, run `terraform validate`, `tflint` and `checkov` 
   - Applied by the local Terraform CLI against HCP state while HCP Terraform runs were failing for Free-tier organizations (HashiCorp incident, 2026-11-22).
 
 ### INF-3 · EKS and platform add-ons
-<!-- pkg status=built wave=K0 strip=W-4 -->
+<!-- pkg status=live wave=K0 strip=W-4 -->
 
 - **Repos.** clearance-cloud-infra (cluster), clearance-cloud (add-on charts and values), gitops-clearance-cloud.
 - **Depends on.** INF-2.
@@ -421,6 +421,7 @@ Modules pin provider versions, run `terraform validate`, `tflint` and `checkov` 
 - **Done when.** The tenant-isolation test (section 12) passes: a pod in namespace `tenant-a` with the shared cell role is refused on tenant-b's S3 prefix, KMS key and secret path. If ABAC fails, the card falls back to one role per tenant and says so. A pod from a non-ECR image is refused. Argo CD syncs an empty app.
 - **Rollout.** Staging, then prod.
 - **Evidence.** Part 1, the cluster module, is merged but not applied: [clearance-cloud-infra#7](https://github.com/jfillman/clearance-cloud-infra/pull/7). It sits behind `cluster_enabled` (off), so nothing runs until we decide to run the cluster. Part 2 (add-ons and Argo CD) is not started.
+- **Progress (2026-11-29).** The staging platform is live on EKS. Prod stays code only until a tenant moves to production (decisions A-3 c and A-26 a).
 
 ### INF-4 · Data stores and keys
 <!-- pkg status=verified wave=K0 strip=W-5 -->
