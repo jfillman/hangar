@@ -195,7 +195,7 @@ details.how code{font-family:var(--mono);font-size:.88em;background:var(--bg2);p
   };
   function closed(s){ var c=CLOSED[s.kind]; if(c===null) return s.state!=="open"; return !!c && c.indexOf(s.state)>=0; }
   // An owner action on any strip: s.needs = {action, cmd?, why?, default?, since?, done_at?}.
-  function needsOpen(s){ return !!(s.needs && typeof s.needs==="object" && s.needs.action && !s.needs.done_at); }
+  function needsOpen(s){ return !!(s.needs && typeof s.needs==="object" && s.needs.action && !s.needs.done_at && !(s.kind==="ask" && s.state!=="open")); }
   function needsYou(s){ return ((s.kind==="ask"||s.kind==="yours") && s.state==="open") || needsOpen(s); }
   var ISSUE_GROUPS = [
     {id:"todo",  label:"Needs a fix",     states:null},
