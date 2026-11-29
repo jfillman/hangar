@@ -15,7 +15,60 @@ and diagrams use that name for it, and "the parachute test" means running it end
 
 Status labels used here: **Built**, **Draft** (written, not applied), **Proposal**, **Unverified**.
 
-**Progress (2026-09-26, end of M0): 41.3/100, 2 of 14 acceptance checks.** Shipped in Airframe v0.3.91: the rollout guard (AF-10a), render tests and chart CI (AF-10b), `AGENTS.md` (AF-1a), `tools/airframe-validate` v0 (AF-4a). Validation moved 22 -> 76 and hygiene 46 -> 92. The scorecard's new baseline is `tools/airframe-scorecard/baseline-2026-09-26b.json`. One dimension went down: component contracts 4.0 -> 3.4, because `baggage-api`'s env file added four hand-written derived names (`bag-mq-connection`, `bag-mq-user-credentials`), which is the gap AF-3 (`fromComponent`) closes. Note: the values schema still accepts unknown keys; strictness lives in `airframe-validate` until AF-2 generates a strict schema. Unknown fields in an XR are silently pruned by ArgoCD (U1), so XR files need the same check.
+## 0. Current status (2026-11-29)
+
+**A+, still: 97.5/100 and 14 of 14 acceptance checks** (`tools/airframe-scorecard/baseline-2026-11-29.json`).
+A+ was first reached on 2026-10-29 (97.3, 14 of 14, `baseline-2026-10-29.json`), measured on the lab clusters.
+The 2026-11-29 run is the first on AWS (eks-dev hub, eks-prod workloads, eks-man Backstage), scored from fresh
+shallow clones of each repo's `origin/main`.
+
+The scorecard had drifted with the move, and needed fixing before the number meant anything:
+
+- Its Clearance inputs matched nothing. The gateway code it reads (the tool tier table, agent profiles, the field
+  scope gate) left Python Clearance in clearance v0.30.0 for Autopilot's engine (`autopilot/src/autopilot/engine/`),
+  and the `airframe.*` tools are registered in Autopilot's Hangar pack (`src/autopilot/hangar_tools.py`). Unfixed,
+  the run read 13 of 14, with Interaction surface at 54.5 and Safety integration at 50.0.
+- It read ApplicationSets only from the lab dev repo names. It now reads `gitops-eks-dev`, `gitops-eks-prod` and
+  `gitops-eks-man`, and falls back to the lab names only when none of those is present.
+- It counted every `<cluster>/<env>/values.yaml` in every `gitops-*` repo, including seven files under the retired
+  lab's `hangar-prod/` and `kind-prod/` directories. It now counts only files whose cluster directory a live
+  ApplicationSet reads (`$appsrc/<cluster>/`). Today that leaves two upper files, `gitops-parachute/eks-prod/prod`
+  and `gitops-backstage/eks-man/prod`.
+- It prints a count for every input, and the fleet checks fail on an empty fleet instead of passing vacuously.
+  With `--baseline`, an input that matches nothing is a regression.
+
+Against 2026-10-29, every dimension held or rose: Discoverability 97.4 -> 97.5 (the chart README grew from 190 to 197
+lines), Schema precision 90.7 -> 91.1 (42 CEL rule nodes over 26 XRDs, up from 22 over 23; the check divides rules by XRDs and caps at 1, so it now reads full although 10 XRDs carry none), Observe and verify 94.4 -> 95.1 (23 of 26 XRDs
+declare conditions, up from 20 of 23). The three new XRDs are Agent, AgentRepository and AgentRun. The live fleet is
+15 files (2 upper, 13 lower), up from 11; all 15 render, and all 15 reject an injected typo.
+
+Not measured by the scorecard, and found while checking: Airframe CI's `scorecard` job (`airframe-chart-ci.yaml`)
+was skipped on each of the last 10 runs, because `FLEET_READ_TOKEN` is not set, and its clone list still names the
+retired lab repos (`gitops-cluster-dev`, `gitops-cluster-kind-prod`) and no `autopilot`. So "the scorecard runs in CI
+and fails on regression" (AF-10's acceptance) is not true today.
+
+### Workstreams, as the repos stand on 2026-11-29
+
+| Workstream | State | Evidence, and what is open |
+|---|---|---|
+| AF-1 Discoverability | **Done** | `AGENTS.md` at the root and on all 26 components; `llms.txt`; `contract/airframe-contract.json`; `hangar.io/agent-summary` and a catalog decision on 26 of 26 XRDs. Open: the 10-question cold-start proof is not a Preflight case in `autopilot` (no such case in `preflight/cases/`). |
+| AF-2 Schema precision | **Done** for the acceptance bar | All 316 schema nodes described; 68 of 68 non-passthrough objects strict, 12 passthroughs marked; CEL rules on 16 of 26 XRDs (42 rule nodes); 468 of 474 XRD fields described. Open: CEL on the other 10 XRDs (agentrepository, awslambdatarget, azurefunction, infraservice, lambdafunction, mongodb, postgresql, redis, rolloutwatch, secretstore), leaf constraints (85 of 214), examples (0). |
+| AF-3 Component contracts | **Done** for the acceptance bar | `fromComponent` and `fromService`; 0 derived-name literals in 76 live env entries; verify checks on 26 of 26 XRDs, outputs on 20 (none on Agent, AgentRun, RolloutWatch and the three cloud targets). Open: `status.outputs` on the XR itself (no XRD has it). |
+| AF-4 Pre-merge validation | **Partial** | `tools/airframe-validate` with 12 dead-end rules (AF-CLUSTER, COMP, ENV, OWNER, SECRET, SVC, XR); 25 chart guards; app gitops repos run `.tekton/pull-request-values.yaml`. Open: L3 kubeconform and SARIF output (neither is in `airframe-validate`). |
+| AF-5 Write safety | **Done** for the acceptance bar | `base.yaml < values.yaml < release.yaml` in every eks tenant-onboarding ApplicationSet; owner and risk on all 32 top-level keys; no live file mixes owners. Not rechecked: the comment-preserving patch engine and the release-PR/config-PR property test. |
+| AF-6 Observe and verify | **Partial** | `ComponentReady` and closed reason sets on 23 of 26 XRDs; verify sidecars on 26; `airframe.describe`, `airframe.status` and `airframe.verify` registered. Open: conditions on RolloutWatch, SecretStore and SLO. |
+| AF-7 Docs for agents | **Done** | 7 walkthroughs in `docs/walkthroughs/`; all 5 YAML blocks in `docs/user/` parse. Not rechecked: that the walkthroughs still replay green on the AWS clusters. |
+| AF-8 Interaction surface | **Built**; the live exit is not met | Nine `airframe.*` tools: seven T0 plus `airframe.apply` and `airframe.configure` (T1), which open pull requests through the agents' GitHub App and never merge; the planner and apply are `src/autopilot/airframe_plan.py` and `airframe_apply.py`. Open: `diagnose` (not registered), a config API beside Tower's UI, and the parachute sentence end to end (see below). |
+| AF-9 Safety integration | **Done** for the acceptance bar | `BASELINE_DENY_FIELDS` holds `/extraManifests` and `field_violations` gates by JSON pointer (`engine/profile.py`, `engine/scope.py`); R021 to R025 in `policy/hangar/bundle.json`. Not rechecked: a negative test for every high or critical field. |
+| AF-10 Hygiene and determinism | **Partial** | `helm lint` passes; 60 chart tests; chart CI. Open: the chart `agent:` block (AF-10c, no `agent` key in `values.schema.json`), and the CI scorecard job above. |
+
+The parachute sentence: `parachute` exists. The agents' App opened its first pull requests on 2026-11-12
+(`parachute#4`, "Declare ground environments dev", merged by a person), and it runs in `eks-prod/prod`. But the repos
+hold one ground environment (`dev`) and one flight environment (`prod`), not the sentence's dev, test, staging and
+prod, and no record of the kill-mid-run or seeded-bad-run checks was found. The end-to-end test has not passed as
+written.
+
+**M0 progress (2026-09-26, historical): 41.3/100, 2 of 14 acceptance checks.** Shipped in Airframe v0.3.91: the rollout guard (AF-10a), render tests and chart CI (AF-10b), `AGENTS.md` (AF-1a), `tools/airframe-validate` v0 (AF-4a). Validation moved 22 -> 76 and hygiene 46 -> 92. The scorecard's new baseline is `tools/airframe-scorecard/baseline-2026-09-26b.json`. One dimension went down: component contracts 4.0 -> 3.4, because `baggage-api`'s env file added four hand-written derived names (`bag-mq-connection`, `bag-mq-user-credentials`), which is the gap AF-3 (`fromComponent`) closes. Note: the values schema still accepts unknown keys; strictness lives in `airframe-validate` until AF-2 generates a strict schema. Unknown fields in an XR are silently pruned by ArgoCD (U1), so XR files need the same check.
 
 ## 1. Baseline (2026-09-26)
 
@@ -56,22 +109,24 @@ baseline is `tools/airframe-scorecard/baseline-2026-09-26.json`.
 
 **A+ = overall ≥ 97 and all 14 acceptance checks pass.** Each check is automated by the scorecard.
 
-| # | Acceptance check | Baseline |
-|---|---|---|
-| 1 | Typo acceptance is 0%: every injected unknown key, in every live values file, fails | 4/4 accepted |
-| 2 | Schema description coverage ≥ 95% | 5% |
-| 3 | Every non-passthrough object rejects unknown keys | 0 of 68 |
-| 4 | A versioned contract bundle is published | no |
-| 5 | `AGENTS.md` at the root and on every component | no |
-| 6 | All component XRDs declare outputs and verify checks | 0 of 6 |
-| 7 | No derived-name literals in live env entries | 22 of 25 |
-| 8 | `airframe validate` exists and is a required check | no |
-| 9 | No live file mixes human and machine-owned keys | 4 of 4 mixed |
-| 10 | A shared base layer exists in the ApplicationSets | no |
-| 11 | `airframe.*` tools exist | no |
-| 12 | An AppSpec schema exists | **Done** (`airframe/contract/appspec.schema.json`; `config` = the chart's human-owned values) |
-| 13 | Executable walkthroughs replace prose quickstarts | 0 |
-| 14 | Every live values file renders cleanly | **yes** |
+| # | Acceptance check | Baseline (2026-09-26) | A+ (2026-10-29) | Now (2026-11-29) |
+|---|---|---|---|---|
+| 1 | Typo acceptance is 0%: every injected unknown key, in every live values file, fails | 4/4 accepted | pass, 0 of 11 | pass, 0 of 15 |
+| 2 | Schema description coverage ≥ 95% | 5% | pass, 100% | pass, 316 of 316 |
+| 3 | Every non-passthrough object rejects unknown keys | 0 of 68 | pass, 68 of 68 | pass, 68 of 68 |
+| 4 | A versioned contract bundle is published | no | pass | pass |
+| 5 | `AGENTS.md` at the root and on every component | no | pass, 23 | pass, 26 |
+| 6 | All component XRDs declare outputs and verify checks | 0 of 6 | pass (19 outputs, 23 verify) | pass (20 outputs, 26 verify) |
+| 7 | No derived-name literals in live env entries | 22 of 25 | pass, 0 of 80 | pass, 0 of 76 |
+| 8 | `airframe validate` exists and is a required check | no | pass | pass |
+| 9 | No live file mixes human and machine-owned keys | 4 of 4 mixed | pass, 0 of 11 | pass, 0 of 15 |
+| 10 | A shared base layer exists in the ApplicationSets | no | pass | pass (the eks ApplicationSets) |
+| 11 | `airframe.*` tools exist | no | pass, 7 | pass, 9 |
+| 12 | An AppSpec schema exists | **Done** (`airframe/contract/appspec.schema.json`; `config` = the chart's human-owned values) | pass | pass |
+| 13 | Executable walkthroughs replace prose quickstarts | 0 | pass, 7 | pass, 7 |
+| 14 | Every live values file renders cleanly | **yes** | pass, 11 of 11 | pass, 15 of 15 |
+
+Check 8 is measured from Airframe's workflow names only; check 6 asks for at least six components, not every XRD.
 
 Beyond the scorecard, the end-to-end acceptance test is the parachute sentence, run as a Preflight
 case with a seeded bad run, and a resume test (kill the session mid-plan, resume by `task_id`).
@@ -362,6 +417,10 @@ The planner tests render every environment of the second sentence on the real ch
 ## 8. Run it
 
 ```bash
-python3 tools/airframe-scorecard/scorecard.py                  # the grade
-cd ~/tech/autopilot && ./.venv/bin/python -m pytest -q          # 255 tests incl. the parachute planner
+python3 tools/airframe-scorecard/scorecard.py --tech <dir> --json out.json   # the grade
+cd ~/tech/autopilot && ./.venv/bin/python -m pytest -q                     # incl. the parachute planner
 ```
+
+Score `origin/main`, not local checkouts: `<dir>` should hold fresh shallow clones of `airframe`, `hangar`,
+`autopilot`, `glidepath`, every `gitops-*` repo and every app repo with `glidepath/envs/`. Check the printed input
+counts; an EMPTY one means a path moved.

@@ -1,0 +1,315 @@
+{
+  "overall": 97.5,
+  "grade": "A+",
+  "dimensions": {
+    "1 Discoverability": {
+      "score": 97.5,
+      "grade": "A+",
+      "checks": {
+        "human docs and quickstarts exist": 1.0,
+        "XRDs generate the Backstage catalog (or opt out with a reason)": 1.0,
+        "AGENTS.md at the repo root": 1.0,
+        "AGENTS.md per component": 1.0,
+        "machine-readable contract bundle": 1.0,
+        "llms.txt index": 1.0,
+        "agent-summary annotation on XRDs": 1.0,
+        "a docs table of contents": 1.0,
+        "chart README documents the values": 0.657
+      },
+      "note": "what an agent can enumerate without reading prose"
+    },
+    "2 Schema precision": {
+      "score": 91.1,
+      "grade": "A-",
+      "checks": {
+        "values.schema.json exists": 1.0,
+        "top-level values keys covered by the schema": 1.0,
+        "a wrong-type value fails at render": 1.0,
+        "schema nodes with a description": 1.0,
+        "objects that reject unknown keys": 1.0,
+        "leaf fields with an enum, pattern or bound": 0.397,
+        "nodes with examples": 0.0,
+        "typo'd values files that fail (rather than pass silently)": 1.0,
+        "XRD fields with a description": 0.987,
+        "XRDs with a cross-field CEL rule": 1.0
+      },
+      "note": "how precisely the contract says what is valid"
+    },
+    "3 Component contracts": {
+      "score": 100.0,
+      "grade": "A+",
+      "checks": {
+        "components declaring machine-readable outputs (of 6)": 1.0,
+        "env entries free of derived-name literals": 1.0,
+        "components declaring verify checks": 1.0
+      },
+      "note": "whether an agent can wire components without guessing names"
+    },
+    "4 Pre-merge validation": {
+      "score": 100.0,
+      "grade": "A+",
+      "checks": {
+        "an `airframe validate` exists": 1.0,
+        "required check on env, gitops and tenants repos": 1.0,
+        "chart guards with actionable messages (of 25)": 1.0,
+        "dead-end lint rules (encoded and seeded, of 5)": 1.0,
+        "live values files that render cleanly": 1.0
+      },
+      "note": "the deterministic gate an agent can retry against"
+    },
+    "5 Write safety": {
+      "score": 100.0,
+      "grade": "A+",
+      "checks": {
+        "live files with a single owner": 1.0,
+        "shared base layer": 1.0,
+        "machine-owned release file split out": 1.0,
+        "fields carrying an owner": 1.0,
+        "fields carrying a risk class": 1.0,
+        "secrets are references, never values": 1.0
+      },
+      "note": "whether path-level scope can protect machine-owned data"
+    },
+    "6 Observe and verify": {
+      "score": 95.1,
+      "grade": "A",
+      "checks": {
+        "Crossplane's standard Ready and Synced conditions": 1.0,
+        "custom conditions (e.g. CicdOnboarded)": 1.0,
+        "XRDs declaring status conditions": 0.885,
+        "XRDs with reason codes": 0.885,
+        "verify contracts": 1.0,
+        "a describe/status tool": 1.0
+      },
+      "note": "can an agent tell whether it worked, and why not"
+    },
+    "7 Docs for agents": {
+      "score": 100.0,
+      "grade": "A+",
+      "checks": {
+        "walked-live quickstarts (true docs)": 1.0,
+        "doc YAML blocks that at least parse": 1.0,
+        "doc YAML blocks validated in CI": 1.0,
+        "executable walkthroughs (of 3)": 1.0,
+        "AGENTS.md": 1.0
+      },
+      "note": "docs an agent can rely on and replay"
+    },
+    "8 Interaction surface": {
+      "score": 90.9,
+      "grade": "A-",
+      "checks": {
+        "airframe.* tools available to agents": 1.0,
+        "a desired-state AppSpec": 1.0,
+        "single GitOps write path": 1.0,
+        "UI-only config path exists (Tower), no API": 0.5
+      },
+      "note": "how an agent actually asks for a change"
+    },
+    "9 Safety integration": {
+      "score": 100.0,
+      "grade": "A+",
+      "checks": {
+        "risk-classed fields": 1.0,
+        "field-level agent-scope gate": 1.0,
+        "secrets referenced, never inlined": 1.0,
+        "escape hatches (extraManifests) denied by default": 1.0
+      },
+      "note": "tiers that reach down to individual fields"
+    },
+    "10 Hygiene and determinism": {
+      "score": 100.0,
+      "grade": "A+",
+      "checks": {
+        "helm lint passes": 1.0,
+        "chart tests (of 10)": 1.0,
+        "chart CI": 1.0,
+        "fleet renders cleanly": 1.0
+      },
+      "note": "does the contract stay true as it changes"
+    }
+  },
+  "acceptance": {
+    "typo acceptance is 0%": true,
+    "schema description coverage >= 95%": true,
+    "every non-passthrough object rejects unknown keys": true,
+    "contract bundle published": true,
+    "AGENTS.md at root and on every component": true,
+    "all component XRDs declare outputs and verify checks": true,
+    "no derived-name literals in live env entries": true,
+    "airframe validate exists and is a required check": true,
+    "no live file mixes human and machine-owned keys": true,
+    "shared base layer in the ApplicationSets": true,
+    "airframe.* tools exist": true,
+    "AppSpec schema exists": true,
+    "executable walkthroughs replace prose quickstarts": true,
+    "every live values file renders cleanly": true
+  },
+  "a_plus": true,
+  "metrics": {
+    "schema": {
+      "nodes": 316,
+      "desc": 316,
+      "objects": 80,
+      "addl_false": 68,
+      "passthrough": 12,
+      "constrained": 85,
+      "leaves": 214,
+      "examples": 0,
+      "xhangar": 44,
+      "owner": 32,
+      "risk": 32
+    },
+    "schema_top_keys": 32,
+    "schema_owner_top": 32,
+    "xrd": {
+      "count": 26,
+      "nodes": 474,
+      "desc": 468,
+      "cel": 42,
+      "status_conditions": 23,
+      "status_reason": 23,
+      "summary": 26,
+      "catalog": 26
+    },
+    "xrd_kinds": [
+      "Agent",
+      "AgentRepository",
+      "AgentRun",
+      "ApplicationEnvironment",
+      "AwsEcsTarget",
+      "AwsLambdaTarget",
+      "AzureContainerAppTarget",
+      "AzureFunction",
+      "Dex",
+      "GoApplication",
+      "InfraService",
+      "LambdaFunction",
+      "ManagedPostgreSQL",
+      "MessageQueue",
+      "MongoDB",
+      "NodeJSApplication",
+      "ObjectStorage",
+      "PostgreSQL",
+      "PythonApplication",
+      "RabbitMQ",
+      "Redis",
+      "RolloutWatch",
+      "SecretStore",
+      "SLO",
+      "SpringBootApplication",
+      "TektonCICD"
+    ],
+    "agents_md": true,
+    "agents_md_components": 26,
+    "llms_txt": true,
+    "contract_bundle": true,
+    "outputs_meta": 20,
+    "validate_cli": true,
+    "appspec_schema": true,
+    "walkthroughs": 7,
+    "verify_meta": 26,
+    "dead_end_rules": 12,
+    "helm_guards": 25,
+    "chart_tests": 60,
+    "ci_workflows": 3,
+    "ci_chart_workflow": true,
+    "helm_lint_ok": true,
+    "cluster_repos": [
+      "gitops-eks-dev",
+      "gitops-eks-prod",
+      "gitops-eks-man"
+    ],
+    "base_layer": true,
+    "release_file_split": true,
+    "upper_cluster_dirs": [
+      "eks-dev",
+      "eks-man",
+      "eks-prod"
+    ],
+    "upper_not_live": [
+      "gitops-backstage/hangar-prod/prod/values.yaml",
+      "gitops-boarding-api/hangar-prod/prod/values.yaml",
+      "gitops-flight-api/hangar-prod/prod/values.yaml",
+      "gitops-gate-api/hangar-prod/prod/values.yaml",
+      "gitops-gate-api/hangar-prod/staging/values.yaml",
+      "gitops-parachute/hangar-prod/prod/values.yaml",
+      "gitops-sky-marshall/kind-prod/staging/values.yaml"
+    ],
+    "upper_files": [
+      "gitops-backstage/eks-man/prod/values.yaml",
+      "gitops-parachute/eks-prod/prod/values.yaml"
+    ],
+    "lower_files": [
+      "air-traffic-api/glidepath/envs/dev.yaml",
+      "baggage-api/glidepath/envs/dev.yaml",
+      "boarding-api/glidepath/envs/dev.yaml",
+      "checkin-api/glidepath/envs/dev.yaml",
+      "flight-api/glidepath/envs/dev.yaml",
+      "flight-attendant/glidepath/envs/dev.yaml",
+      "gate-api/glidepath/envs/dev.yaml",
+      "gitops-infra-skyport-auth/glidepath/envs/dev.yaml",
+      "gitops-infra-skyport-broker/glidepath/envs/dev.yaml",
+      "parachute/glidepath/envs/dev.yaml",
+      "sky-marshall/glidepath/envs/dev.yaml",
+      "sky-marshall/glidepath/envs/perf.yaml",
+      "travel-agent-api/glidepath/envs/dev.yaml"
+    ],
+    "live_upper": 2,
+    "live_lower": 13,
+    "mixed_owner_files": 0,
+    "live_files": 15,
+    "derived_literals": 0,
+    "env_entries": 76,
+    "schema_key_coverage": 1.0,
+    "secrets_by_reference": true,
+    "chart_readme_lines": 197,
+    "docs_index": true,
+    "custom_conditions": true,
+    "type_error_caught": true,
+    "fleet_baseline_ok": 15,
+    "fleet_total": 15,
+    "typo_tested": 15,
+    "typo_accepted": 0,
+    "doc_yaml_blocks": 5,
+    "doc_yaml_parse": 5,
+    "doc_yaml_validated_in_ci": 1,
+    "tool_registries": [
+      "autopilot/src/autopilot/engine/tiers.py",
+      "autopilot/src/autopilot/hangar_tools.py"
+    ],
+    "mcp_tools": 9,
+    "mcp_tool_names": [
+      "airframe.apply",
+      "airframe.capabilities",
+      "airframe.configure",
+      "airframe.describe",
+      "airframe.explain",
+      "airframe.plan",
+      "airframe.status",
+      "airframe.validate",
+      "airframe.verify"
+    ],
+    "describe_status_tools": true,
+    "escape_hatch_denied": true,
+    "field_scope_gate": true,
+    "inputs": {
+      "airframe xrds": 26,
+      "cluster repos (02-argocd-apps)": 3,
+      "cluster ApplicationSet files": 41,
+      "glidepath-app argocd templates": 5,
+      "live upper values files": 2,
+      "live lower env files": 13,
+      "env entries": 76,
+      "chart tests": 60,
+      "airframe CI workflows": 3,
+      "user-doc yaml blocks": 5,
+      "tool registries": 2,
+      "airframe.* tools": 9,
+      "agent profile module": 1,
+      "agent scope module": 1,
+      "upper cluster dirs ($appsrc)": 3
+    }
+  },
+  "empty_inputs": []
+}
