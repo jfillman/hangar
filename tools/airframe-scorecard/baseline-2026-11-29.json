@@ -298,7 +298,6 @@
       "cluster repos (02-argocd-apps)": 3,
       "cluster ApplicationSet files": 41,
       "glidepath-app argocd templates": 5,
-      "upper cluster dirs ($appsrc)": 3,
       "live upper values files": 2,
       "live lower env files": 13,
       "env entries": 76,
@@ -308,7 +307,8 @@
       "tool registries": 2,
       "airframe.* tools": 9,
       "agent profile module": 1,
-      "agent scope module": 1
+      "agent scope module": 1,
+      "upper cluster dirs ($appsrc)": 3
     }
   },
   "empty_inputs": []

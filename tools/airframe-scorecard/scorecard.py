@@ -206,9 +206,12 @@ def collect(tech: Path) -> dict:
     # live values files
     # An upper env file is live when a live cluster's ApplicationSet reads its cluster directory
     # ($appsrc/<cluster>/<env>/values.yaml). App gitops repos still hold the retired lab's hangar-prod/ and
-    # kind-prod/ directories; nothing deploys them, so they are not live. With no $appsrc paths found (an older
-    # layout), every <cluster>/<env>/values.yaml counts, as before.
-    live_dirs = sorted(set(re.findall(r"\$appsrc/([a-z0-9-]+)/", "\n".join(Path(p).read_text() for p in cluster_appsets))))
+    # kind-prod/ directories; nothing deploys them, so they are not live. In a lab layout (the legacy repos are
+    # dev-cluster repos, whose $appsrc paths name only dev directories) every <cluster>/<env>/values.yaml counts,
+    # as before.
+    aws_layout = bool(cluster_repos) and cluster_repos[0] in CLUSTER_REPOS
+    live_dirs = sorted(set(re.findall(r"\$appsrc/([a-z0-9-]+)/", "\n".join(Path(p).read_text() for p in cluster_appsets)))) \
+        if aws_layout else []
     m["upper_cluster_dirs"] = live_dirs
     upper_all = [p for p in glob.glob(str(tech / "gitops-*" / "*" / "*" / "values.yaml"))
                  if "appName" in (load_yaml(p) or {})]
@@ -318,7 +321,6 @@ def collect(tech: Path) -> dict:
         "cluster repos (02-argocd-apps)": len(cluster_repos),
         "cluster ApplicationSet files": len(cluster_appsets),
         "glidepath-app argocd templates": len(appsets) - len(cluster_appsets),
-        "upper cluster dirs ($appsrc)": len(live_dirs),
         "live upper values files": len(upper),
         "live lower env files": len(lower),
         "env entries": tot,
@@ -330,6 +332,10 @@ def collect(tech: Path) -> dict:
         "agent profile module": int(bool(profile)),
         "agent scope module": int(bool(scope)),
     }
+    # The AWS layout names its upper cluster directories in $appsrc paths; the lab layouts did not (every upper file
+    # counted), so only the AWS layout requires them.
+    if aws_layout:
+        m["inputs"]["upper cluster dirs ($appsrc)"] = len(live_dirs)
     return m
 
 
@@ -485,6 +491,12 @@ def main():
     if a.baseline:
         base = json.loads(Path(a.baseline).read_text())
         bad = [f"input matched nothing: {k}" for k in empty]
+        # A shrinking input is lost coverage even when no count reaches zero (a live upper file dropping out of the
+        # fleet would otherwise pass with the same scores). Baselines before 2026-11-29 carry no input counts.
+        for k, was in (base.get("metrics", {}).get("inputs") or {}).items():
+            now = m["inputs"].get(k, 0)
+            if now < was:
+                bad.append(f"input shrank: {k} {was} -> {now}")
         if res["overall"] < base["overall"]:
             bad.append(f"overall {base['overall']} -> {res['overall']}")
         for name, d in res["dimensions"].items():
