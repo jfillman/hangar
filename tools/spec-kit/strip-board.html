@@ -119,6 +119,54 @@ details.how code{font-family:var(--mono);font-size:.88em;background:var(--bg2);p
   .grid2{grid-template-columns:1fr}
   .logrow{grid-template-columns:1fr} .logrow .t{order:0}
 }
+[hidden]{display:none!important}
+.stog{all:unset;display:grid;gap:7px;cursor:pointer}
+.stog:focus-visible{outline:2px solid var(--link);outline-offset:3px}
+/* Status line: what the session is running right now, and a red banner when it has gone quiet with work queued. */
+.status{display:grid;gap:6px;border:1px solid var(--rule-solid);background:var(--panel);padding:10px 12px}
+.status .hd{font-family:var(--mono);font-size:12px;color:var(--muted);display:flex;gap:12px;flex-wrap:wrap;align-items:baseline}
+.status .hd b{color:var(--ink)}
+.status .dot{display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--faint);margin-right:6px;vertical-align:middle}
+.status .dot.on{background:var(--good);box-shadow:0 0 0 3px var(--good-tint);animation:pulse 2s ease-in-out infinite}
+.status .dot.off{background:var(--bad)}
+@keyframes pulse{50%{box-shadow:0 0 0 6px transparent}}
+@media (prefers-reduced-motion: reduce){ .status .dot.on{animation:none} }
+.run{display:grid;grid-template-columns:auto 1fr auto;gap:10px;font-size:13.5px;align-items:baseline;border-top:1px dashed var(--rule);padding-top:5px}
+.run .w{font-family:var(--mono);font-size:12px;color:var(--link)} .run .a{font-family:var(--mono);font-size:12px;color:var(--muted);white-space:nowrap}
+.stall{border:1px solid var(--bad);background:var(--bad-tint);color:var(--bad);padding:6px 10px;font-size:13.5px;font-weight:500}
+/* Progress: one card per series, a segmented bar of its packages, chips per package; then the waves as lanes. */
+.pgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(18rem,1fr));gap:10px}
+.scard{border:1px solid var(--rule-solid);background:var(--panel);padding:10px 12px;display:grid;gap:7px}
+.scard.open{grid-column:1/-1;border-color:var(--link)}
+.scard .top{display:flex;justify-content:space-between;gap:8px;align-items:baseline}
+.scard .nm{font-weight:600} .scard .nm .sid{font-family:var(--mono);font-size:12px;color:var(--muted);margin-right:6px}
+.scard .pc{font-family:var(--mono);font-size:13px;font-weight:600}
+.bar{display:flex;height:10px;background:var(--bg2);overflow:hidden;border-radius:2px}
+.bar span{display:block;height:100%;transition:width .6s ease}
+.bar .done{background:var(--good)} .bar .built{background:color-mix(in srgb,var(--good) 55%,transparent)}
+.bar .active{background:var(--link);background-image:repeating-linear-gradient(45deg,transparent 0 5px,rgba(255,255,255,.22) 5px 10px);background-size:28px 28px;animation:slide 1.6s linear infinite}
+.bar .blocked{background:var(--bad)} .bar .todo{background:transparent}
+@keyframes slide{to{background-position:28px 0}}
+@media (prefers-reduced-motion: reduce){ .bar .active{animation:none} .bar span{transition:none} }
+.legend{display:flex;flex-wrap:wrap;gap:10px;font-family:var(--mono);font-size:11.5px;color:var(--muted)}
+.legend i{display:inline-block;width:10px;height:10px;margin-right:4px;vertical-align:-1px;border:1px solid var(--rule-solid)}
+.legend .done{background:var(--good)} .legend .built{background:color-mix(in srgb,var(--good) 55%,transparent)} .legend .active{background:var(--link)} .legend .blocked{background:var(--bad)} .legend .todo{background:var(--bg2)}
+.smeta{font-family:var(--mono);font-size:11.5px;color:var(--muted)}
+.chips{display:flex;flex-wrap:wrap;gap:5px}
+.pk{font-family:var(--mono);font-size:11.5px;padding:2px 7px;border:1px solid var(--rule-solid);background:var(--bg)}
+.pk.done{border-color:var(--good);color:var(--good);background:var(--good-tint)} .pk.built{border-color:var(--good);color:var(--good)}
+.pk.active{border-color:var(--link);color:var(--link);background:var(--link-tint)} .pk.blocked{border-color:var(--bad);color:var(--bad);background:var(--bad-tint)}
+.pk.later{opacity:.55;border-style:dashed}
+.pklist{display:grid;gap:3px;font-size:13.5px}
+.pkrow{display:grid;grid-template-columns:6.5rem 1fr auto;gap:10px;align-items:baseline;border-top:1px dashed var(--rule);padding-top:3px}
+.pkrow .i{font-family:var(--mono);font-size:12px} .pkrow .s{font-family:var(--mono);font-size:11.5px;color:var(--muted)}
+.waves{display:grid;gap:8px;margin-top:6px}
+.wave{display:grid;grid-template-columns:9.5rem 1fr 3.2rem;gap:12px;align-items:center;border:1px solid var(--rule-solid);background:var(--panel);padding:8px 12px;position:relative}
+.wave.cur{border-color:var(--link);box-shadow:inset 3px 0 0 var(--link)} .wave.fin{box-shadow:inset 3px 0 0 var(--good)}
+.wave .wn{font-weight:600;font-size:14px} .wave .wn small{display:block;font-family:var(--mono);font-size:11px;color:var(--muted);font-weight:400}
+.wave .wb{display:grid;gap:5px} .wave .pc{font-family:var(--mono);font-size:13px;font-weight:600;text-align:right}
+.wave details{grid-column:1/-1;font-size:13px;color:var(--muted)} .wave details summary{cursor:pointer;font-family:var(--mono);font-size:11.5px}
+@media (max-width:640px){ .wave{grid-template-columns:1fr auto} .wave .wb{grid-column:1/-1} .pkrow{grid-template-columns:5.5rem 1fr} .pkrow .s{grid-column:2} }
 </style>
 
 <div class="wrap">
@@ -129,11 +177,20 @@ details.how code{font-family:var(--mono);font-size:.88em;background:var(--bg2);p
     <div class="stamp" id="stamp"></div>
     <div class="banner" id="banner" hidden></div>
     <div class="counts" id="counts"></div>
+    <div class="status" id="status" hidden></div>
   </header>
 
   <section aria-labelledby="h-need">
     <div class="sec-head"><h2 id="h-need">Needs you</h2><span class="sub">Every question, decision and step that only you can take, from any strip. Nothing else on this page needs you.</span></div>
     <div id="need"></div>
+  </section>
+
+  <section aria-labelledby="h-prog" id="prog-sec" hidden>
+    <div class="sec-head"><h2 id="h-prog">Progress</h2><span class="sub">Every series and its work packages, from the build spec. Tap a series for its packages. Waves below.</span></div>
+    <div class="legend"><span><i class="done"></i>live / done</span><span><i class="built"></i>merged, not live</span><span><i class="active"></i>in progress</span><span><i class="blocked"></i>blocked</span><span><i class="todo"></i>not started</span><span>dashed chip = later / on a trigger (not counted)</span></div>
+    <div class="pgrid" id="pgrid"></div>
+    <div class="sec-head" style="margin-top:14px"><h3 class="group" style="margin:0">Waves</h3><span class="sub">Each wave's packages across every series; the gate is what closes it.</span></div>
+    <div class="waves" id="waves"></div>
   </section>
 
   <section aria-labelledby="h-rack">
@@ -219,7 +276,7 @@ details.how code{font-family:var(--mono);font-size:.88em;background:var(--bg2);p
   var CHIP = {open:"amber", "new":"bad", diagnosing:"amber", "fix-open":"sky", "known-limit":"", fixed:"good", accepted:"", fixing:"sky", building:"sky", verifying:"sky", diagnosed:"amber",
               queued:"", running:"sky", review:"sky", blocked:"bad", done:"good", merged:"sky", live:"good", verified:"good",
               answered:"good", withdrawn:"", closed:""};
-  var state = {strips:{}, meta:null, tab:"work", q:"", db:null, loaded:false, drafts:{}, log:[], logLoaded:false, archive:null, archiveLoading:false};
+  var state = {strips:{}, meta:null, tab:"work", q:"", db:null, loaded:false, drafts:{}, log:[], logLoaded:false, archive:null, archiveLoading:false, plan:[], waves:null, openSeries:{}, openGates:{}};
   try { var t = localStorage.getItem("sb-tab"); if (t) state.tab = t; } catch(e){}
 
   function $(id){ return document.getElementById(id); }
@@ -411,8 +468,101 @@ details.how code{font-family:var(--mono);font-size:.88em;background:var(--bg2);p
     }).catch(function(){ state.archive=[]; state.archiveLoading=false; render(); });
   }
 
+  // ---- Status line: meta/board.running [{what, strip?, model?, pr?, started}], meta/board.heartbeat (iso, each check).
+  function safeUrl(u){ return (typeof u==="string" && u.indexOf("https://")===0) ? u : null; }
+  function renderStatus(m, all){
+    var box=$("status"); box.textContent="";
+    if(!state.loaded || !state.meta){ box.hidden=true; return; }
+    box.hidden=false;
+    var running = Array.isArray(m.running) ? m.running.filter(function(r){return r && r.what;}) : [];
+    var beat = m.heartbeat || m.updated;
+    var quietMs = beat ? Date.now()-new Date(beat).getTime() : Infinity;
+    var queued = all.filter(function(s){ return s.kind==="work" && s.state==="queued"; }).length;
+    var hd=el("div","hd");
+    var lead=el("span"); var dot=el("span","dot"+(running.length?" on":(quietMs>36e5?" off":"")));
+    lead.appendChild(dot); var b=el("b",null, running.length ? ("Running: "+running.length+(running.length===1?" agent":" agents")) : "Nothing running");
+    lead.appendChild(b); hd.appendChild(lead);
+    if(beat) hd.appendChild(el("span",null,"session last checked in "+(age(beat)||"just now")+" ago"));
+    hd.appendChild(el("span",null, queued+" queued"));
+    box.appendChild(hd);
+    if(!running.length && queued && quietMs>36e5){
+      box.appendChild(el("div","stall","Stalled? Nothing is running, "+queued+" work strip"+(queued===1?" is":"s are")+" queued, and the session has not checked in for "+age(beat)+". Tell Claude in chat to pick the work back up."));
+    }
+    running.forEach(function(r){
+      var row=el("div","run");
+      row.appendChild(el("span","w", r.strip||"·"));
+      var t=el("span"); t.appendChild(document.createTextNode(r.what+(r.model?" · "+r.model:"")));
+      var u=safeUrl(r.pr); if(u){ t.appendChild(document.createTextNode(" · ")); var a=el("a",null,u.replace(/^https:\/\/github\.com\/[^/]+\//,"").replace("/pull/","#")); a.href=u; a.target="_blank"; a.rel="noopener"; t.appendChild(a); }
+      row.appendChild(t);
+      row.appendChild(el("span","a", r.started ? ("for "+(age(r.started)||"<1m")) : ""));
+      box.appendChild(row);
+    });
+  }
+
+  // ---- Progress: collection `plan` (one doc per series: {id,title,order,spec_url?,packages:[{id,title,state,wave?,pr?,strip?,note?}]}),
+  // doc `meta/waves` ({waves:[{id,title,gate,packages:[ids],state?}]}). Package state classes below.
+  var PK = {done:["done","live","verified","closed","complete"], built:["merged","released","built"],
+            active:["running","review","building","in-progress","verifying","fix-open"], blocked:["blocked"],
+            later:["later","deferred","trigger","on-trigger","dropped","parked","superseded","withdrawn"]};
+  function pkClass(st){ st=String(st||"").toLowerCase(); for(var k in PK){ if(PK[k].indexOf(st)>=0) return k; } return "todo"; }
+  function tally(pkgs){ var t={done:0,built:0,active:0,blocked:0,todo:0,later:0}; pkgs.forEach(function(p){ t[pkClass(p.state)]++; }); t.total=t.done+t.built+t.active+t.blocked+t.todo; return t; }
+  function pct(t){ return t.total ? Math.round(100*(t.done+0.5*t.built)/t.total) : 0; }
+  function bar(t){ var b=el("div","bar"); b.setAttribute("role","img");
+    b.setAttribute("aria-label", t.done+" done, "+t.built+" merged, "+t.active+" in progress, "+t.blocked+" blocked, "+t.todo+" not started");
+    ["done","built","active","blocked","todo"].forEach(function(k){ if(!t[k]) return; var s=el("span",k); s.style.width=(100*t[k]/t.total)+"%"; s.title=t[k]+" "+k; b.appendChild(s); }); return b; }
+  function chip(p){ var c=el("span","pk "+pkClass(p.state), p.id); c.title=(p.title||"")+" · "+(p.state||"not started"); return c; }
+  function renderProgress(){
+    var sec=$("prog-sec"), g=$("pgrid"), wv=$("waves");
+    var ae=document.activeElement; var focusKey = (ae && ae.getAttribute && sec.contains(ae)) ? ae.getAttribute("data-fk") : null;
+    g.textContent=""; wv.textContent="";
+    if(!state.plan.length){ sec.hidden=true; return; }
+    sec.hidden=false;
+    var byId={};
+    state.plan.slice().sort(function(a,b){ return (a.order||99)-(b.order||99) || String(a.id).localeCompare(String(b.id)); }).forEach(function(s){
+      var pkgs=Array.isArray(s.packages)?s.packages:[]; pkgs.forEach(function(p){ if(p&&p.id) byId[p.id]=p; });
+      var t=tally(pkgs), open=!!state.openSeries[s.id];
+      var card=el("div","scard"+(open?" open":""));
+      var tog=el("button","stog"); tog.type="button"; tog.setAttribute("aria-expanded",String(open)); tog.setAttribute("data-fk","s:"+s.id);
+      tog.addEventListener("click",function(){ state.openSeries[s.id]=!open; render(); });
+      var top=el("div","top"); var nm=el("span","nm"); nm.appendChild(el("span","sid",s.id)); nm.appendChild(document.createTextNode(s.title||""));
+      top.appendChild(nm); top.appendChild(el("span","pc",pct(t)+"%")); tog.appendChild(top);
+      tog.appendChild(bar(t));
+      var bits=[t.done+" done"]; if(t.built) bits.push(t.built+" merged"); if(t.active) bits.push(t.active+" in progress"); if(t.blocked) bits.push(t.blocked+" blocked"); if(t.todo) bits.push(t.todo+" to go"); if(t.later) bits.push(t.later+" later");
+      tog.appendChild(el("div","smeta", bits.join(" · ")+" · of "+t.total));
+      card.appendChild(tog);
+      if(!open){ var ch=el("div","chips"); pkgs.forEach(function(p){ ch.appendChild(chip(p)); }); card.appendChild(ch); }
+      else {
+        var list=el("div","pklist");
+        pkgs.forEach(function(p){ var r=el("div","pkrow"); r.appendChild(chip(p));
+          var tt=el("span"); tt.appendChild(document.createTextNode(p.title||"")); if(p.note){ tt.appendChild(el("span","smeta"," · "+p.note)); }
+          var u=safeUrl(p.pr); if(u){ tt.appendChild(document.createTextNode(" ")); var a=el("a",null,"PR"); a.href=u; a.target="_blank"; a.rel="noopener"; a.setAttribute("data-fk","pr:"+p.id); tt.appendChild(a); }
+          r.appendChild(tt); r.appendChild(el("span","s",(p.wave?p.wave+" · ":"")+(p.state||"not started")+(p.strip?" · "+p.strip:""))); list.appendChild(r); });
+        card.appendChild(list);
+        var su=safeUrl(s.spec_url); if(su){ var a=el("a",null,"Open the spec section"); a.href=su; a.target="_blank"; a.rel="noopener"; a.setAttribute("data-fk","spec:"+s.id); card.appendChild(a); }
+      }
+      g.appendChild(card);
+    });
+    var waves=(state.waves && Array.isArray(state.waves.waves)) ? state.waves.waves : [];
+    var curSet=false;
+    waves.forEach(function(w){
+      var pk=(w.packages||[]).map(function(id){ return byId[id] || {id:id, state:""}; });
+      var t=tally(pk), p=pct(t), fin = w.state==="done" || (t.total && t.done===t.total);
+      var cur = !fin && !curSet && (t.active || t.built || t.done); if(cur) curSet=true;
+      var row=el("div","wave"+(fin?" fin":cur?" cur":""));
+      var wn=el("div","wn",w.id); wn.appendChild(el("small",null,(w.title||"")+(fin?" · done":cur?" · in progress":t.done||t.active?" · in progress":" · not started")));
+      row.appendChild(wn);
+      var wb=el("div","wb"); wb.appendChild(bar(t)); var ch=el("div","chips"); pk.forEach(function(x){ ch.appendChild(chip(x)); }); wb.appendChild(ch); row.appendChild(wb);
+      row.appendChild(el("div","pc",p+"%"));
+      if(w.gate){ var d=el("details"); d.open=!!state.openGates[w.id];
+        d.addEventListener("toggle",function(){ state.openGates[w.id]=d.open; });
+        var sm=el("summary",null,"Gate"); sm.setAttribute("data-fk","g:"+w.id); d.appendChild(sm); d.appendChild(el("div",null,w.gate)); row.appendChild(d); }
+      wv.appendChild(row);
+    });
+    if(focusKey){ var all2=sec.querySelectorAll("[data-fk]"); for(var fi=0;fi<all2.length;fi++){ if(all2[fi].getAttribute("data-fk")===focusKey){ all2[fi].focus({preventScroll:true}); break; } } }
+  }
+
   function render(){
-    var all = Object.keys(state.strips).map(function(k){return state.strips[k];});
+    var all =Object.keys(state.strips).map(function(k){return state.strips[k];});
     var m = state.meta || {};
     $("program").textContent = m.program || "Program";
     $("focus").textContent = state.loaded ? (m.focus || (all.length ? "" : "No strips yet. Claude adds them as work starts; you can add one below.")) : "Loading the board…";
@@ -424,6 +574,8 @@ details.how code{font-family:var(--mono);font-size:.88em;background:var(--bg2);p
     if (need.length){ var oldest=need.map(needSince).filter(Boolean).sort()[0]; var a=age(oldest);
       if (a){ var stale = Date.now()-new Date(oldest).getTime() > 864e5; c("oldest waiting "+a, 1, stale?"stale":"hot"); counts.lastChild.firstChild.textContent="⏱"; } }
     TABS.forEach(function(t){ if(t.special||t.id==="closed"||t.id==="decided") return; c(t.label.toLowerCase(), all.filter(t.test).length, null); });
+    renderStatus(m, all);
+    renderProgress();
     var nb=$("need"); nb.textContent="";
     if(!need.length) nb.appendChild(el("div","empty", state.loaded ? "Nothing needs you right now." : "Loading…"));
     need.forEach(function(s){ nb.appendChild(strip(s,true)); });
@@ -484,6 +636,10 @@ details.how code{font-family:var(--mono);font-size:.88em;background:var(--bg2);p
       state.strips=next; if(!snap.metadata || !snap.metadata.fromCache) settled(); else state.loaded=true; render();
     }, function(e){ state.loaded=true; clearTimeout(slow); var bn=$("banner"); bn.hidden=false; bn.textContent="The board stopped updating ("+((e&&e.code)||"error")+"). Reload the page to reconnect."; render(); });
     db.doc("meta/board").onSnapshot(function(d){ state.meta = d.exists ? d.data() : null; render(); }, function(){});
+    db.doc("meta/waves").onSnapshot(function(d){ state.waves = d.exists ? d.data() : null; render(); }, function(){});
+    db.collection("plan").limit(100).onSnapshot(function(snap){
+      var out=[]; snap.docs.forEach(function(d){ var v=d.data(); if(v){ if(!v.id) v.id=d.id; out.push(v); } }); state.plan=out; render();
+    }, function(){});
     db.collection("log").orderBy("at","desc").limit(300).onSnapshot(function(snap){
       var out=[]; snap.docs.forEach(function(d){ var v=d.data(); if(v) out.push(v); }); state.log=out; state.logLoaded=true; render();
     }, function(){ state.logLoaded=true; render(); });

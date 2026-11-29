@@ -14,6 +14,16 @@ Collections:
 - `archive`: closed strips older than about 7 days. Move them with a batch that sets the strip in `archive` and deletes it from `strips`, adding `archived: <iso>`. The page lazy-loads them in its Archive tab.
 - `meta/board`: `{program, focus (one sentence), updated, session}`. `session` is set to "none (unwatched)" when no session owns the board.
 - `events`: one document per owner write on the page: answer, done, note, needs-done, needs-note or new-strip. The fields are `{at, strip, what, by:"owner"}`. This is the agent's wake feed.
+- `meta/board` also carries the status line:
+  - `heartbeat`: real UTC, written on every check.
+  - `running`: `[{what, strip, model, pr?, started}]`, one entry per subagent actually running.
+
+  The page shows "Running: n agents". It shows a red "Stalled?" banner when nothing is running, W strips are queued, and the heartbeat is more than 1h old.
+- `plan`: one document per spec series, `{id, title, order, spec_url, packages:[{id, title, state, wave?, pr?, strip?, note?}]}`.
+  - Package state is one of live, merged, running, review, blocked, queued, later or dropped.
+  - The page draws a segmented progress bar per series. Tap a series for its packages.
+  - Update a package's entry whenever its state changes.
+- `meta/waves`: `{waves:[{id, title, gate, packages:[ids], state}]}`, copied from the spec's waves table. The page draws one lane per wave, with its bar, its package chips and the gate.
 - `log`: the running log, written by the agent and its subagents. The fields are `{at, strip, kind, text, detail?}`, and the doc id is `<yyyymmddThhmm>-<slug>`. Progress, findings and hand-back summaries go here, not into chat.
 
 ## Strip kinds
