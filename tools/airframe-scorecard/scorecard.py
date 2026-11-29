@@ -192,8 +192,11 @@ def collect(tech: Path) -> dict:
     # Hangar moved to AWS (Nov 2026): every cluster repo (eks-dev hub, eks-prod workloads, eks-man Backstage)
     # carries its own tenant-onboarding ApplicationSet. The lab repos are read only when no AWS repo is present,
     # so a tree holding both scores today's layout, not the retired one.
-    cluster_repos = [r for r in CLUSTER_REPOS if (tech / r / "02-argocd-apps").is_dir()] or \
-        [r for r in LEGACY_CLUSTER_REPOS if (tech / r / "02-argocd-apps").is_dir()]
+    # The layout is chosen by which repos are present, not by which have 02-argocd-apps: an AWS repo that lost
+    # that directory must show as an empty input, not fall back to lab data.
+    aws_layout = any((tech / r).is_dir() for r in CLUSTER_REPOS)
+    cluster_repos = [r for r in (CLUSTER_REPOS if aws_layout else LEGACY_CLUSTER_REPOS)
+                     if (tech / r / "02-argocd-apps").is_dir()]
     m["cluster_repos"] = cluster_repos
     cluster_appsets = [p for repo in cluster_repos
                        for p in glob.glob(str(tech / repo / "02-argocd-apps" / "**" / "*.yaml"), recursive=True)]
@@ -209,9 +212,9 @@ def collect(tech: Path) -> dict:
     # kind-prod/ directories; nothing deploys them, so they are not live. In a lab layout (the legacy repos are
     # dev-cluster repos, whose $appsrc paths name only dev directories) every <cluster>/<env>/values.yaml counts,
     # as before.
-    aws_layout = bool(cluster_repos) and cluster_repos[0] in CLUSTER_REPOS
-    live_dirs = sorted(set(re.findall(r"\$appsrc/([a-z0-9-]+)/", "\n".join(Path(p).read_text() for p in cluster_appsets)))) \
-        if aws_layout else []
+    # YAML comments are dropped first: a commented-out $appsrc path is not read by anything.
+    active = "\n".join(re.sub(r"(?m)(^|\s)#.*$", "", Path(p).read_text()) for p in cluster_appsets)
+    live_dirs = sorted(set(re.findall(r"\$appsrc/([a-z0-9-]+)/", active))) if aws_layout else []
     m["upper_cluster_dirs"] = live_dirs
     upper_all = [p for p in glob.glob(str(tech / "gitops-*" / "*" / "*" / "values.yaml"))
                  if "appName" in (load_yaml(p) or {})]
