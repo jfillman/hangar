@@ -119,6 +119,9 @@ details.how code{font-family:var(--mono);font-size:.88em;background:var(--bg2);p
   .grid2{grid-template-columns:1fr}
   .logrow{grid-template-columns:1fr} .logrow .t{order:0}
 }
+[hidden]{display:none!important}
+.stog{all:unset;display:grid;gap:7px;cursor:pointer}
+.stog:focus-visible{outline:2px solid var(--link);outline-offset:3px}
 /* Status line: what the session is running right now, and a red banner when it has gone quiet with work queued. */
 .status{display:grid;gap:6px;border:1px solid var(--rule-solid);background:var(--panel);padding:10px 12px}
 .status .hd{font-family:var(--mono);font-size:12px;color:var(--muted);display:flex;gap:12px;flex-wrap:wrap;align-items:baseline}
@@ -133,8 +136,8 @@ details.how code{font-family:var(--mono);font-size:.88em;background:var(--bg2);p
 .stall{border:1px solid var(--bad);background:var(--bad-tint);color:var(--bad);padding:6px 10px;font-size:13.5px;font-weight:500}
 /* Progress: one card per series, a segmented bar of its packages, chips per package; then the waves as lanes. */
 .pgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(18rem,1fr));gap:10px}
-.scard{border:1px solid var(--rule-solid);background:var(--panel);padding:10px 12px;display:grid;gap:7px;cursor:pointer;text-align:left;font:inherit;color:inherit}
-.scard[aria-expanded="true"]{grid-column:1/-1;border-color:var(--link)}
+.scard{border:1px solid var(--rule-solid);background:var(--panel);padding:10px 12px;display:grid;gap:7px}
+.scard.open{grid-column:1/-1;border-color:var(--link)}
 .scard .top{display:flex;justify-content:space-between;gap:8px;align-items:baseline}
 .scard .nm{font-weight:600} .scard .nm .sid{font-family:var(--mono);font-size:12px;color:var(--muted);margin-right:6px}
 .scard .pc{font-family:var(--mono);font-size:13px;font-weight:600}
@@ -273,7 +276,7 @@ details.how code{font-family:var(--mono);font-size:.88em;background:var(--bg2);p
   var CHIP = {open:"amber", "new":"bad", diagnosing:"amber", "fix-open":"sky", "known-limit":"", fixed:"good", accepted:"", fixing:"sky", building:"sky", verifying:"sky", diagnosed:"amber",
               queued:"", running:"sky", review:"sky", blocked:"bad", done:"good", merged:"sky", live:"good", verified:"good",
               answered:"good", withdrawn:"", closed:""};
-  var state = {strips:{}, meta:null, tab:"work", q:"", db:null, loaded:false, drafts:{}, log:[], logLoaded:false, archive:null, archiveLoading:false, plan:[], waves:null, openSeries:{}};
+  var state = {strips:{}, meta:null, tab:"work", q:"", db:null, loaded:false, drafts:{}, log:[], logLoaded:false, archive:null, archiveLoading:false, plan:[], waves:null, openSeries:{}, openGates:{}};
   try { var t = localStorage.getItem("sb-tab"); if (t) state.tab = t; } catch(e){}
 
   function $(id){ return document.getElementById(id); }
@@ -510,19 +513,23 @@ details.how code{font-family:var(--mono);font-size:.88em;background:var(--bg2);p
   function chip(p){ var c=el("span","pk "+pkClass(p.state), p.id); c.title=(p.title||"")+" · "+(p.state||"not started"); return c; }
   function renderProgress(){
     var sec=$("prog-sec"), g=$("pgrid"), wv=$("waves");
+    var focusSid = document.activeElement && document.activeElement.getAttribute && document.activeElement.getAttribute("data-sid");
+    g.textContent=""; wv.textContent="";
     if(!state.plan.length){ sec.hidden=true; return; }
-    sec.hidden=false; g.textContent=""; wv.textContent="";
+    sec.hidden=false;
     var byId={};
     state.plan.slice().sort(function(a,b){ return (a.order||99)-(b.order||99) || String(a.id).localeCompare(String(b.id)); }).forEach(function(s){
       var pkgs=Array.isArray(s.packages)?s.packages:[]; pkgs.forEach(function(p){ if(p&&p.id) byId[p.id]=p; });
       var t=tally(pkgs), open=!!state.openSeries[s.id];
-      var card=el("button","scard"); card.type="button"; card.setAttribute("aria-expanded",String(open));
-      card.addEventListener("click",function(e){ if(e.target.closest("a")) return; state.openSeries[s.id]=!open; render(); });
+      var card=el("div","scard"+(open?" open":""));
+      var tog=el("button","stog"); tog.type="button"; tog.setAttribute("aria-expanded",String(open)); tog.setAttribute("data-sid",s.id);
+      tog.addEventListener("click",function(){ state.openSeries[s.id]=!open; render(); });
       var top=el("div","top"); var nm=el("span","nm"); nm.appendChild(el("span","sid",s.id)); nm.appendChild(document.createTextNode(s.title||""));
-      top.appendChild(nm); top.appendChild(el("span","pc",pct(t)+"%")); card.appendChild(top);
-      card.appendChild(bar(t));
+      top.appendChild(nm); top.appendChild(el("span","pc",pct(t)+"%")); tog.appendChild(top);
+      tog.appendChild(bar(t));
       var bits=[t.done+" done"]; if(t.built) bits.push(t.built+" merged"); if(t.active) bits.push(t.active+" in progress"); if(t.blocked) bits.push(t.blocked+" blocked"); if(t.todo) bits.push(t.todo+" to go"); if(t.later) bits.push(t.later+" later");
-      card.appendChild(el("div","smeta", bits.join(" · ")+" · of "+t.total));
+      tog.appendChild(el("div","smeta", bits.join(" · ")+" · of "+t.total));
+      card.appendChild(tog);
       if(!open){ var ch=el("div","chips"); pkgs.forEach(function(p){ ch.appendChild(chip(p)); }); card.appendChild(ch); }
       else {
         var list=el("div","pklist");
@@ -546,9 +553,12 @@ details.how code{font-family:var(--mono);font-size:.88em;background:var(--bg2);p
       row.appendChild(wn);
       var wb=el("div","wb"); wb.appendChild(bar(t)); var ch=el("div","chips"); pk.forEach(function(x){ ch.appendChild(chip(x)); }); wb.appendChild(ch); row.appendChild(wb);
       row.appendChild(el("div","pc",p+"%"));
-      if(w.gate){ var d=el("details"); d.appendChild(el("summary",null,"Gate")); d.appendChild(el("div",null,w.gate)); row.appendChild(d); }
+      if(w.gate){ var d=el("details"); d.open=!!state.openGates[w.id];
+        d.addEventListener("toggle",function(){ state.openGates[w.id]=d.open; });
+        d.appendChild(el("summary",null,"Gate")); d.appendChild(el("div",null,w.gate)); row.appendChild(d); }
       wv.appendChild(row);
     });
+    if(focusSid){ var f=g.querySelector('[data-sid="'+String(focusSid).replace(/["\\]/g,"")+'"]'); if(f) f.focus({preventScroll:true}); }
   }
 
   function render(){
