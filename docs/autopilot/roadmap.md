@@ -192,14 +192,36 @@ GitHub Check - both brand new in this batch, not a repeat of the M0 typo check.
 | **AP-B2c** `clearance-api`: Clearance's read API as a separate read-only process (sessions, run trees, evidence with chain verify, receipts, agent definitions, the inbox feed), roles person/delegate/notifier/auditor, a generated contract Tower vendors ([spec](https://github.com/jfillman/clearance/blob/main/docs/clearance-api.md), owner 2026-10-30) | phase 1 done when Tower's Agent requests poller uses the feed; then Tower's Clearance plugin, then SSE events | **Done**: clearance-api v0.13.0+, two replicas; Tower's agent-requests poller reads the inbox feed; the Clearance plugin is built |
 | **AP-B3** model proxy v0 (HTTP forwarder), hosted model route, key via Infisical | | **Done**, live: the model proxy to Anthropic, streaming since clearance v0.26.0 |
 | **AF-8a** read-only `airframe.*` tools: `capabilities`, `validate`, `explain`, `plan`, `status`, `describe`, `verify` | first in M3 (owner, 2026-10-28); Kubernetes reads as `platform-system/clearance` with a token minted per call, never Secrets | **Done** 2026-10-28; `airframe.validate` is not in the gateway image |
-| **AF-8b** `airframe.apply` (opens PRs as the agents' App), planner adapters | **the parachute sentence passes live**, with a seeded bad run and a resume test | Not started |
-| **AF-6b** `describe` and verify contracts; **AF-10c** chart `agent:` block | | not rechecked |
-| **AP-C1** Flight recorder: `task_id` everywhere; each run records the pinned model version and its Preflight result | records in Clearance's evidence schema (verified versus claimed, coverage and assurance state). The anchor is the Clearance ledger (Tessera plus a witness, Clearance roadmap phase 2), not a local checkpoint | not rechecked |
+| **AF-8b** `airframe.apply` (opens PRs as the agents' App), planner adapters | **the parachute sentence passes live**, with a seeded bad run and a resume test | **Built** (checked 2026-11-29): `airframe.apply` (T1) in autopilot `src/autopilot/hangar_tools.py` and `airframe_apply.py` opens the plan's PRs through the agents' App, resumes, never merges; `airframe.configure` beside it; `agents/parachute.yaml` and the seeded bad spec `examples/parachute-bad.appspec.yaml`. The live exit is not met (see the 2026-11-29 status below) |
+| **AF-6b** `describe` and verify contracts; **AF-10c** chart `agent:` block | | (checked 2026-11-29) AF-6b **Done**: `airframe.describe`, `airframe.status` and `airframe.verify` registered in the Hangar pack; verify checks in 26 of 26 XRD sidecars. AF-10c **Not built**: no `agent` key in the chart's `values.schema.json` (Airframe has an `Agent` XRD instead) |
+| **AP-C1** Flight recorder: `task_id` everywhere; each run records the pinned model version and its Preflight result | records in Clearance's evidence schema (verified versus claimed, coverage and assurance state). The anchor is the Clearance ledger (Tessera plus a witness, Clearance roadmap phase 2), not a local checkpoint | (checked 2026-11-29, code only) **Built in code**: the gateway sends each model call's `model_version` and `usage` with its outcome to the core (autopilot `engine/core.py`, A-4), and a run records its definition's Preflight result (`engine/dispatch.py`). Not rechecked live |
 | **AP-A4** stable agent identity, separate from a run (per-agent policy, history, memory scope) | one identity per AgentDefinition; runs inherit it. **The identity is an ID-JAG** (RFC 8693 exchange at the IdP, then RFC 7523 bearer to Clearance; design.md 0.1); R001's principal is its subject. Blocked on an IdP that issues ID-JAG (D19) | Blocked on D19 (an IdP that issues ID-JAG) |
-| **AP-C2** cost accounting: tokens and compute per run, per agent, per task tree, in the recorder and the Tower tab | from budgets already enforced | not rechecked |
-| **AF-2b** fix the T0 read set (`getLogs`, `getMetrics`, `getRelease`, `getDeploymentStatus`) and put it in the contract bundle | read tools taught by example | not rechecked |
+| **AP-C2** cost accounting: tokens and compute per run, per agent, per task tree, in the recorder and the Tower tab | from budgets already enforced | (checked 2026-11-29, code only) **Partial**: `run_cost` (autopilot `engine/dispatch.py`) records tokens (input, output, cache, charged), model and tool calls, wall seconds and the compute class at `run.finish`. Not rechecked: per-agent and per-task-tree roll-ups and a Tower tab |
+| **AF-2b** fix the T0 read set (`getLogs`, `getMetrics`, `getRelease`, `getDeploymentStatus`) and put it in the contract bundle | read tools taught by example | (checked 2026-11-29) **Partial**: the reads exist as T0 tools (`glidepath.logs.get`, `glidepath.releases.get`, `glidepath.live.*`, `logs.query`, `metrics.query`), but Airframe's contract bundle (`airframe-contract.json`: chart, components, kinds, targets, xrds) carries none of them |
 
 **Exit:** the parachute sentence works end to end on dev (a human merges the flight PRs); killing Clearance mid-run still ends every run on time; the seeded bad run scores as failed.
+
+**M3 status (2026-11-29): exit not met.** Checked against each repo's `origin/main`, not on a cluster.
+- Scorecard **97.5, 14 of 14** (`baseline-2026-11-29.json`), the first run on AWS; still A+ (first reached 2026-10-29,
+  97.3). M3's score target (88) and M5's (97 and 14 of 14) are both met as numbers.
+- The parachute sentence: `parachute` exists and runs in `eks-prod/prod`; the agents' App opened its first PRs on
+  2026-11-12 (`parachute#4`, merged by a person). But the repos hold one ground environment (`dev`) and one flight
+  environment (`prod`), not the sentence's dev, test, staging and prod. Not met as written.
+- Clearance killed mid-run: no record of this test was found in the autopilot, clearance or hangar repos. Not rechecked.
+- The seeded bad run: the pieces exist (`examples/parachute-bad.appspec.yaml`; Preflight with a seeded bad run for each
+  of the six Skyport cases, and autopilot CI runs `autopilot preflight run --all`), but there is no Preflight case for
+  the parachute sentence itself (`preflight/cases/` has none). Not met for the parachute run.
+- Still open in M3: AF-10c, AP-A4 (blocked on D19), AF-2b's contract-bundle half, AP-C2's roll-ups.
+
+**M4 status (2026-11-29, code only).** The six Skyport agents are defined (`autopilot/agents/skyport/`: flight-briefer,
+gate-copilot, passenger-assistant, delay-digest, disruption-responder, irregular-ops-team, plus
+ops-checker, ops-drafter and ops-researcher) and each has a Preflight case and a seeded bad run that CI replays. The `Agent` XRD exists in Airframe, and the
+backstage repo has `plugins/autopilot`. Not rechecked: that any part was walked live on AWS, the one-`task_id`
+disruption trace, and Holmes via Clearance. M4's exit is not claimed.
+
+**M5 status (2026-11-29).** The recorded A+ run exists (this scorecard). Not rechecked: Preflight as a required check on
+autopilot PRs (CI runs it; whether it is required was not checked), the autonomy tracker, the Modelplane trial, AP-D1,
+Part 12 and prod conformance.
 
 **Clearance and Autopilot build: W0 and W1 (2026-11-03).** The build spec's first two waves are done, and the W1 gate
 ("installs alone") passed on 2026-11-03. The M3 table above is as of 2026-11-02: where it says the gateway runs
