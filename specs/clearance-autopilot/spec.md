@@ -685,7 +685,7 @@ Folded in 2026-11-16 from the owner's document "Clearance hosted App with a subs
 ### C-18 · Database IAM authentication
 <!-- pkg status=proposal -->
 
-Model: sonnet. Folded in 2026-11-29 from the plan [Clearance core: three generic features for a per-tenant hosted cell](specs/plans/clearance-core-hosted-cell.md) (former label CC-2; decision A-33, no new series).
+Model: sonnet. Folded in 2026-11-29 from the plan [Clearance core: three generic features for a per-tenant hosted cell](https://github.com/jfillman/hangar/blob/main/specs/plans/clearance-core-hosted-cell.md) (former label CC-2; decision A-33, no new series). C-18 to C-22 are built by the Clearance Cloud K0 session and tracked on its Strip Board, because the hosted cell needs them; pick them up only from that board.
 
 - **Repos.** clearance (core, chart, docs).
 - **Depends on.** None.
@@ -2250,7 +2250,7 @@ Model: opus for the design step, sonnet for the build.
   - **Production mode.** Refuses to start without a subscriber-provided intermediate and Rekor key. Clearance ships the key-ceremony runbook (from C-2a) and `clearance trust-root build`, which exists.
   - **Moving between modes.** A change of values: the trusted root in the packet lets an auditor verify offline in every mode.
   - **No root CA from the installer.** The installer never generates a root CA for production.
-  - **One shared KMS signer.** A KMS log and attestation signer (`signing.kms`) is shared with C-13's hosted-recorder cell (the `kms` key store of the ledger key). Its precondition is the Ed25519-in-KMS check: KMS must offer Ed25519 signing in the target region, or the choice falls back to envelope encryption. It is not a new package. See `specs/plans/clearance-core-hosted-cell.md`.
+  - **One shared KMS signer.** A KMS log and attestation signer (`signing.kms`) is shared with C-13 (the hosted App's KMS key) and with the hosted-recorder cell's `kms` ledger-key store (C-19). Its precondition is the Ed25519-in-KMS check: KMS must offer Ed25519 signing in the target region, or the choice falls back to envelope encryption. It is not a new package. See `specs/plans/clearance-core-hosted-cell.md`.
 - **Done when.**
   - CI: each mode signs a change, and the packet verifies offline. A quickstart packet verifies and prints the quickstart warning.
   - CI: production with no subscriber intermediate refuses at start.
