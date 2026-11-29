@@ -97,14 +97,14 @@ weakening.
 The core calls a small interface: `Create(keyID, secret)`, `Get(keyID)`, and for signer-held backends `Signer(keyID)`.
 Backends are chosen by `ledger.key.store` (`CLEARANCE_LEDGER_KEY_STORE`):
 
-- **`secret` (built in PR 3).** A Kubernetes Secret `<release>-ledger-key-<keyID>` in the core's own namespace (read from
+- **`secret` (built in C-19).** A Kubernetes Secret `<release>-ledger-key-<keyID>` in the core's own namespace (read from
   the ServiceAccount's namespace file), written by the core with its own token, create-only, labelled, never updated. The
   chart adds a namespaced **Role** (not a ClusterRole): `create` on `secrets`, and `get` on `secrets` (the names do not
   exist before the first mint, so `resourceNames` cannot narrow either verb). The Role is bound to the core's ServiceAccount
   only and nothing in it names another namespace; the namespace is the core's own. It needs the cluster's etcd encryption
   at rest (the chart's NOTES say so). This is the lowest
   common denominator: it works on any Kubernetes.
-- **`kms` (PR 3b, later).** The private key never exists in the process. The core holds a KMS reference and signs through
+- **`kms` (later, the shared KMS signer; no package yet, see section 7).** The private key never exists in the process. The core holds a KMS reference and signs through
   the KMS `Sign` API; the public key comes from the KMS `GetPublicKey`. This is the `token.Signer` shape the core already
   reserved for `signing.kms` (`CLEARANCE_SIGNING_KMS` is refused today because the signer is not built; this plan builds the
   signer once and the ledger and the token key both use it). **Dependency to verify before committing to it:** the KMS must
@@ -151,7 +151,7 @@ Both backends keep the public side identical, so the endpoint and the cloud adap
 ### 3.4 Rotation, `not_before` and `not_after`
 
 - **Trigger.** An admin calls `POST /v1/ledger/keys/rotate` (admin principal, the existing `CLEARANCE_ADMINS`; recorded in the
-  chain as `ledger.key.rotate`) or runs `clearance ledger rotate` which calls it. Optionally `ledger.key.maxAge`
+  chain as `ledger.key.rotate`) or runs `clearance keys rotate` (the ledger arm of the single N-series rotation command, not a separate `clearance ledger rotate`) which calls it. Optionally `ledger.key.maxAge`
   (`CLEARANCE_LEDGER_KEY_MAX_AGE`, 24h to 8760h, default unset: never) rotates on schedule from the expiry loop.
 - **Two phases, so the witnesses can learn the new key first** (the existing rule in `docs/core.md`, "add the new vkey to every
   witness's logs file *first*"). Rotation mints the new key and publishes it with `not_before` set in the future
@@ -191,8 +191,9 @@ checkpoint table's rules are. Additive; the existing migrations' rules (`migrate
 | readers | `CLEARANCE_LEDGER_KEYS_READERS` | `ledger.key.publish.readers` | `[]` (public) |
 
 The existing `ledger.key` (the Secret *name* for the file source) is renamed under `ledger.key.existingSecret` with the old
-key kept as an alias for one release; the chart's render-diff test (section 6) proves the old values still render the old
-manifests. With `source: minted` the chart renders no key mount, adds the namespaced Role and RoleBinding for the `secret`
+key (a plain string, detected with `kindIs "string"`) kept accepted as `existingSecret` until the next MAJOR chart version,
+with a deprecation line in the chart's NOTES (decided 2026-11-29); the chart's render-diff test (section 6) proves the old
+values still render the old manifests. With `source: minted` the chart renders no key mount, adds the namespaced Role and RoleBinding for the `secret`
 store, and the core's `CLEARANCE_LEDGER_KEY_FILE` is not set. Any `CLEARANCE_LEDGER_KEY_*` setting with the ledger off is
 refused (the existing "would silently do nothing" rule).
 
@@ -393,37 +394,50 @@ adds `CLEARANCE_WORKLOAD_ISSUER` as **required** with `jwks` and documents that 
 
 ## 7. Proposed PR split for jfillman/clearance
 
-Each is one reviewable PR, a minor-version release, every one default-off. They are ordered by what the cloud needs first.
+Since 2026-11-29 (decision A-33, no new series) these are packages of the main spec, in its C-series
+(`specs/clearance-autopilot/spec.md`). Each is one reviewable PR, a minor-version release, every one default-off. They are
+ordered by what the cloud needs first.
 
-| PR | Contents | Depends | Release gate |
+| Package | Contents | Depends | Release gate |
 | --- | --- | --- | --- |
-| CC-1 | Feature 3: `auth.workload.mode=jwks`, local-cluster issuer discovery, principal mapping, chart switch and the no-cluster-scoped-object render test, docs | none | unit and fuzz tests, golden render diff, live check in a plain namespace |
-| CC-2 | Feature 2: `database.auth=iam`, `iamauth` package, the lock-connection reconnect, chart DSN and CA mount, docs | none | tests above; live check by the cloud's staging |
-| CC-3 | Feature 1a: `clearance_ledger_keys`, `KeyStore` interface, `secret` store, mint on first start, `GET /v1/ledger/keys` and `/vkeys`, api routes, contract and schema, namespaced Role, docs | none | adapter-decoder fixture, retired-key checkpoint test |
-| CC-4 | Feature 1b: rotation (`POST /v1/ledger/keys/rotate`, `clearance ledger rotate`, lead and max age, the expiry-loop switch) | CC-3 | rotation and consistency-across-switch tests |
-| CC-5 | `CLEARANCE_MODE=hosted-recorder` preset: the validations in section 2, `/readyz` `mode`, the token routes' `501`, chart `mode` key | CC-1..CC-4 | refusal tests, standard-mode golden diff |
-| CC-6 (later) | The `kms` key store and the shared KMS signer (also `signing.kms`) | CC-3, open question 1 | needs the Ed25519 check; its own spec update |
+| C-22 | Feature 3: `auth.workload.mode=jwks`, local-cluster issuer discovery (AW-3's single helper), principal mapping, chart switch and the no-cluster-scoped-object render test, docs | AW-3 | unit and fuzz tests, golden render diff, live check in a plain namespace |
+| C-18 | Feature 2: `database.auth=iam`, `iamauth` package, the lock-connection reconnect, chart DSN and CA mount, docs | none | tests above; live check by the cloud's staging |
+| C-19 | Feature 1a: `clearance_ledger_keys`, `KeyStore` interface, `secret` store, mint on first start, `GET /v1/ledger/keys` and `/vkeys`, api routes, contract and schema, namespaced Role, `ledger.key` map, docs | none | adapter-decoder fixture, retired-key checkpoint test |
+| C-20 | Feature 1b: rotation (`POST /v1/ledger/keys/rotate`, the ledger arm of `clearance keys rotate`, lead and max age, the expiry-loop switch) | C-19 | rotation and consistency-across-switch tests |
+| C-21 | `CLEARANCE_MODE=hosted-recorder` preset: the validations in section 2, `/readyz` `mode`, the token routes' `501`, chart `mode` key | C-18, C-19, C-20, C-22 | refusal tests, standard-mode golden diff |
+| (later) | The `kms` key store and the shared KMS signer (also `signing.kms`). No new package: noted under N-8 and C-13 | C-19, the Ed25519-in-KMS check | needs the Ed25519 check; its own spec update |
 
-CC-1 to CC-3 are independent and can be built in parallel by separate sessions; each touches different packages
+Former label to package, for readers of the PR discussion:
+
+| Former label | Package |
+| --- | --- |
+| CC-1 | C-22 |
+| CC-2 | C-18 |
+| CC-3 | C-19 |
+| CC-4 | C-20 |
+| CC-5 | C-21 |
+| CC-6 | none (the shared KMS signer, bullets under N-8 and C-13) |
+
+C-22, C-18 and C-19 are independent and can be built in parallel by separate sessions; each touches different packages
 (`internal/authn`, `internal/store/pg`, `internal/ledger`) and `charts/clearance` templates in different files, with the
-shared `values.yaml` merged in order. A tag and a chart release follow each merge; the cloud takes CC-3, CC-2 and CC-1 as
-they ship (section 8).
+shared `values.yaml` merged in order. A tag and a chart release follow each merge; the cloud takes C-19, C-18 and C-22 as
+they ship (section 8). The append and sync API is its own spec PR, started right after C-19.
 
 ## 8. What clearance-cloud does afterwards
 
 Nothing here is built now; the cloud work follows the Clearance releases and is listed so the contracts are agreed once.
 
-1. **Cell chart** (`charts/cell`): bump the core dependency and the image digest to the first release with CC-3; set
+1. **Cell chart** (`charts/cell`): bump the core dependency and the image digest to the first release with C-19; set
    `cellKeys.path` to `/v1/ledger/keys` and give the worker `CLOUD_WORKER_CELL_KEYS_URL_TEMPLATE=http://clearance-core.{namespace}.svc:8080/v1/ledger/keys`
    (the adapter already accepts plain http to an in-cluster `*.svc`); set `clearance.ledger.enabled`, `ledger.key.source: minted`,
    `clearance.database.auth: iam` with the CA ConfigMap, `clearance.auth.workload.mode: jwks`, and `clearance.mode: hosted-recorder`
-   when CC-5 ships. Remove the `rbac.authDelegator: false` workaround and the gap list in `docs/cell-chart.md` item by item.
+   when C-21 ships. Remove the `rbac.authDelegator: false` workaround and the gap list in `docs/cell-chart.md` item by item.
    The chart's "no cluster-scoped object" CI check keeps passing and now also means callers authenticate.
 2. **Worker and adapter.** No adapter change is needed: the JSON is the adapter's own contract. Confirm in a test that the
    adapter accepts a future `not_before` for a pending rotation key and that `ApplyCellKey` closes the open key at it (section
    3.4); if either refuses, fix it there. The `cellkey` step's rotation pickup stays "the next run"; a push is separate.
 3. **Policy.** The tenant key policy and the cell role grant are unchanged for `secret` (the key lives in a Secret, not KMS).
-   When CC-6 lands, the cell role gains `Sign` and `GetPublicKey` on a dedicated log-signing key and the key-policy module
+   When the shared KMS signer lands, the cell role gains `Sign` and `GetPublicKey` on a dedicated log-signing key and the key-policy module
    and the drift check (`keypolicy`) change in the same PR. The database role keeps no password; the `rds_iam` membership the
    provisioning step already makes is what feature 2 uses. The cell's NetworkPolicy keeps API-server egress narrowed to the
    endpoint addresses, now used for issuer discovery rather than TokenReview.
@@ -432,32 +446,41 @@ Nothing here is built now; the cloud work follows the Clearance releases and is 
 
 ### Rollout order
 
-1. Merge this plan (owner approval). 2. CC-3, CC-2, CC-1 in any order (parallel). 3. Clearance release; cloud bumps its chart
+1. Merge this plan (owner approval). 2. C-19, C-18, C-22 in any order (parallel). 3. Clearance release; cloud bumps its chart
 dependency and digest and sets the three switches in a staging gitops overlay. 4. Live: provision a staging tenant from
 nothing; the `cellkey` step completes; the tenant isolation suite and the 10-minute budget run (CS-1's done tests, which
-are still pending the staging deploy). 5. CC-4 (rotation) and a staged rotation drill. 6. CC-5 (`hosted-recorder`) and
-the cell chart's mode check. 7. CC-6 once the KMS Ed25519 question is settled.
+are still pending the staging deploy). 5. C-20 (rotation) and a staged rotation drill. 6. C-21 (`hosted-recorder`) and
+the cell chart's mode check. 7. The KMS signer once the KMS Ed25519 question is settled.
 
 ## 9. Open questions for the owner
 
 1. **Where the log private key lives in a hosted cell.** Ship the `secret` store first (any Kubernetes; the key is a Secret the
    core creates in its own namespace, protected by etcd encryption at rest) and move to a `kms` signer (non-exportable)
-   later (CC-6)? Or hold the cell for the KMS signer? It depends on the KMS offering Ed25519 signing in our region, which
-   needs a check before CC-6 is scoped; if it does not, the choice is envelope encryption or an ECDSA log key (which the
+   later (the shared KMS signer, no package yet)? Or hold the cell for the KMS signer? It depends on the KMS offering Ed25519 signing in our region, which
+   needs a check before that signer is scoped; if it does not, the choice is envelope encryption or an ECDSA log key (which the
    signed-note ledger format does not support).
+   **Decided 2026-11-29.** The `secret` key store ships first. The `kms` signer comes later, after the Ed25519-in-KMS check. It is not a package yet: N-8 and C-13 carry the shared-signer bullet.
 2. **Is a namespaced `create secrets` Role acceptable** for the core's ServiceAccount in a tenant namespace, given the cell's
    restricted pods? If not, the key must go to KMS first or into the database sealed under a data key (a third backend).
+   **Decided 2026-11-29.** Yes: a namespaced `create secrets` Role for the core's ServiceAccount in a tenant namespace.
 3. **Witness onboarding on rotation.** Should the hosted witness learn a pending key automatically (a registration call the
    core makes at rotation, outside this plan's scope), or stay an operator step with the lead time as the window?
+   **Decided 2026-11-29.** The witness learns a pending cell key automatically, but never from the core. It reads the cloud's own record of cell keys, the one the cloud-worker's `cellkey` step writes with its no-overlap rule, and accepts only a key whose `not_before` is at least the lead time away. Emergency rotations stay an operator approval. The core makes no registration call, so this plan's core scope does not change; the cloud side is a Clearance Cloud CS-series item. The hosted cell must set a `rotationLead` longer than the `cellkey` step's run interval (the 10m default may be too short); the cloud sets that value.
 4. **`jwks` mode and instant revocation.** Is a token lifetime bound (default 1h) acceptable for the cell, given that
    `TokenReview` would also catch a deleted pod? If not, the cell keeps `tokenreview` and the infrastructure grants
    `system:auth-delegator` per namespace (alternative 2).
+   **Decided 2026-11-29.** `jwks` mode with the 1h token bound, as recommended.
 5. **Unauthenticated `GET /v1/ledger/keys`.** Public like `GET /v1/keys`, protected by NetworkPolicy in a cell. Or require a
    service-account token and add a token to the cloud adapter?
+   **Decided 2026-11-29.** Unauthenticated `GET /v1/ledger/keys`, guarded by NetworkPolicy in a cell.
 6. **Scope of `hosted-recorder`.** Is "no clearance tokens, ledger required, minted key only" the right definition, and
-   may the append and sync API (CS-2) be a separate spec, or should it be part of CC-5?
+   may the append and sync API (CS-2) be a separate spec, or should it be part of C-21?
+   **Decided 2026-11-29.** The hosted-recorder definition stays as written. The append and sync API is its own spec PR, started right after C-19, because staging's outbox drain already fails without it.
 7. **The AWS SDK in the open core.** Isolated in one package, off by default. Acceptable, or should the token source be an
    external helper process the core execs (more moving parts, no SDK in `go.mod`)?
+   **Decided 2026-11-29.** The AWS SDK goes in-process, isolated to the `iamauth` package behind the `TokenSource` interface, used only when `database.auth=iam`.
 8. **Rotation policy.** Default never (`maxAge` unset), or a default maximum age for `minted` keys (for example 1 year)?
+   **Decided 2026-11-29.** The core default is never. The hosted cell chart sets `maxAge` 8760h, plus a `rotationLead` longer than the `cellkey` interval, in the same release as the decision-3 witness path.
 9. **Renaming `ledger.key`** to `ledger.key.existingSecret` with a one-release alias, or leave `ledger.key` and add
    `ledger.keySource`: a smaller change to existing values files, a less tidy chart.
+   **Decided 2026-11-29.** Rename `ledger.key` to a map with `ledger.key.existingSecret`. A string value stays accepted as `existingSecret` (detected with `kindIs "string"`) until the next MAJOR chart version, not just one release, with a NOTES deprecation line and the render-diff test.

@@ -629,6 +629,8 @@ Posture, correlate and coverage for secret rotations; the runtime gateway stamps
 
 Tenancy by installation, a KMS for the key, per-installation rate limits, the public listing. Phase 3.
 
+- **Shared KMS signer.** The KMS log and attestation signer serves both this package and N-8, and the hosted-recorder cell's `kms` ledger-key store. Its precondition is the Ed25519-in-KMS check (the plan's former CC-6, now owner decision 1 of 2026-11-29). Not a new package. See `specs/plans/clearance-core-hosted-cell.md`.
+
 
 ### C-15 · Warm-standby core
 <!-- pkg status=proposal -->
@@ -679,6 +681,57 @@ Folded in 2026-11-16 from the owner's document "Clearance hosted App with a subs
   5. **C-17e Docs:** the three modes, how to choose, onboarding, and the threat model.
 - **Done when.** A core on a network with no inbound access, connected to a test relay, gets a PR's check runs and a protected deployment answered within a few seconds of the webhook, survives a 30-minute disconnect with no lost verdicts, and records a forged relay answer as an exception through reconciliation.
 - **Owner steps.** The open questions in the Hybrid mode section: default data mode, long-poll or WebSocket baseline, the queue window, whether a subscriber may run their own relay.
+
+### C-18 · Database IAM authentication
+<!-- pkg status=proposal -->
+
+Model: sonnet. Folded in 2026-11-29 from the plan [Clearance core: three generic features for a per-tenant hosted cell](specs/plans/clearance-core-hosted-cell.md) (former label CC-2; decision A-33, no new series).
+
+- **Repos.** clearance (core, chart, docs).
+- **Depends on.** None.
+- **Build.** `database.auth=iam`: the `iamauth` package behind the `TokenSource` interface (the AWS SDK in-process, isolated to that package, used only when `database.auth=iam`), the lock-connection reconnect, the chart DSN and CA mount, docs. Default off. Detail: the plan, section 4.
+- **Done when.** Unit tests, a negative test (a refused token, an expired token) and a live check by the cloud's staging, quoted.
+
+### C-19 · Cell-minted ledger key and the key-publication endpoint
+<!-- pkg status=proposal -->
+
+Model: sonnet. Folded in 2026-11-29 from the same plan (former label CC-3).
+
+- **Repos.** clearance (core, store, ledger, api routes, contract, chart, docs).
+- **Depends on.** None.
+- **Build.** The `clearance_ledger_keys` table, the `KeyStore` interface, the `secret` store (a namespaced `create secrets` Role for the core's ServiceAccount), mint on first start, the unauthenticated `GET /v1/ledger/keys` (guarded by NetworkPolicy in a cell) and `/vkeys`, the `ledger.key` chart value becoming a map with `ledger.key.existingSecret` (a string stays accepted until the next MAJOR chart version). Detail: the plan, section 3.
+- **Shared rule with N-2.** In hosted-recorder mode the core mints the ledger key; everywhere else `clearance keys init` (N-2) creates it.
+- **Done when.** An adapter-decoder fixture passes, a retired-key checkpoint verifies, and a negative test shows the route answers `503` before a key is minted.
+
+### C-20 · Ledger key rotation
+<!-- pkg status=proposal -->
+
+Model: sonnet. Folded in 2026-11-29 from the same plan (former label CC-4).
+
+- **Repos.** clearance (core, CLI, chart, docs).
+- **Depends on.** C-19.
+- **Build.** `POST /v1/ledger/keys/rotate`, the rotation lead and maximum age (core default: never), and the expiry-loop switch. The CLI is the ledger arm of N-series' single `clearance keys rotate` (the day-2 table: "Key rotation (token, ledger, attestation keys) | the core's scheduled loops plus `clearance keys rotate`"), not a separate `clearance ledger rotate`. The rotation is recorded in the chain. Detail: the plan, section 3.4.
+- **Done when.** Rotation and consistency-across-switch tests pass, a rotation shows as a chain record, and a negative test refuses a non-admin caller.
+
+### C-21 · The hosted-recorder preset
+<!-- pkg status=proposal depends=C-18,C-19,C-20,C-22 -->
+
+Model: sonnet. Folded in 2026-11-29 from the same plan (former label CC-5).
+
+- **Repos.** clearance (core, chart, docs).
+- **Depends on.** C-18, C-19, C-20 and C-22.
+- **Build.** `CLEARANCE_MODE=hosted-recorder`: the validations in the plan's section 2, `/readyz` `mode`, the token routes answering `501`, the chart `mode` key. The append and sync API is its own spec PR, started right after C-19 (owner decision 6, 2026-11-29). Detail: the plan, sections 2 and 9.
+- **Done when.** Refusal tests pass for every invalid combination, and the standard-mode golden render diff is empty.
+
+### C-22 · Workload authentication without a cluster-scoped binding (jwks mode)
+<!-- pkg status=proposal depends=AW-3 -->
+
+Model: sonnet. Folded in 2026-11-29 from the same plan (former label CC-1).
+
+- **Repos.** clearance (authn, chart, docs).
+- **Depends on.** AW-3.
+- **Build.** `auth.workload.mode=jwks` with a 1h token bound, local-cluster issuer discovery, principal mapping, and the chart switch with a no-cluster-scoped-object render test. It reuses AW-3's single issuer-to-JWKS derivation and adds no second one. Detail: the plan, section 5.
+- **Done when.** Unit and fuzz tests pass, the golden render diff is empty in standard mode, and a live check in a plain namespace authenticates a caller with no cluster-scoped object.
 
 ### A-11 · Agent provisioning hardening (parachute test findings, 2026-11-12)
 <!-- pkg status=done -->
@@ -2070,6 +2123,7 @@ Model: sonnet.
   5. Then either runs `helm upgrade --install`, or, with `--gitops DIR`, writes the values, the Argo CD Application and the ExternalSecrets into a directory for the subscriber's repo and installs nothing.
   6. Ends with `clearance doctor` (N-3).
   `clearance install --dry-run` prints the plan.
+- **Shared ledger-key rule (C-19).** In hosted-recorder mode the core mints the ledger key itself, so `clearance keys init` does not create one there. In every other mode `clearance keys init` creates it.
 - **Done when.** On a fresh kind cluster, `clearance install --profile quickstart` reaches a green doctor with no hand-edited file, in under ten minutes in CI. `--gitops` output, committed and synced by Argo CD, gives the same objects as the direct install (diff). No key appears in stdout, the values file or a log (a test greps for every key's bytes).
 - **Owner steps.** A GitHub account to run the manifest flow against once, live.
 
@@ -2196,6 +2250,7 @@ Model: opus for the design step, sonnet for the build.
   - **Production mode.** Refuses to start without a subscriber-provided intermediate and Rekor key. Clearance ships the key-ceremony runbook (from C-2a) and `clearance trust-root build`, which exists.
   - **Moving between modes.** A change of values: the trusted root in the packet lets an auditor verify offline in every mode.
   - **No root CA from the installer.** The installer never generates a root CA for production.
+  - **One shared KMS signer.** A KMS log and attestation signer (`signing.kms`) is shared with C-13's hosted-recorder cell (the `kms` key store of the ledger key). Its precondition is the Ed25519-in-KMS check: KMS must offer Ed25519 signing in the target region, or the choice falls back to envelope encryption. It is not a new package. See `specs/plans/clearance-core-hosted-cell.md`.
 - **Done when.**
   - CI: each mode signs a change, and the packet verifies offline. A quickstart packet verifies and prints the quickstart warning.
   - CI: production with no subscriber intermediate refuses at start.
@@ -2796,6 +2851,7 @@ Model: sonnet.
   - One render helper turns an issuer and its type into its JWKS URL: EKS `<issuer>/keys`, Dex and other OIDC providers by discovery (`/.well-known/openid-configuration`), kubeadm `/openid/v1/jwks`, or explicit for anything else. Clearance's `foreignCluster(s).jwksURL`, the Autopilot gateway's `TOWER_JWKS_URL` and `AUTOPILOT_OIDC_JWKS_URL`, and Backstage's catalog-token JWKS all read it.
   - The Autopilot gateway's envtable accepts the URL instead of building `/jwks.json`.
   - Each consumer logs the URL it fetched and the HTTP status when a key fetch fails, so a wrong URL no longer looks like a bad token.
+  - C-22 (workload authentication in `jwks` mode) consumes this helper for local-cluster issuer discovery. It adds no second issuer-to-JWKS derivation.
 - **Done when.**
   - On eks-dev, the gateway verifies a Tower token from eks-man (live, quoted).
   - A unit test per issuer type gives the right URL, and an unknown type with no explicit URL is refused at render (negative).
