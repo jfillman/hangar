@@ -3,7 +3,7 @@ title: Clearance Cloud Build Specification
 program: Hangar · Clearance Cloud
 board: https://claude.ai/artifact/N9sDgHyHKjF8aMfAcxjr8f
 source: https://claude.ai/artifact/XByvsn2wm6xmVcGnA32tJb
-updated: 2026-11-29
+updated: 2026-11-30
 ---
 
 Nov 9, 2026 · @James
@@ -795,7 +795,7 @@ The visual source is the canvas board named on each card, in direction A. Every 
 Two packages change the Clearance Backstage plugin in jfillman/backstage. The plugin still imports nothing from Tower or Hangar, and it works with no cloud tenant linked.
 
 ### BK-1 · The Coverage page (C4)
-<!-- pkg status=proposal wave=K0 strip=W-10 -->
+<!-- pkg status=live wave=K0 strip=W-10 -->
 
 - **Repos.** backstage (clearance, clearance-backend, clearance-react).
 - **Depends on.** The main spec's O-1 (Built) and C-6. It does not depend on the cloud.
@@ -807,6 +807,7 @@ Two packages change the Clearance Backstage plugin in jfillman/backstage. The pl
   - T1's needs-you callout links to C4 for a live out-of-band change.
 - **Done when.** On hangar-dev, a console change seeded by O-4 shows in C4 with actor and diff. Resolving it as revert links the revert record. A viewer cannot resolve.
 - **Rollout.** The backstage PR (user merges), then the Tower release.
+- **Evidence (2026-11-30).** Built in clearance-ui ([clearance-ui#22](https://github.com/jfillman/clearance-ui/pull/22), v0.2.0, decision A-10) and live in Backstage on hangar-prod since 2026-11-23. Not yet shown: the done test on hangar-dev (the O-4 seeded change, the revert link, a viewer refused).
 
 ### BK-2 · Links into Clearance Cloud
 <!-- pkg status=proposal wave=K1 -->
