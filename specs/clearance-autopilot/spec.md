@@ -3,7 +3,7 @@ title: Clearance & Autopilot Build Specification
 program: Hangar · Clearance / Autopilot
 board: https://claude.ai/artifact/7bptZqWD7RdUDxyR4TQ8o9
 source: https://claude.ai/artifact/BCosjaYXnJzghRF6VZsL5D
-updated: 2026-11-28
+updated: 2026-11-30
 ---
 
 Nov 2, 2026 · @James
@@ -683,7 +683,7 @@ Folded in 2026-11-16 from the owner's document "Clearance hosted App with a subs
 - **Owner steps.** The open questions in the Hybrid mode section: default data mode, long-poll or WebSocket baseline, the queue window, whether a subscriber may run their own relay.
 
 ### C-18 · Database IAM authentication
-<!-- pkg status=proposal -->
+<!-- pkg status=built -->
 
 Model: sonnet. Folded in 2026-11-29 from the plan [Clearance core: three generic features for a per-tenant hosted cell](https://github.com/jfillman/hangar/blob/main/specs/plans/clearance-core-hosted-cell.md) (former label CC-2; decision A-33, no new series). C-18 to C-22 are built by the Clearance Cloud K0 session and tracked on its Strip Board, because the hosted cell needs them; pick them up only from that board.
 
@@ -693,7 +693,7 @@ Model: sonnet. Folded in 2026-11-29 from the plan [Clearance core: three generic
 - **Done when.** Unit tests, a negative test (a refused token, an expired token) and a live check by the cloud's staging, quoted.
 
 ### C-19 · Cell-minted ledger key and the key-publication endpoint
-<!-- pkg status=proposal -->
+<!-- pkg status=built -->
 
 Model: sonnet. Folded in 2026-11-29 from the same plan (former label CC-3).
 
@@ -704,7 +704,7 @@ Model: sonnet. Folded in 2026-11-29 from the same plan (former label CC-3).
 - **Done when.** An adapter-decoder fixture passes, a retired-key checkpoint verifies, and a negative test shows the route answers `503` before a key is minted.
 
 ### C-20 · Ledger key rotation
-<!-- pkg status=proposal -->
+<!-- pkg status=built -->
 
 Model: sonnet. Folded in 2026-11-29 from the same plan (former label CC-4).
 
@@ -735,7 +735,7 @@ Model: sonnet. Folded in 2026-11-29 from the same plan (former label CC-1).
 - **Done when.** Unit and fuzz tests pass, the golden render diff is empty in standard mode, and a live check in a plain namespace authenticates a caller with no cluster-scoped object.
 
 ### C-23 · The sync protocol, the shared verifier and the audit event kind
-<!-- pkg status=proposal -->
+<!-- pkg status=built -->
 
 Model: sonnet. Proposed in the plan [Clearance core: the append and sync API for a hosted recorder](https://github.com/jfillman/hangar/blob/main/specs/plans/clearance-hosted-recorder-append.md) (section 8; decision A-33, no new series; questions decided 2026-11-29, A-34). Built by the Clearance Cloud K0 session and tracked on its Strip Board; pick it up only from that board. Detail: the plan, sections 3, 4 and 6.
 
@@ -768,7 +768,7 @@ Model: sonnet. Same plan, sections 3.2 and 4.
 - **Rollout.** Clearance release.
 
 ### C-26 · The sync client in the core
-<!-- pkg status=proposal depends=C-23 -->
+<!-- pkg status=built depends=C-23 -->
 
 Model: sonnet. Same plan, section 8.
 
@@ -1999,7 +1999,7 @@ Model: sonnet.
 - **User steps.** The `terraform apply` runs.
 
 ### M-3 · Tower's clusters come from the fleet registry
-<!-- pkg status=built wave=M depends=M-1,M-2 -->
+<!-- pkg status=live wave=M depends=M-1,M-2 -->
 
 Model: sonnet.
 
@@ -2011,7 +2011,7 @@ Model: sonnet.
 - **User steps.** Merge and promote Backstage.
 
 ### M-4 · One Argo CD instance and token per cluster
-<!-- pkg status=planned wave=M depends=M-3 -->
+<!-- pkg status=live wave=M depends=M-3 -->
 
 Model: sonnet.
 
@@ -2023,7 +2023,7 @@ Model: sonnet.
 - **User steps.** Mint a `backstage` token on each cluster's `argocd-apps` and store it under the new key names (the runbook gives the commands).
 
 ### M-5 · Every workload view resolves an environment's own cluster
-<!-- pkg status=planned wave=M depends=M-3 -->
+<!-- pkg status=in-progress wave=M depends=M-3 -->
 
 Model: sonnet.
 
@@ -2035,7 +2035,7 @@ Model: sonnet.
 - **User steps.** Merge and promote.
 
 ### M-6 · Fleet rollout and the exit test
-<!-- pkg status=planned wave=M depends=M-1,M-2,M-3,M-4,M-5 -->
+<!-- pkg status=not-started wave=M depends=M-1,M-2,M-3,M-4,M-5 -->
 
 Model: sonnet (the managing agent runs the live steps itself).
 
@@ -2236,7 +2236,7 @@ Model: sonnet.
 - **Done when.** On a fresh quickstart install, the page shows every component green. With the witness stopped, the page shows it red with the fix. An enrollment approved from the page is accepted. Screens follow the Tower design standards (`docs/design-system.md` in tower).
 
 ### N-6 · Boring upgrades
-<!-- pkg status=built wave=N -->
+<!-- pkg status=live wave=N -->
 
 Model: sonnet.
 
@@ -2493,7 +2493,7 @@ Not related, despite the words: Glidepath's change-aware release gates (W-55, CG
     So there is one rule for each: identity enrolls itself, and policy always goes through review.
 
 ### SDK-1 · The generic change description and `clearance.kind/v1`
-<!-- pkg status=review wave=SDK -->
+<!-- pkg status=built wave=SDK -->
 
 Model: opus for the schema, sonnet for the mapping.
 
@@ -2853,7 +2853,7 @@ This series turns every open bug, gotcha, recommendation and follow-up into a pa
 Owner housekeeping from the review (two locked worktrees, three failed agentrun-reaper Jobs, `ch-6920c19be71215e1`, hangar-infra#15) goes on Strip Board Y strips, not packages.
 
 ### AW-1 · `runtimes/eks.yaml` owns every EKS difference
-<!-- pkg status=proposal wave=AW -->
+<!-- pkg status=in-progress wave=AW -->
 
 Model: sonnet.
 
@@ -2886,7 +2886,7 @@ Model: sonnet.
 - **Done when.** The AWS renders show the new sizes (diff). `--explain` names the source of every sized key. A test fails if a sized key has no basis comment.
 
 ### AW-3 · One JWKS helper, derived from the issuer
-<!-- pkg status=review wave=AW -->
+<!-- pkg status=live wave=AW -->
 
 Model: sonnet.
 
@@ -2903,7 +2903,7 @@ Model: sonnet.
   - grep finds no `/jwks.json` built by string concatenation outside the helper.
 
 ### AW-4 · Install-time mistakes caught in CI
-<!-- pkg status=proposal wave=AW -->
+<!-- pkg status=built wave=AW -->
 
 Model: sonnet.
 
@@ -2921,7 +2921,7 @@ Model: sonnet.
   - A new Task template not in the size test's list fails CI.
 
 ### AW-5 · A fresh-cluster sync test
-<!-- pkg status=proposal wave=AW depends=AW-1 -->
+<!-- pkg status=live wave=AW depends=AW-1 -->
 
 Model: sonnet.
 
@@ -2955,7 +2955,7 @@ Model: opus for the design step, sonnet for the build.
 - **Owner steps.** None: AW-Q1 was decided 2026-11-28 (A-42).
 
 ### AW-7 · Apron renders the core's trusted clusters from the fleet
-<!-- pkg status=proposal wave=AW depends=AW-3 -->
+<!-- pkg status=live wave=AW depends=AW-3 -->
 
 Model: sonnet.
 
@@ -3027,7 +3027,7 @@ Model: opus for the design step, sonnet for the build.
 - **Owner steps.** The `terraform apply` runs during the test replacement.
 
 ### AW-11 · No app left silently OutOfSync
-<!-- pkg status=proposal wave=AW -->
+<!-- pkg status=live wave=AW -->
 
 Model: sonnet.
 
@@ -3043,7 +3043,7 @@ Model: sonnet.
   - No app the inventory marks automated is manual in the render (a test).
 
 ### AW-12 · install.md: every gotcha a line, every line a guard
-<!-- pkg status=proposal wave=AW -->
+<!-- pkg status=built wave=AW -->
 
 Model: sonnet.
 
