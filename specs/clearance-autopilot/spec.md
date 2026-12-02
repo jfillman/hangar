@@ -714,7 +714,7 @@ Model: sonnet. Folded in 2026-11-29 from the same plan (former label CC-4).
 - **Done when.** Rotation and consistency-across-switch tests pass, a rotation shows as a chain record, and a negative test refuses a non-admin caller.
 
 ### C-21 · The hosted-recorder preset
-<!-- pkg status=proposal depends=C-18,C-19,C-20,C-22,C-24 -->
+<!-- pkg status=built depends=C-18,C-19,C-20,C-22,C-24 -->
 
 Model: sonnet. Folded in 2026-11-29 from the same plan (former label CC-5).
 
@@ -723,6 +723,7 @@ Model: sonnet. Folded in 2026-11-29 from the same plan (former label CC-5).
 - **Amendment (2026-11-29, proposed in the [append and sync plan](https://github.com/jfillman/hangar/blob/main/specs/plans/clearance-hosted-recorder-append.md), section 8).** `hosted-recorder` also requires `sync.receive.enabled` and refuses `--insecure-dev-auth`; C-21 additionally depends on C-24 for its end-to-end check (C-25 is not required).
 - **Build.** `CLEARANCE_MODE=hosted-recorder`: the validations in the plan's section 2, `/readyz` `mode`, the token routes answering `501`, the chart `mode` key. The append and sync API is its own spec PR, started right after C-19 (owner decision 6, 2026-11-29). Detail: the plan, sections 2 and 9.
 - **Done when.** Refusal tests pass for every invalid combination, and the standard-mode golden render diff is empty.
+- **Evidence.** clearance#263 merged 2026-12-02 (52a4f57). In hosted-recorder mode every deciding route answers 501 `not-in-this-mode` (route-table `Decides` flag and a route-walk test). Record kinds that change gate state and the statement routes are refused too, and the maintenance tick skips every deciding step. Not yet released or deployed.
 
 ### C-22 · Workload authentication without a cluster-scoped binding (jwks mode)
 <!-- pkg status=proposal depends=AW-3 -->
@@ -757,7 +758,7 @@ Model: sonnet. Same plan, section 3.1.
 - **Rollout.** Clearance release.
 
 ### C-25 · Receive mirrored streams and checkpoints
-<!-- pkg status=proposal depends=C-23,C-24 -->
+<!-- pkg status=built depends=C-23,C-24 -->
 
 Model: sonnet. Same plan, sections 3.2 and 4.
 
@@ -766,6 +767,16 @@ Model: sonnet. Same plan, sections 3.2 and 4.
 - **Build.** The stream registry (`PUT /v1/sync/streams/{id}`, recorded as `sync.stream.register`), the four additive tables (streams, records, checkpoints, and attestations holding each partial attestation's `n`, signed note and consistency proof, immutable and kept; `attested_count` is derived from them), `POST /v1/sync/records` (section 3.2; a `checkpoint`-bound stream takes each batch with a sender-signed checkpoint and an RFC 6962 consistency proof from the batch end to it, and is all-or-nothing, so a continuation of another chain is refused before storage), `POST /v1/sync/checkpoints` (section 4.3; an anchored stream carries its pinned Merkle frontier), `GET /v1/sync/streams/{id}` on the core and clearance-api, the read of a mirrored stream's records (`GET /v1/sync/streams/{id}/records?from=&limit=`, same record shape as `/v1/records`) served by clearance-api, both reads checking the caller against the stream's principals (`403` otherwise), stream-row head and `attested_count` updated only transactionally and forward-only, the `sync.accepted` record in the same transaction, the `received` and `attested` states, `clearance verify --stream` and `clearance chain verify --stream` on a DSN, docs.
 - **Done when.** A 30-day lab chain syncs in batches and `clearance verify` on the copy matches the source byte for byte; a resend of any overlap changes nothing; a record with one altered byte is refused at its index with the verifier's reason, nothing from the batch is stored in a `checkpoint` stream (the prefix stays in a `none` stream), and one `sync.refused` record exists; a continuation of another chain sharing the restored head is refused, not stored and not reported as a fork; an anchored stream attests from its anchor and a wrong frontier fails attestation; a backlog whose first signed checkpoint is past the batch limit drains in bounded batches with `attested_count` equal to each batch end, and a corrupted consistency proof is refused `bad-proof` with nothing stored; a caller not registered for the stream gets `403` on both reads; a fork and a gap answer `409` and store nothing; a checkpoint with a wrong root, a wrong signature, or a size beyond the head is refused with the right code; after a verified checkpoint `attested_count` equals the larger of its size and any stored attestation's `n` (a size-300 checkpoint after a partial attestation at 500 leaves it at 500); dropping the cached `attested_count` and rebuilding it from the stored records, checkpoints and attestation rows alone gives the same value and re-verifies every stored proof, also after the full checkpoint for `M` arrives; a record in stream A cannot be written to stream B; the `sync.accepted` record is checkpointed by the cell's ledger; killing the process mid-batch leaves a verifiable chain.
 - **Rollout.** Clearance release.
+- **Evidence.** clearance#262 merged 2026-12-02 (869f5e1).
+
+### C-25a · Verify witness cosignatures on mirrored checkpoints
+<!-- pkg status=not-started strip=W-96 depends=C-25 -->
+
+- **Repos.** clearance.
+- **Depends on.** C-25 (merged as clearance#262).
+- **Build.** The receiver verifies witness cosignatures on mirrored checkpoints against configured witness keys, both new cosignatures and those already stored (C-25 stores them as sent). The receive-side witness-key setting is added in this package and not earlier. A checkpoint whose cosignature fails verification is reported, not silently accepted.
+- **Done when.** Tests show a valid cosignature passes, a bad one is reported, already-stored ones are re-verified, and with no witness keys configured behaviour is unchanged; docs updated.
+- **Decision.** Decided 2026-12-01 (A-13 a): C-25 was merged (clearance#262) without this check, so a release that carries C-25 but not C-25a stores cosignatures without verifying them. No receive-side witness-key setting ships before C-25a.
 
 ### C-26 · The sync client in the core
 <!-- pkg status=built depends=C-23 -->
