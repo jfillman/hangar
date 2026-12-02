@@ -714,7 +714,7 @@ Model: sonnet. Folded in 2026-11-29 from the same plan (former label CC-4).
 - **Done when.** Rotation and consistency-across-switch tests pass, a rotation shows as a chain record, and a negative test refuses a non-admin caller.
 
 ### C-21 · The hosted-recorder preset
-<!-- pkg status=proposal depends=C-18,C-19,C-20,C-22,C-24 -->
+<!-- pkg status=built depends=C-18,C-19,C-20,C-22,C-24 -->
 
 Model: sonnet. Folded in 2026-11-29 from the same plan (former label CC-5).
 
@@ -723,6 +723,7 @@ Model: sonnet. Folded in 2026-11-29 from the same plan (former label CC-5).
 - **Amendment (2026-11-29, proposed in the [append and sync plan](https://github.com/jfillman/hangar/blob/main/specs/plans/clearance-hosted-recorder-append.md), section 8).** `hosted-recorder` also requires `sync.receive.enabled` and refuses `--insecure-dev-auth`; C-21 additionally depends on C-24 for its end-to-end check (C-25 is not required).
 - **Build.** `CLEARANCE_MODE=hosted-recorder`: the validations in the plan's section 2, `/readyz` `mode`, the token routes answering `501`, the chart `mode` key. The append and sync API is its own spec PR, started right after C-19 (owner decision 6, 2026-11-29). Detail: the plan, sections 2 and 9.
 - **Done when.** Refusal tests pass for every invalid combination, and the standard-mode golden render diff is empty.
+- **Evidence.** clearance#263 merged 2026-12-02 (52a4f57). In hosted-recorder mode every deciding route answers 501 `not-in-this-mode` (route-table `Decides` flag and a route-walk test). Record kinds that change gate state and the statement routes are refused too, and the maintenance tick skips every deciding step. Not yet released or deployed.
 
 ### C-22 · Workload authentication without a cluster-scoped binding (jwks mode)
 <!-- pkg status=proposal depends=AW-3 -->
