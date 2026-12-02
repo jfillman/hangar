@@ -775,7 +775,7 @@ Model: sonnet. Same plan, sections 3.2 and 4.
 - **Depends on.** C-25 (merged as clearance#262).
 - **Build.** The receiver verifies witness cosignatures on mirrored checkpoints against configured witness keys, both new cosignatures and those already stored (C-25 stores them as sent). The receive-side witness-key setting is added in this package and not earlier. A checkpoint whose cosignature fails verification is reported, not silently accepted.
 - **Done when.** Tests show a valid cosignature passes, a bad one is reported, already-stored ones are re-verified, and with no witness keys configured behaviour is unchanged; docs updated.
-- **Decision.** Decided 2026-12-01 (A-13 a): C-25 shipped without this check; no receive-side witness-key setting ships before C-25a.
+- **Decision.** Decided 2026-12-01 (A-13 a): C-25 was merged (clearance#262) without this check, so a release that carries C-25 but not C-25a stores cosignatures without verifying them. No receive-side witness-key setting ships before C-25a.
 
 ### C-26 · The sync client in the core
 <!-- pkg status=built depends=C-23 -->
