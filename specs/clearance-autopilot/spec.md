@@ -757,7 +757,7 @@ Model: sonnet. Same plan, section 3.1.
 - **Rollout.** Clearance release.
 
 ### C-25 · Receive mirrored streams and checkpoints
-<!-- pkg status=done depends=C-23,C-24 -->
+<!-- pkg status=built depends=C-23,C-24 -->
 
 Model: sonnet. Same plan, sections 3.2 and 4.
 
