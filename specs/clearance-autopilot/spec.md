@@ -3,7 +3,7 @@ title: Clearance & Autopilot Build Specification
 program: Hangar · Clearance / Autopilot
 board: https://claude.ai/artifact/7bptZqWD7RdUDxyR4TQ8o9
 source: https://claude.ai/artifact/BCosjaYXnJzghRF6VZsL5D
-updated: 2026-12-04
+updated: 2026-12-05
 ---
 
 Nov 2, 2026 · @James
@@ -1044,7 +1044,7 @@ Lab-only items dropped with the lab, so they are not owed on AWS: R-4's leftover
 | N Install and day-2 | N-6, N-7, N-11, N-13 now; N-1, then N-2, N-3, N-8; then N-4, N-9, N-10, N-12; then N-5 (N-14 dropped) | Now; independent of the W-gates (alongside W-34's CMP track) | **A stranger installs it**: quickstart to a verified packet in under an hour from the guide alone (ten minutes scripted), a standard install on AWS green in doctor, a gated upgrade (N-6e), and a clean uninstall |
 | SDK Gate SDK and subject kinds | SDK-1; then SDK-2, SDK-3, SDK-9; then SDK-4, SDK-8, SDK-13; then SDK-5, SDK-6 (Terraform), SDK-14; then SDK-10, SDK-11, SDK-7; SDK-12 on a trigger | Now; independent of the W-gates; shares N-3 and N-4 with the N-series | **A kind the core has never seen**: a third-party gate written from the guide passes conformance with no core release; Terraform runs on the generic engine with identical decisions on the live lab; a packet prints three kinds side by side and verifies offline |
 | AW Lessons from the AWS install | AW-3 and AW-9 first (the two open bugs); AW-1, AW-4, AW-8, AW-11, AW-12, AW-13 now; AW-2 and AW-5 after AW-1; AW-6 after AW-3; AW-7 after AW-3 and the I-87 release, before W-62's eks-prod gate; AW-10 after its decision | Now; independent of the W-gates | **A rebuild needs no hand step**: one AWS cluster rebuilt from an empty account by install.md alone, every app Healthy, a release through every gate with two approvers and no break-glass, its record reaching `healthy` |
-| OS OpenShift platform support | First OS-1, OS-2, OS-3, OS-4, OS-9 (in parallel; OS-10 and OS-12 once Apron sets its own values); then OS-5, OS-7, OS-8; then OS-6 and the gate. OS-11 on its trigger | **Now: top priority, approved 2026-12-05 (A-18 a)**; independent of the W-gates. Needs the OpenShift test cluster (owner step, see [The OS wave](#work-packages-os)) for its live checks | **Gated on OpenShift**: on the OpenShift test cluster, installed from published charts by `docs/install-openshift.md` alone: every Clearance pod runs under `restricted-v2`; an `InferenceService` model change synced by OpenShift GitOps is held at tier 2, cleared by a named person signed in through OIDC, and admitted; the same change in record-only mode is recorded as "would hold" and nothing blocks; a person's direct `oc apply` into a protected namespace appears as an out-of-band exception; a packet from that chain and the Clearance images both verify on a machine with no network |
+| OS OpenShift platform support | First OS-1, OS-2, OS-3, OS-4, OS-9, OS-13 (in parallel; OS-10 and OS-12 once Apron sets its own values); then OS-5, OS-7, OS-8; then OS-6 and the gate. OS-11 on its trigger | **Now: top priority, approved 2026-12-05 (A-18 a)**; independent of the W-gates. Needs the OpenShift test cluster (owner step, see [The OS wave](#work-packages-os)) for its live checks | **Gated on OpenShift**: on the OpenShift test cluster, installed from published charts by `docs/install-openshift.md` alone: every Clearance pod runs under `restricted-v2`; an `InferenceService` model change synced by OpenShift GitOps is held at tier 2, cleared by a named person signed in through OIDC, and admitted; the same change in record-only mode is recorded as "would hold" and nothing blocks; a person's direct `oc apply` into a protected namespace appears as an out-of-band exception; a packet from that chain and the Clearance images both verify on a machine with no network |
 | Later | O-6, P-3 hosted page, OS-11 until its trigger, the OS series' Later list, P-5, I-2, I-3, A-2, A-8, A-10, C-9, C-12, C-13, C-16b, C-17, G-TF-6, G-ARGO-10 (f to h), SDK-12, R-8's two open defects, section 13 | A paying partner, a second accepting firm, ten opted-in tenants, or the roadmap's phase 4 and 5 triggers |  |
 
 ### Parallel tracks and who runs what
@@ -3124,11 +3124,11 @@ Model: sonnet.
 
 ## Work packages, OS-series: OpenShift platform support {#work-packages-os}
 
-Added 2026-12-04. The owner made OpenShift a supported platform for the core (architect board A-11, 2026-12-01), made this work the top priority on 2026-12-04, and exempted it from the [No new series](#how-to-use-this-spec) rule. Ids are numbered by priority: OS-1 to OS-6 are what the first advisory install needs, OS-7 to OS-10 come after it, and OS-11 waits on a trigger. OS-12 was added on 2026-12-05 (architect board A-22 a) and runs beside OS-10. Related work in other series is named on each card (G-ARGO-10f, N-7, N-12, SDK-6, C-16d).
+Added 2026-12-04. The owner made OpenShift a supported platform for the core (architect board A-11, 2026-12-01), made this work the top priority on 2026-12-04, and exempted it from the [No new series](#how-to-use-this-spec) rule. Ids are numbered by priority: OS-1 to OS-6 are what the first advisory install needs, OS-7 to OS-10 come after it, and OS-11 waits on a trigger. OS-12 was added on 2026-12-05 (architect board A-22 a) and runs beside OS-10. OS-13 was added on 2026-12-05 (architect board A-23 c): without it nobody can clear a tier-2 or tier-3 change on a cluster without Backstage, so the series gate needs it. Related work in other series is named on each card (G-ARGO-10f, N-7, N-12, SDK-6, C-16d).
 
 ### Status
 
-**Approved by the owner, 2026-12-05 (architect board A-18 a): all eleven packages, top priority. OS-12 added and approved 2026-12-05 (A-22 a).** Package lines stay `proposal` until each is built. The test cluster does not exist yet (A-19 c, below), so until it does a package can reach `built` (merged, CI green) but not `done`: its live checks wait.
+**Approved by the owner, 2026-12-05 (architect board A-18 a): all eleven packages, top priority. OS-12 added and approved 2026-12-05 (A-22 a). OS-13 added 2026-12-05 from A-23 c; its card is approved when the owner merges the pull request that adds it.** Package lines stay `proposal` until each is built. The test cluster does not exist yet (A-19 c, below), so until it does a package can reach `built` (merged, CI green) but not `done`: its live checks wait.
 
 ### Goal
 
@@ -3148,6 +3148,7 @@ Clearance installs on Red Hat OpenShift, including single-node OpenShift, as an 
 | Audit | observe-k8s takes the kube-apiserver audit webhook over mTLS, or EKS, GKE and AKS export files | OpenShift does not let you set kube-apiserver flags; out-of-band changes go unseen | OS-8 |
 | Neutral defaults | observe-k8s defaults name Hangar's controllers and kinds (`observe-hangar`, `RolloutWatch`, crossplane, calico, kube-prometheus-stack, the `argocd` namespace) | Wrong noise rules on any non-Hangar cluster; a boundary leak | OS-10 |
 | App and release labels | The Argo CD agent and plugin read `hangar.io/app`, `hangar.io/env` and `hangar.io/release-id` as hard-coded constants (`providers/argocd/agent/types.go`, `providers/argocd/cmp/objects.go`) | Absent on any non-Hangar cluster, so app and release ids silently fall back; a boundary leak N-7 does not cover | OS-12 |
+| Group directory | Only Backstage (`internal/directory/backstage`, `BACKSTAGE_URL`) supplies a person's groups and an app's owner; without it the core warns that nobody can clear a tier-2 or tier-3 change | Enforce mode is unusable on a cluster without Backstage, which is most OpenShift installs | OS-13 |
 | CI identity | The GitHub Actions issuer is a constant; no other CI issuer is accepted | `clearance register` cannot run from GitLab CI | OS-9 |
 | Already fine | Any Kubernetes kind is gated; static-key evidence signing works offline; `clearance attest verify` takes a private Fulcio and Rekor trust root; people approve through the core API and the web UI with any one OIDC issuer; Postgres can be external or CloudNativePG | No change | none |
 
@@ -3157,12 +3158,12 @@ OpenShift 4.19 or later (OpenShift AI 3.x needs it), OpenShift GitOps 1.21 or la
 
 ### Order
 
-1. In parallel, no dependencies: OS-1, OS-2, OS-3, OS-4, OS-9. OS-10 and OS-12 as soon as Hangar's Apron sets its own values for them (the architect asks the Hangar architect).
+1. In parallel, no dependencies: OS-1, OS-2, OS-3, OS-4, OS-9, OS-13. OS-10 and OS-12 as soon as Hangar's Apron sets its own values for them (the architect asks the Hangar architect).
 2. OS-5 (needs OS-1 and OS-2), OS-7 (needs the owner's answer to OS-Q2), OS-8 (starts with its research step).
 3. OS-6, the install guide, written while installing the test cluster from scratch, then the series gate (the OS row of the waves table).
 4. OS-11 when its trigger fires.
 
-The first advisory install needs OS-1 to OS-6. OS-7 matters only on a disconnected cluster, OS-8 adds out-of-band detection, OS-9 adds CI registration from GitLab, and OS-10 and OS-12 are boundary hygiene. If the series has to be cut, cut from the end of that list.
+The first advisory install needs OS-1 to OS-6; moving it to enforce, and the series gate (a change cleared by a named person), also needs OS-13. OS-7 matters only on a disconnected cluster, OS-8 adds out-of-band detection, OS-9 adds CI registration from GitLab, and OS-10 and OS-12 are boundary hygiene. If the series has to be cut, cut from the end of that list.
 
 ### The OpenShift test cluster
 
@@ -3182,7 +3183,7 @@ The series keeps to the boundary rule. Every package is a generic platform featu
 
 ### Later, not in this series
 
-GitLab merge-request status checks (an MR-side gate, GitLab Ultimate's external status checks), after OS-9. The governance of a vendor platform's agents: a gateway-neutral AuthZEN decision contract for `tool.call` and `model.call` any MCP gateway can call, and an importer for the platform's audit logs, on the trigger in A-12 (the vendor says an outside system can approve actions or export its logs). A cross-resource rule that explains RBAC escalation (a new ServiceAccount bound to a powerful ClusterRole); every RBAC kind is already tier 3, so this changes the reason, not the decision. Red Hat certification of the charts (needs UBI images and a Red Hat partner membership).
+GitLab merge-request status checks (an MR-side gate, GitLab Ultimate's external status checks), after OS-9. The governance of a vendor platform's agents: a gateway-neutral AuthZEN decision contract for `tool.call` and `model.call` any MCP gateway can call, and an importer for the platform's audit logs, on the trigger in A-12 (the vendor says an outside system can approve actions or export its logs). A cross-resource rule that explains RBAC escalation (a new ServiceAccount bound to a powerful ClusterRole); every RBAC kind is already tier 3, so this changes the reason, not the decision. Red Hat certification of the charts (needs UBI images and a Red Hat partner membership). A second directory that reads a person's groups from their ID token's groups claim (Keycloak, Entra, Okta), the second half of A-23 c; app ownership would still come from OS-13's file. An admission backstop for cluster-scoped kinds (G-ARGO-10h): until it exists, cluster-scoped kinds such as SCCs and MachineConfigs are held by the plugin and detected by audit (OS-8), not refused at admission, and the install guide says so (architect board A-24 a, 2026-12-05).
 
 
 ### OS-1 · OpenShift-ready charts: platform-assigned IDs and a Route
@@ -3240,7 +3241,7 @@ Model: sonnet. Part of [the OS series](#work-packages-os). It is the plugin half
   - A plugin setting (named to match the core's existing mode vocabulary) puts the plugin in record-only mode. It registers every render and gets the tier and decision. It never refuses a render and never injects the PreSync wait.
   - Each record carries `enforcement: record-only` and the decision it would have taken, for example "would hold at tier 2 by rule `kind:InferenceService`".
   - With the admission policy in Warn and grant expiry audit-only, a whole install then blocks nothing.
-  - `doctor` and readiness report the mode. Moving to enforce is one value change, and the core records it as a config record.
+  - `doctor` and readiness report the mode. Moving to enforce is one value change, and the core records it as a config record: the core writes one (setting `cmp.mode`, old and new value, principal the plugin's identity) on the first registration whose enforcement differs from the last config record for that plugin principal, and on the first registration it ever sees from that principal. No new endpoint (architect board M-18, 2026-12-05).
   - **Honesty.** A change synced in record-only mode is never counted as cleared. The packet's coverage shows the record-only window as recorded, not gated.
 - **Done when.**
   - CI: in record-only mode a tier-2 change renders and no wait Job is in the output; the record says "would hold" (test).
@@ -3266,9 +3267,9 @@ Model: sonnet. Part of [the OS series](#work-packages-os). The kinds are built-i
     - OpenShift AI's DataScienceCluster and DSCInitialization;
     - NVIDIA's `nvidia.com` ClusterPolicy (the GPU operator).
   - **Tier 2, with a new class `model-change`** added to I-1's versioned class list: KServe's `serving.kserve.io` InferenceService, ServingRuntime, ClusterServingRuntime, InferenceGraph, LLMInferenceService and LLMInferenceServiceConfig.
-  - **Tier 2, class `exposure`:** `route.openshift.io` Route.
+  - **Tier 2, class `security-boundary`:** `route.openshift.io` Route. (The card first said `exposure`, which is not in I-1's class list; corrected 2026-12-05, architect board M-18.)
   - **Fields:**
-    - A change to `nvidia.com/gpu` requests or limits on any workload is tier 2, class capacity.
+    - A change to `nvidia.com/gpu` requests or limits on any workload is tier 2, class `availability` (first written as `capacity`, which is not in I-1's class list; corrected 2026-12-05, M-18).
     - An InferenceService change to `storageUri`, `runtime` or `modelFormat` puts the old and new values in the decision's reason, so the approver reads "model changed from X to Y".
   - **Unknown cluster-scoped kinds.** A setting for their tier, default 2 (today's behaviour). The OpenShift values preset sets 3 (OS-Q1).
   - **Docs.** A table of every kind with its tier, class and why, and how a repo's `clearance.yaml` raises them.
@@ -3301,19 +3302,21 @@ Model: sonnet. Part of [the OS series](#work-packages-os).
 - **User steps.** None beyond the test cluster.
 
 ### OS-6 · The OpenShift install guide, written by installing
-<!-- pkg status=proposal wave=OS depends=OS-1,OS-2,OS-5,OS-3,OS-4 -->
+<!-- pkg status=proposal wave=OS depends=OS-1,OS-2,OS-5,OS-3,OS-4,OS-13 -->
 
 Model: sonnet for the docs; the managing agent runs the install itself. Part of [the OS series](#work-packages-os).
 
 - **Repos.** clearance (`docs/install-openshift.md`, `docs/examples/openshift/`).
-- **Depends on.** OS-1, OS-2, OS-5, OS-3 and OS-4 released. OS-7 and OS-8 join the guide when they land.
+- **Depends on.** OS-1, OS-2, OS-5, OS-3, OS-4 and OS-13 released. OS-7 and OS-8 join the guide when they land.
 - **Build.** A guide written while installing on a freshly reset test cluster, every command run and every value used:
   - prerequisites and supported versions (OpenShift 4.19+, OpenShift GitOps 1.21+);
   - Postgres (the user's own, or CloudNativePG from OperatorHub);
   - the people's OIDC issuer (the user's identity provider, for example Okta);
   - the charts with the OpenShift values (platform IDs, Route), the plugin on OpenShift GitOps, the admission policy;
   - protecting the OpenShift AI, GPU operator and cluster-config Applications;
-  - the advisory phase (record-only plugin, Warn admission), then moving to enforce after a clean Warn window (N-series decision of 2026-11-28);
+  - the advisory phase (record-only plugin, Warn admission), then moving to enforce after a clean Warn window (N-series decision of 2026-11-28); a Warn event whose object matches a render the plugin registered counts as explained;
+  - the group directory (OS-13) and who can clear each tier;
+  - what is not refused at admission: cluster-scoped kinds are held by the plugin and detected by audit (A-24 a);
   - break-glass, the support bundle (N-11 when built), sizing on a shared GPU node (requests and limits, no GPU), and uninstall (N-13 when built).
   `docs/examples/openshift/` holds a values file per chart and an example `ArgoCD` resource.
 - **Done when.**
@@ -3370,7 +3373,7 @@ Model: sonnet. Part of [the OS series](#work-packages-os). It lifts one of the l
 - **Build.**
   - **Trusted CI issuers as configuration.** A list of trusted CI OIDC issuers, each with: issuer URL, JWKS (URL or discovery), audience, the claim that names the repository (`repository` for GitHub Actions, `project_path` for GitLab), the ref and pipeline claims, and allowed globs.
   - **GitHub stays as it is.** GitHub Actions becomes the first built-in entry, and today's `CLEARANCE_GITHUB_OIDC_*` settings keep working (table test).
-  - **Principals.** A verified CI token yields a repository principal, so the DG-REPO binding and verifiers work unchanged. GitHub keeps `repo:<owner>/<name>`. Other issuers get `repo:<host>/<path>`, so two hosts cannot collide.
+  - **Principals.** A verified CI token yields a repository principal, so the DG-REPO binding and verifiers work unchanged. GitHub's principal is unchanged: `github:repo:<owner>/<name>:...` (this line first said `repo:<owner>/<name>`, a misquote; confirmed 2026-12-05, M-18). Other issuers get `<name>:repo:<host>/<path>`, so two hosts cannot collide.
   - **GitLab.** Both GitLab.com and self-managed GitLab issuers work.
   - **Docs.** `clearance register` gains a `.gitlab-ci.yml` example using `id_tokens`.
 - **Done when.**
@@ -3441,3 +3444,26 @@ Model: sonnet. Part of [the OS series](#work-packages-os). Added 2026-12-05 (arc
   - Live, test cluster: an Application on OpenShift GitOps with the labels the owner chooses records them as app and environment (record quoted).
 - **Rollout.** Apron's values first (Hangar), then the Clearance release. Chart values are public contract; the architect records them in the consumer contract.
 - **User steps.** None.
+
+### OS-13 · A group directory from a file, for installs without Backstage
+<!-- pkg status=proposal wave=OS -->
+
+Model: sonnet. Part of [the OS series](#work-packages-os). Added 2026-12-05 (architect board A-23 c, from the manager's M-19 blocker 3). A directory that reads groups from people's ID tokens is the later second half of A-23 c (see Later, above).
+
+- **Repos.** clearance (a new `internal/directory/file`, the wiring in `internal/core` and `internal/api`, `charts/clearance`, docs).
+- **Depends on.** None.
+- **Build.**
+  - **One file, one schema.** A YAML document with `apiVersion: clearance.directory/v1`: `groups` maps a group name to its `members` (person ids in the form the core already puts in approvals, for example `user:<login>`), and `apps` maps an app to its `owner` group. Parsing is strict: unknown fields, a member in a form the core does not use, an app owned by a group that is not defined, or a repeated key is an error.
+  - **The same three lookups Backstage serves.** The file directory implements the core's `gate.Directory` (a person's groups) and `gate.Owners` (an app's owner group), and the API's ownership lookup (the apps a person owns), so the gate's approver rules (owner or outside group, not the proposer or a source author, not twice) work unchanged.
+  - **Settings.** `CLEARANCE_DIRECTORY_FILE` names the file. The core refuses to start when both it and `BACKSTAGE_URL` are set, or when the file is set but invalid. Chart values: `directory.groups` and `directory.apps` rendered into a ConfigMap and mounted, or `directory.existingConfigMap` to mount one the user manages (for example from GitOps).
+  - **Changes are evidence.** The core re-reads the file when it changes, with no restart. A valid new file is recorded as a config record carrying the file's content hash, so the chain shows which directory was in force when a change was cleared. An invalid new file is refused: the last good one stays in force, the refusal is logged and readiness reports it.
+  - **Doctor.** `clearance doctor` names the directory in use and warns on an app with no owner, an owner group with no members (the I-88 failure: a tier-3 change that nobody can clear), and an app in no group at all.
+  - **Docs.** `docs/core.md` (the setting), the chart's values, a directory page with an example file, and the OpenShift guide's section on who can clear each tier.
+- **Done when.**
+  - CI: table tests of the three lookups against a fixture file, including a person in two groups and an app whose owner group is empty.
+  - CI: the core refuses to start with both directories set, and with an invalid file (negative, each error named).
+  - CI: a changed file is picked up without restart and writes one config record with the new hash; an invalid change keeps the last good file and writes no record (negative).
+  - CI: the gate's approver-rule tests pass with the file directory in place of the Backstage fake.
+  - Live, test cluster, enforce mode: a tier-2 change is cleared by a member of the app's owner group named in the file, and a person in no group is refused (records quoted).
+- **Rollout.** Clearance release. The setting, the chart values and the file schema are public contract; the architect records them in the consumer contract.
+- **User steps.** The owner names the test cluster's approvers for the directory file.
