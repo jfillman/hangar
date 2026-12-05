@@ -1044,7 +1044,7 @@ Lab-only items dropped with the lab, so they are not owed on AWS: R-4's leftover
 | N Install and day-2 | N-6, N-7, N-11, N-13 now; N-1, then N-2, N-3, N-8; then N-4, N-9, N-10, N-12; then N-5 (N-14 dropped) | Now; independent of the W-gates (alongside W-34's CMP track) | **A stranger installs it**: quickstart to a verified packet in under an hour from the guide alone (ten minutes scripted), a standard install on AWS green in doctor, a gated upgrade (N-6e), and a clean uninstall |
 | SDK Gate SDK and subject kinds | SDK-1; then SDK-2, SDK-3, SDK-9; then SDK-4, SDK-8, SDK-13; then SDK-5, SDK-6 (Terraform), SDK-14; then SDK-10, SDK-11, SDK-7; SDK-12 on a trigger | Now; independent of the W-gates; shares N-3 and N-4 with the N-series | **A kind the core has never seen**: a third-party gate written from the guide passes conformance with no core release; Terraform runs on the generic engine with identical decisions on the live lab; a packet prints three kinds side by side and verifies offline |
 | AW Lessons from the AWS install | AW-3 and AW-9 first (the two open bugs); AW-1, AW-4, AW-8, AW-11, AW-12, AW-13 now; AW-2 and AW-5 after AW-1; AW-6 after AW-3; AW-7 after AW-3 and the I-87 release, before W-62's eks-prod gate; AW-10 after its decision | Now; independent of the W-gates | **A rebuild needs no hand step**: one AWS cluster rebuilt from an empty account by install.md alone, every app Healthy, a release through every gate with two approvers and no break-glass, its record reaching `healthy` |
-| OS OpenShift platform support | First OS-1, OS-2, OS-3, OS-4, OS-9 (in parallel; OS-10 once Apron sets its own values); then OS-5, OS-7, OS-8; then OS-6 and the gate. OS-11 on its trigger | **Now: top priority, approved 2026-12-05 (A-18 a)**; independent of the W-gates. Needs the OpenShift test cluster (owner step, see [The OS wave](#work-packages-os)) for its live checks | **Gated on OpenShift**: on the OpenShift test cluster, installed from published charts by `docs/install-openshift.md` alone: every Clearance pod runs under `restricted-v2`; an `InferenceService` model change synced by OpenShift GitOps is held at tier 2, cleared by a named person signed in through OIDC, and admitted; the same change in record-only mode is recorded as "would hold" and nothing blocks; a person's direct `oc apply` into a protected namespace appears as an out-of-band exception; a packet from that chain and the Clearance images both verify on a machine with no network |
+| OS OpenShift platform support | First OS-1, OS-2, OS-3, OS-4, OS-9 (in parallel; OS-10 and OS-12 once Apron sets its own values); then OS-5, OS-7, OS-8; then OS-6 and the gate. OS-11 on its trigger | **Now: top priority, approved 2026-12-05 (A-18 a)**; independent of the W-gates. Needs the OpenShift test cluster (owner step, see [The OS wave](#work-packages-os)) for its live checks | **Gated on OpenShift**: on the OpenShift test cluster, installed from published charts by `docs/install-openshift.md` alone: every Clearance pod runs under `restricted-v2`; an `InferenceService` model change synced by OpenShift GitOps is held at tier 2, cleared by a named person signed in through OIDC, and admitted; the same change in record-only mode is recorded as "would hold" and nothing blocks; a person's direct `oc apply` into a protected namespace appears as an out-of-band exception; a packet from that chain and the Clearance images both verify on a machine with no network |
 | Later | O-6, P-3 hosted page, OS-11 until its trigger, the OS series' Later list, P-5, I-2, I-3, A-2, A-8, A-10, C-9, C-12, C-13, C-16b, C-17, G-TF-6, G-ARGO-10 (f to h), SDK-12, R-8's two open defects, section 13 | A paying partner, a second accepting firm, ten opted-in tenants, or the roadmap's phase 4 and 5 triggers |  |
 
 ### Parallel tracks and who runs what
@@ -3124,11 +3124,11 @@ Model: sonnet.
 
 ## Work packages, OS-series: OpenShift platform support {#work-packages-os}
 
-Added 2026-12-04. The owner made OpenShift a supported platform for the core (architect board A-11, 2026-12-01), made this work the top priority on 2026-12-04, and exempted it from the [No new series](#how-to-use-this-spec) rule. Ids are numbered by priority: OS-1 to OS-6 are what the first advisory install needs, OS-7 to OS-10 come after it, and OS-11 waits on a trigger. Related work in other series is named on each card (G-ARGO-10f, N-7, N-12, SDK-6, C-16d).
+Added 2026-12-04. The owner made OpenShift a supported platform for the core (architect board A-11, 2026-12-01), made this work the top priority on 2026-12-04, and exempted it from the [No new series](#how-to-use-this-spec) rule. Ids are numbered by priority: OS-1 to OS-6 are what the first advisory install needs, OS-7 to OS-10 come after it, and OS-11 waits on a trigger. OS-12 was added on 2026-12-05 (architect board A-22 a) and runs beside OS-10. Related work in other series is named on each card (G-ARGO-10f, N-7, N-12, SDK-6, C-16d).
 
 ### Status
 
-**Approved by the owner, 2026-12-05 (architect board A-18 a): all eleven packages, top priority.** Package lines stay `proposal` until each is built. The test cluster does not exist yet (A-19 c, below), so until it does a package can reach `built` (merged, CI green) but not `done`: its live checks wait.
+**Approved by the owner, 2026-12-05 (architect board A-18 a): all eleven packages, top priority. OS-12 added and approved 2026-12-05 (A-22 a).** Package lines stay `proposal` until each is built. The test cluster does not exist yet (A-19 c, below), so until it does a package can reach `built` (merged, CI green) but not `done`: its live checks wait.
 
 ### Goal
 
@@ -3147,6 +3147,7 @@ Clearance installs on Red Hat OpenShift, including single-node OpenShift, as an 
 | Kinds | Tiers in Go, classes in embedded `opclass.json`; an unknown kind is tier 2, class `availability`; cluster scope is not considered; no OpenShift, KServe or GPU kinds | Model changes and SCC or cluster-config changes get generic tiers and reasons | OS-4 |
 | Audit | observe-k8s takes the kube-apiserver audit webhook over mTLS, or EKS, GKE and AKS export files | OpenShift does not let you set kube-apiserver flags; out-of-band changes go unseen | OS-8 |
 | Neutral defaults | observe-k8s defaults name Hangar's controllers and kinds (`observe-hangar`, `RolloutWatch`, crossplane, calico, kube-prometheus-stack, the `argocd` namespace) | Wrong noise rules on any non-Hangar cluster; a boundary leak | OS-10 |
+| App and release labels | The Argo CD agent and plugin read `hangar.io/app`, `hangar.io/env` and `hangar.io/release-id` as hard-coded constants (`providers/argocd/agent/types.go`, `providers/argocd/cmp/objects.go`) | Absent on any non-Hangar cluster, so app and release ids silently fall back; a boundary leak N-7 does not cover | OS-12 |
 | CI identity | The GitHub Actions issuer is a constant; no other CI issuer is accepted | `clearance register` cannot run from GitLab CI | OS-9 |
 | Already fine | Any Kubernetes kind is gated; static-key evidence signing works offline; `clearance attest verify` takes a private Fulcio and Rekor trust root; people approve through the core API and the web UI with any one OIDC issuer; Postgres can be external or CloudNativePG | No change | none |
 
@@ -3156,12 +3157,12 @@ OpenShift 4.19 or later (OpenShift AI 3.x needs it), OpenShift GitOps 1.21 or la
 
 ### Order
 
-1. In parallel, no dependencies: OS-1, OS-2, OS-3, OS-4, OS-9. OS-10 as soon as Hangar's Apron sets its own observe-k8s values (the architect asks the Hangar architect).
+1. In parallel, no dependencies: OS-1, OS-2, OS-3, OS-4, OS-9. OS-10 and OS-12 as soon as Hangar's Apron sets its own values for them (the architect asks the Hangar architect).
 2. OS-5 (needs OS-1 and OS-2), OS-7 (needs the owner's answer to OS-Q2), OS-8 (starts with its research step).
 3. OS-6, the install guide, written while installing the test cluster from scratch, then the series gate (the OS row of the waves table).
 4. OS-11 when its trigger fires.
 
-The first advisory install needs OS-1 to OS-6. OS-7 matters only on a disconnected cluster, OS-8 adds out-of-band detection, OS-9 adds CI registration from GitLab, and OS-10 is boundary hygiene. If the series has to be cut, cut from the end of that list.
+The first advisory install needs OS-1 to OS-6. OS-7 matters only on a disconnected cluster, OS-8 adds out-of-band detection, OS-9 adds CI registration from GitLab, and OS-10 and OS-12 are boundary hygiene. If the series has to be cut, cut from the end of that list.
 
 ### The OpenShift test cluster
 
@@ -3169,7 +3170,7 @@ Every live check in this series runs on an OpenShift cluster that belongs to the
 
 ### Boundary check
 
-The series keeps to the boundary rule. Every package is a generic platform feature of the core, installed from published charts and images. Two packages remove existing leaks: OS-2 (the admission policy only Apron rendered) and OS-10 (Hangar names in observe-k8s defaults). No new value, default or identifier names Hangar. New API groups, labels and annotations take the product domain (`productDomain`, N-7), never `hangar.io`. Hangar is touched twice, both times by its own architect's choice: OS-10 needs Apron to set its own observe-k8s values before the release that changes the defaults, and after OS-2 Apron may stop rendering the admission policy itself. The governance of North's agents is out of scope (architect board A-12, 2026-12-01): it would need a gateway-neutral decision contract, never Autopilot.
+The series keeps to the boundary rule. Every package is a generic platform feature of the core, installed from published charts and images. Three packages remove existing leaks: OS-2 (the admission policy only Apron rendered), OS-10 (Hangar names in observe-k8s defaults) and OS-12 (Hangar's label names in the Argo CD agent and plugin). No new value, default or identifier names Hangar. New API groups, labels and annotations take the product domain (`productDomain`, N-7), never `hangar.io`. Hangar is touched twice, both times by its own architect's choice: OS-10 and OS-12 need Apron to set its own values before the release that changes the defaults, and after OS-2 Apron may stop rendering the admission policy itself. The governance of North's agents is out of scope (architect board A-12, 2026-12-01): it would need a gateway-neutral decision contract, never Autopilot.
 
 ### Open questions for the owner
 
@@ -3419,3 +3420,24 @@ Model: haiku for the inventory, sonnet for the build. Part of [the OS series](#w
   - Live, if the platform can run on the test cluster: a version upgrade synced by OpenShift GitOps is held at tier 3 with its reason. If it cannot run there, a render-only check, stated as render-only.
 - **Rollout.** Clearance release.
 - **User steps.** Provide the artefacts, and confirm that their licence allows using them as test fixtures.
+
+### OS-12 · App and release labels as values, not Hangar's names
+<!-- pkg status=proposal wave=OS -->
+
+Model: sonnet. Part of [the OS series](#work-packages-os). Added 2026-12-05 (architect board A-22 a) from the boundary audit's finding B-3. The `clearance.hangar.io` names are N-7's; this card covers the plain `hangar.io/*` labels N-7 does not.
+
+- **Repos.** clearance (`providers/argocd/agent`, `providers/argocd/cmp`, `charts/clearance-argocd-agent`, the plugin's settings, docs).
+- **Depends on.** Hangar's Apron setting the three values to today's names first (the architect arranges it with the Hangar architect), so Hangar's records do not change.
+- **Build.**
+  - Three settings, read by both the agent and the plugin: the Application label that names the app (today `hangar.io/app`), the label that names the environment (today `hangar.io/env`), and the annotation that carries a chart's release id (today `hangar.io/release-id`). Agent chart values `labels.app`, `labels.env`, `annotations.releaseId`; the plugin takes the same three as environment variables, and the agent chart's NOTES print them for the plugin sidecar.
+  - **Defaults are empty**, meaning "use the built-in fallback": the app is the Application's name, there is no environment label, and the release id is the plugin's own stamp. That is what a non-Hangar cluster gets today, so only an install that relied on the Hangar names notices, and Apron sets them.
+  - No `hangar.io` string remains in non-test code under `providers/argocd`; `internal/boundary`'s test covers those packages.
+  - Docs: the install guide for the plugin lists the three settings and what each changes in a record.
+- **Done when.**
+  - CI: with the three values set to today's Hangar names, the agent's and plugin's outputs on the existing fixtures are unchanged (test).
+  - CI: with defaults, a fixture Application with no labels records the Application's name as the app and the plugin's stamp as the release id (test).
+  - CI: a `hangar.io` literal added under `providers/argocd` fails the boundary test (negative).
+  - Hangar's records are unchanged after Apron sets the values (checked from the Hangar side).
+  - Live, test cluster: an Application on OpenShift GitOps with the labels the owner chooses records them as app and environment (record quoted).
+- **Rollout.** Apron's values first (Hangar), then the Clearance release. Chart values are public contract; the architect records them in the consumer contract.
+- **User steps.** None.
