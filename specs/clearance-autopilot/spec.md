@@ -3,7 +3,7 @@ title: Clearance & Autopilot Build Specification
 program: Hangar · Clearance / Autopilot
 board: https://claude.ai/artifact/7bptZqWD7RdUDxyR4TQ8o9
 source: https://claude.ai/artifact/BCosjaYXnJzghRF6VZsL5D
-updated: 2026-11-30
+updated: 2026-12-04
 ---
 
 Nov 2, 2026 · @James
@@ -25,6 +25,8 @@ Nov 2, 2026 · @James
 **Revised 2026-11-26, Tower across the fleet.** One new series, [M: Tower across the fleet](#work-packages-m) (M-1 to M-6), appended after the last section so every existing section number holds. It makes Tower read its clusters from the fleet registry instead of two hard-wired ones, found during the AWS install (eks-prod is invisible to Tower). It runs after the 2026-11-26 clearance-gate fix and is independent of the W-gates; one row added to the waves table.
 
 **Revised 2026-11-20, one spec.** This Spec Sheet is now the one Clearance and Autopilot build spec. The earlier Claude Doc was compared with it: its accepted text holds nothing that this spec lacks, and its open suggestions list was empty. The new final section, [Outstanding suggestions and decisions](#outstanding-suggestions-and-decisions), lists the open decisions waiting on the owner.
+
+**Revised 2026-12-04, OpenShift platform support (owner: top priority).** The owner made OpenShift a supported platform for the core (architect board A-11, 2026-12-01) and on 2026-12-04 made it the top priority. Because of the [No new series](#how-to-use-this-spec) rule, the work is not a new series: eleven packages join the closest existing series (N-15 to N-19, G-ARGO-11 to G-ARGO-13, SDK-15, SDK-16, C-27) and one new wave, **OS**, ties them together. See [The OS wave](#the-os-wave). Its packages are `proposal` until the owner approves them on the architect board (A-18). Nothing already merged changes.
 
 ## How to use this spec {#how-to-use-this-spec}
 
@@ -812,6 +814,29 @@ Model: sonnet. Same plan, section 8.
 
 **Gate.** The owner's original free-form parachute prompt, run on a fresh app, provisions dev and opens the prod PRs in one run, with the env vars and canary in both, at most 3 `airframe.plan` calls, and no manual file edits; every agent PR passes `Clearance / agent-identity` and `agent-scope` (or is marked "needs a person" for the Flight half).
 
+### C-27 · CI identities beyond GitHub: GitLab first
+<!-- pkg status=proposal wave=OS -->
+
+Model: sonnet. Part of [the OS wave](#the-os-wave). It lifts one of the limits C-16d names: "GitHub only for register".
+
+- **Repos.** clearance (`internal/authn`, core config, `cmd/clearance` register docs, contract).
+- **Depends on.** None.
+- **Build.**
+  - **Trusted CI issuers as configuration.** A list of trusted CI OIDC issuers, each with: issuer URL, JWKS (URL or discovery), audience, the claim that names the repository (`repository` for GitHub Actions, `project_path` for GitLab), the ref and pipeline claims, and allowed globs.
+  - **GitHub stays as it is.** GitHub Actions becomes the first built-in entry, and today's `CLEARANCE_GITHUB_OIDC_*` settings keep working (table test).
+  - **Principals.** A verified CI token yields a repository principal, so the DG-REPO binding and verifiers work unchanged. GitHub keeps `repo:<owner>/<name>`. Other issuers get `repo:<host>/<path>`, so two hosts cannot collide.
+  - **GitLab.** Both GitLab.com and self-managed GitLab issuers work.
+  - **Docs.** `clearance register` gains a `.gitlab-ci.yml` example using `id_tokens`.
+- **Done when.**
+  - CI: a GitLab-shaped token signed by a test JWKS registers a change bound to its project.
+  - CI: a token from an issuer not on the list is refused (negative).
+  - CI: a GitLab token whose `project_path` is outside the allowed globs is refused (negative).
+  - CI: today's GitHub configuration authenticates exactly as before (table test).
+  - Live, if the owner provides a GitLab project: its pipeline registers against the test cluster's core. Otherwise this check is stated as not run.
+- **Not in this package.** GitLab merge-request status checks (the Later row of the OS wave).
+- **Rollout.** Clearance release. The configuration and the new principal form are public contract; the architect records them in the consumer contract.
+- **User steps.** Optional: a GitLab project for the live check.
+
 ## Work packages, G-ARGO: the Argo CD gate {#work-packages-g-argo}
 
 Nine packages take the deployment gate from soft (a PaC check and grants in Postgres) to hard: a Config Management Plugin binds the rendered tree at generation, a ValidatingAdmissionPolicy admits only what a local ClearanceGrant covers, a PreSync hook shows the wait, and one agent on the protected cluster pulls grants, reports outcomes and files exceptions. The owner's decisions from 2026-10-31 hold: option A with the grant pulled, the gate replaces Hand-flown sign-off, `clearance.yaml` per gitops repo, `group:default/admins` as the outside group, 7-day holds. On Hangar the protected cluster is hangar-prod, whose tenant Applications live in the `argocd-apps` instance (Argo CD chart 10.3.2) and are generated by the `tenant-onboarding` ApplicationSet as multi-source apps (the airframe chart plus a `gitops-<app>` values source). Nothing of this exists today: no CMP, no hook, no grant object, no sync-time hook anywhere in apron or airframe. Every component here is Go (decided 2026-11-02; section 12, Languages).
@@ -912,6 +937,68 @@ Added 2026-11-12 (owner). Today the gate protects one Application (`gate-api-pro
 - **Done when.** An Application on either instance is protected by its annotation alone, with no source edit in git. A multi-namespace platform Application and two Applications sharing `kube-system` both sync through merged grants with no refusal in Warn. The parity suite passes for every Application. The load test's report is in the docs with its numbers and limits. Platform writes from tracked Applications no longer appear as out-of-band.
 - **Owner steps.** Choose the platform Applications to annotate. Flip each instance's policy, and later the cluster-scoped policy, from Warn to Deny after a week in Warn.
 
+### G-ARGO-11 · The admission policy ships in the agent chart
+<!-- pkg status=proposal wave=OS -->
+
+Model: sonnet. Part of [the OS wave](#the-os-wave).
+
+Today the ValidatingAdmissionPolicy and its bindings are a raw manifest (`providers/argocd/crd/admission.yaml`) that Apron renders. Outside Hangar there is no packaged way to install them, and the Argo CD controller's identity (`argocd-apps:argocd-application-controller`) is hard-coded. That is a gap for every user and a boundary leak.
+
+- **Repos.** clearance (`charts/clearance-argocd-agent`, `providers/argocd/crd`, docs).
+- **Depends on.** None.
+- **Build.**
+  - The agent chart renders the policy and its bindings behind `admission.enabled`. The default is `false`, so an install that renders the policy itself (Apron today) is unchanged.
+  - One source: the chart template is the source, and `admission.yaml` is generated from it with Hangar's values. A test fails if the two drift.
+  - Values: the Argo CD application-controller identity (`argocd.applicationControllerServiceAccount`, shared with N-18), the agent's identity, the API group from `productDomain`, and the Warn or Deny choice from the existing `gate.enforce` with its existing guard (Deny refused unless grant expiry enforces, or `acceptResidualRisk` is set).
+  - `docs/install-argocd-plugin.md` loses the step "your installer renders the policy".
+- **Done when.**
+  - CI: the chart's render with Hangar's values equals today's `admission.yaml` (diff test).
+  - CI: the envtest suite listed in `docs/gate.md` passes against the chart-rendered policy.
+  - CI: `admission.enabled: true` with no controller identity fails the render, naming the value (negative).
+  - Live, test cluster: an object written by the OpenShift GitOps controller that is not in the grant is warned in Warn and refused in Deny (both quoted).
+- **Rollout.** Clearance release. The architect tells the Hangar architect that Apron may switch to the chart's policy; nothing forces it.
+- **User steps.** None.
+
+### G-ARGO-12 · The Argo CD gate on OpenShift GitOps
+<!-- pkg status=proposal wave=OS depends=N-15,G-ARGO-11 -->
+
+Model: sonnet. Part of [the OS wave](#the-os-wave).
+
+- **Repos.** clearance (the plugin image, `charts/clearance-argocd-agent`, docs and examples).
+- **Depends on.** N-15, G-ARGO-11.
+- **Build.**
+  - **Versions.** OpenShift GitOps 1.21 or later (Argo CD 3.4). The plugin's `doctor` reads the Argo CD version and fails clearly on 3.3 or older. The docs say why 1.20 is not supported.
+  - **The sidecar through the `ArgoCD` resource.** OpenShift GitOps manages the repo-server, so the plugin is added through `spec.repo.sidecarContainers` and `spec.repo.volumes` (with the projected token of audience `clearance`), not by patching the Deployment. An example `ArgoCD` patch goes in `docs/examples/openshift/`, and the agent chart's NOTES print it.
+  - **No fixed UID.** The plugin runs today as UID 999 with fsGroup 999. It must run as the arbitrary UID the repo-server's SCC assigns: group-0-writable paths in the image, and no `runAsUser` in the example.
+  - **Both kinds of instance.** A values preset `values-openshift-gitops.yaml` covers the default cluster-scoped instance (`openshift-gitops`, controller `openshift-gitops-argocd-application-controller`) and a user-defined, namespace-scoped instance.
+  - **Protecting an Application.** Use G-ARGO-10c's annotation if it is built by then; otherwise switch the Application's source to the plugin, as today, and say so in the guide.
+- **Done when.**
+  - CI: the plugin image passes its tests running as a random UID with group 0.
+  - Live, test cluster: an Application on OpenShift GitOps renders through the plugin. Its change is registered and held at tier 2, cleared by a person in the web UI signed in through OIDC, then synced and admitted (record ids quoted). `doctor` is green.
+  - Negative, live: an object whose rendered stamp was edited by hand is refused in Deny (quoted).
+- **Rollout.** Clearance release.
+- **User steps.** None beyond the test cluster.
+
+### G-ARGO-13 · Record-only mode for the plugin
+<!-- pkg status=proposal wave=OS -->
+
+Model: sonnet. Part of [the OS wave](#the-os-wave). It is the plugin half of G-ARGO-10f; 10f's rollout on Hangar's platform instance stays Later.
+
+- **Repos.** clearance (`providers/argocd` plugin, core record fields if needed, docs).
+- **Depends on.** None.
+- **Build.**
+  - A plugin setting (named to match the core's existing mode vocabulary) puts the plugin in record-only mode. It registers every render and gets the tier and decision. It never refuses a render and never injects the PreSync wait.
+  - Each record carries `enforcement: record-only` and the decision it would have taken, for example "would hold at tier 2 by rule `kind:InferenceService`".
+  - With the admission policy in Warn and grant expiry audit-only, a whole install then blocks nothing.
+  - `doctor` and readiness report the mode. Moving to enforce is one value change, and the core records it as a config record.
+  - **Honesty.** A change synced in record-only mode is never counted as cleared. The packet's coverage shows the record-only window as recorded, not gated.
+- **Done when.**
+  - CI: in record-only mode a tier-2 change renders and no wait Job is in the output; the record says "would hold" (test).
+  - CI: a packet over a record-only window shows it as recorded, not gated, and counts no change as cleared (negative).
+  - Live, test cluster: one model change in record-only mode, then the same change after the switch to enforce, held. Both records and the config record are quoted.
+- **Rollout.** Clearance release.
+- **User steps.** None.
+
 ## Work packages, G-TF: the Terraform gate {#work-packages-g-tf}
 
 The Terraform gate ships beside the Argo CD gate. It binds a clearance to the saved plan, holds between plan and apply through a CI step, and detects applies that went around it rather than claiming to prevent them. Seven packages. The lab reference is the `network/lab` workspace in jfillman/hangar-infra (S3 backend `<lab state bucket>`, key `network/lab/terraform.tfstate`), which has no CI today. Nothing in Glidepath, Autopilot or Clearance mentions Terraform yet, so every seam below is new.
@@ -1005,6 +1092,8 @@ Shaded cells hold work; a wave's gate is passed only with the live evidence name
 - a new review document is mapped onto the existing series, the way the AWS lessons were;
 - if something fits no series, the managing agent asks the owner with a Strip Board ask, and does not open a series itself.
 
+**Priority (owner, 2026-12-04): the OS wave comes first.** Once the owner approves it (architect board A-18), the managing agent picks OS packages before any other series in the table below. Two kinds of work still come before it: a release already in flight (0.63.0 at the time of writing) and a fix for a live defect. Within the wave the order is the one in [The OS wave](#the-os-wave).
+
 The statuses in every package line were reconciled on 2026-11-28 against merged PRs, the release notes, the code at clearance v0.58.0 and the Strip Board. Lab evidence still counts as done for code that runs unchanged on AWS. Live checks that were owed on hangar-dev are now owed on eks-dev. The table below says what closes each series. Series nearest to closing come first; the managing agent picks work from the top.
 
 | Series | State | What closes it |
@@ -1040,7 +1129,54 @@ Lab-only items dropped with the lab, so they are not owed on AWS: R-4's leftover
 | N Install and day-2 | N-6, N-7, N-11, N-13 now; N-1, then N-2, N-3, N-8; then N-4, N-9, N-10, N-12; then N-5 (N-14 dropped) | Now; independent of the W-gates (alongside W-34's CMP track) | **A stranger installs it**: quickstart to a verified packet in under an hour from the guide alone (ten minutes scripted), a standard install on AWS green in doctor, a gated upgrade (N-6e), and a clean uninstall |
 | SDK Gate SDK and subject kinds | SDK-1; then SDK-2, SDK-3, SDK-9; then SDK-4, SDK-8, SDK-13; then SDK-5, SDK-6 (Terraform), SDK-14; then SDK-10, SDK-11, SDK-7; SDK-12 on a trigger | Now; independent of the W-gates; shares N-3 and N-4 with the N-series | **A kind the core has never seen**: a third-party gate written from the guide passes conformance with no core release; Terraform runs on the generic engine with identical decisions on the live lab; a packet prints three kinds side by side and verifies offline |
 | AW Lessons from the AWS install | AW-3 and AW-9 first (the two open bugs); AW-1, AW-4, AW-8, AW-11, AW-12, AW-13 now; AW-2 and AW-5 after AW-1; AW-6 after AW-3; AW-7 after AW-3 and the I-87 release, before W-62's eks-prod gate; AW-10 after its decision | Now; independent of the W-gates | **A rebuild needs no hand step**: one AWS cluster rebuilt from an empty account by install.md alone, every app Healthy, a release through every gate with two approvers and no break-glass, its record reaching `healthy` |
-| Later | O-6, P-3 hosted page, P-5, I-2, I-3, A-2, A-8, A-10, C-9, C-12, C-13, C-16b, C-17, G-TF-6, G-ARGO-10 (f to h), SDK-12, R-8's two open defects, section 13 | A paying partner, a second accepting firm, ten opted-in tenants, or the roadmap's phase 4 and 5 triggers |  |
+| OS OpenShift platform support | First N-15, G-ARGO-11, G-ARGO-13, SDK-15, C-27 (in parallel; N-18 once Apron sets its own values); then G-ARGO-12, N-16, N-17; then N-19 and the gate. SDK-16 on its trigger | **Top priority from the owner's approval (A-18, 2026-12-04 proposal)**; independent of the W-gates. Needs the OpenShift test cluster (owner step, see [The OS wave](#the-os-wave)) for its live checks | **Gated on OpenShift**: on the OpenShift test cluster, installed from published charts by `docs/install-openshift.md` alone: every Clearance pod runs under `restricted-v2`; an `InferenceService` model change synced by OpenShift GitOps is held at tier 2, cleared by a named person signed in through OIDC, and admitted; the same change in record-only mode is recorded as "would hold" and nothing blocks; a person's direct `oc apply` into a protected namespace appears as an out-of-band exception; a packet from that chain and the Clearance images both verify on a machine with no network |
+| Later | O-6, P-3 hosted page, SDK-16 until its trigger, the OS wave's Later list, P-5, I-2, I-3, A-2, A-8, A-10, C-9, C-12, C-13, C-16b, C-17, G-TF-6, G-ARGO-10 (f to h), SDK-12, R-8's two open defects, section 13 | A paying partner, a second accepting firm, ten opted-in tenants, or the roadmap's phase 4 and 5 triggers |  |
+
+### The OS wave: OpenShift platform support (2026-12-04) {#the-os-wave}
+
+**Status: proposal, 2026-12-04. Waiting on the owner's approval (architect board A-18).** Nothing in this wave is built before that.
+
+**Goal.** Clearance installs on Red Hat OpenShift, including single-node OpenShift, as an outside user would install it, and gates the platform's changes through OpenShift GitOps: OpenShift's own cluster configuration, OpenShift AI (KServe model serving), the GPU operator, and a vendor AI platform installed on the cluster (Cohere North is the first). The first install is advisory: everything is recorded and nothing blocks, because a single-node cluster has no high availability.
+
+**What the code says today (clearance 52a4f57, read 2026-12-04; nothing run on OpenShift).**
+
+| Area | Today | Effect on OpenShift | Package |
+| --- | --- | --- | --- |
+| Pod security | UID, GID and fsGroup 65532 hard-coded in all five charts' helpers, no value to omit them | Refused by the default `restricted-v2` SCC | N-15 |
+| Exposure | Gateway API `HTTPRoute` only, `parentRefs` required | No OpenShift `Route` or `Ingress` | N-15 |
+| Images | Per-chart `image.repository` on ghcr.io, no `global.` values; keyless cosign signatures, no published key or bundle | A mirror needs one value per image; images can't be verified offline | N-16 |
+| Admission policy | Not in any chart: `providers/argocd/crd/admission.yaml` is rendered by Apron; the controller identity `argocd-apps:argocd-application-controller` is hard-coded | An outside user has no packaged policy. **This is also a boundary leak**: a piece of the gate only Hangar's installer provides | G-ARGO-11 |
+| Argo CD plugin | A repo-server sidecar installed by upstream `argo-cd` chart values, running as UID 999, Argo CD 3.4 to 3.6 | OpenShift GitOps configures the repo-server through its `ArgoCD` resource; 1.21 ships Argo CD 3.4, 1.20 ships 3.3; a fixed UID is refused | G-ARGO-12 |
+| Advisory mode | The admission policy has Warn (`gate.enforce: false`) and grant expiry has audit-only, but the plugin has no record-only mode: a hold always blocks the sync | Can't run a first phase that blocks nothing | G-ARGO-13 |
+| Kinds | Tiers in Go, classes in embedded `opclass.json`; an unknown kind is tier 2, class `availability`; cluster scope is not considered; no OpenShift, KServe or GPU kinds | Model changes and SCC or cluster-config changes get generic tiers and reasons | SDK-15 |
+| Audit | observe-k8s takes the kube-apiserver audit webhook over mTLS, or EKS, GKE and AKS export files | OpenShift does not let you set kube-apiserver flags; out-of-band changes go unseen | N-17 |
+| Neutral defaults | observe-k8s defaults name Hangar's controllers and kinds (`observe-hangar`, `RolloutWatch`, crossplane, calico, kube-prometheus-stack, the `argocd` namespace) | Wrong noise rules on any non-Hangar cluster; a boundary leak | N-18 |
+| CI identity | The GitHub Actions issuer is a constant; no other CI issuer is accepted | `clearance register` cannot run from GitLab CI | C-27 |
+| Already fine | Any Kubernetes kind is gated; static-key evidence signing works offline; `clearance attest verify` takes a private Fulcio and Rekor trust root; people approve through the core API and the web UI with any one OIDC issuer; Postgres can be external or CloudNativePG | No change | none |
+
+**Supported versions.** OpenShift 4.19 or later (OpenShift AI 3.x needs it), OpenShift GitOps 1.21 or later (Argo CD 3.4). OpenShift GitOps 1.20 (Argo CD 3.3) is not supported by the plugin today; supporting it would be a separate package if a user needs it.
+
+**Order.**
+1. In parallel, no dependencies: N-15, G-ARGO-11, G-ARGO-13, SDK-15, C-27. N-18 as soon as Hangar's Apron sets its own observe-k8s values (the architect asks the Hangar architect).
+2. G-ARGO-12 (needs N-15 and G-ARGO-11), N-16 (needs the owner's answer to OS-Q2), N-17 (starts with its research step).
+3. N-19, the install guide, written while installing the test cluster from scratch, then the wave gate.
+4. SDK-16 when its trigger fires.
+
+The packages the first advisory install cannot do without are N-15, G-ARGO-11, G-ARGO-12, G-ARGO-13, SDK-15 and N-19. N-16 matters only on a disconnected cluster, N-17 adds out-of-band detection, C-27 adds CI registration from GitLab, and N-18 is boundary hygiene. If the wave has to be cut, cut from the end of that list.
+
+**The OpenShift test cluster.** Every live check in this wave runs on an OpenShift cluster that belongs to the project, never on a user's cluster. The proposal (OS-Q3): OpenShift Local (CRC) on the owner's Mac mini (Apple M4 Pro, 12 cores, 48 GB), given about 10 CPUs and 32 GB. It carries OpenShift GitOps, a Postgres, the KServe CRDs (enough to gate `InferenceService` objects; full OpenShift AI is not expected to fit on CRC, which is unverified) and the OpenShift Logging collector for N-17. CI keeps using kind; the render tests in N-15 and G-ARGO-11 stand in for OpenShift there. If CRC cannot hold it, the fallback is single-node OpenShift on AWS, started only for a gate run, which costs money and needs the owner's approval.
+
+**Boundary check.** The wave keeps to the rule. Every package is a generic platform feature of the core, installed from published charts and images. Two packages remove existing leaks: G-ARGO-11 (the admission policy only Apron rendered) and N-18 (Hangar names in observe-k8s defaults). No new value, default or identifier names Hangar. New API groups, labels and annotations take the product domain (`productDomain`, N-7), never `hangar.io`. Hangar is touched twice, both times by its own architect's choice: N-18 needs Apron to set its own observe-k8s values before the release that changes the defaults, and after G-ARGO-11 Apron may stop rendering the admission policy itself. The governance of North's agents is out of scope (architect board A-12, 2026-12-01): it would need a gateway-neutral decision contract, never Autopilot.
+
+**Open questions for the owner.**
+
+| Id | Question | Proposal | Strip |
+| --- | --- | --- | --- |
+| OS-Q1 | Should an unknown cluster-scoped kind default to tier 3? | Keep 2 as the product default so existing installs don't change; the OpenShift preset sets 3 | A-18 |
+| OS-Q2 | How do Clearance's images verify offline? | Publish each image's Sigstore bundle and the trusted root with every release, so `cosign verify --offline` works with no new key. A long-lived release key only if a user's policy demands one | A-20 |
+| OS-Q3 | Where is the OpenShift test cluster? | OpenShift Local on the Mac mini; single-node OpenShift on AWS only if that fails | A-19 |
+
+**Later, not in this wave.** GitLab merge-request status checks (an MR-side gate, GitLab Ultimate's external status checks), after C-27. The governance of a vendor platform's agents: a gateway-neutral AuthZEN decision contract for `tool.call` and `model.call` any MCP gateway can call, and an importer for the platform's audit logs, on the trigger in A-12 (the vendor says an outside system can approve actions or export its logs). A cross-resource rule that explains RBAC escalation (a new ServiceAccount bound to a powerful ClusterRole); every RBAC kind is already tier 3, so this changes the reason, not the decision. Red Hat certification of the charts (needs UBI images and a Red Hat partner membership).
 
 ### Parallel tracks and who runs what
 
@@ -1948,6 +2084,8 @@ The retired doc was read in full on 2026-11-20 (revision 181). Its list of open 
 
 All six asks listed here on 2026-11-20 (Y-35, Y-36, Y-38, Y-39, Y-40, Y-41) are answered on the [Strip Board](https://claude.ai/artifact/7bptZqWD7RdUDxyR4TQ8o9) as of 2026-11-22. No decision for this spec is waiting on the owner.
 
+**2026-12-04: three decisions wait on the owner for [the OS wave](#the-os-wave)**, on the architect board (https://claude.ai/artifact/QWfh3wX6zQ6CsvDtZsGBzg): A-18 approve the wave (with OS-Q1), A-19 the OpenShift test cluster (OS-Q3), A-20 how Clearance's images verify offline (OS-Q2).
+
 ## Decided 2026-11-22: provenance of commits made outside a pull request {#decided-provenance-outside-pr}
 
 **What happened.** On 2026-11-22, flight-api's first gated prod release (gitops-flight-api#48) was denied with `DG-PROVENANCE`. The release range held 9 commits that no merged pull request contains:
@@ -2444,6 +2582,108 @@ C-15 is a dependency of the production profile, not of this gate.
 | N-Q5 | Enrollment identity binding outside Kubernetes (the AWS collector on Lambda or ECS) | N-4 | The caller's IAM role, verified by the core through STS `GetCallerIdentity` presigned requests, as Vault's AWS auth does | Proceed, confirm in the design step |
 | N-Q6 | An operator, ever | N-14 | Not first, and never for the core's own state | **Decided 2026-11-28 (owner): no operator.** N-14 dropped |
 
+### N-15 · OpenShift-ready charts: platform-assigned IDs and a Route
+<!-- pkg status=proposal wave=OS -->
+
+Model: sonnet. Part of [the OS wave](#the-os-wave).
+
+- **Repos.** clearance (`charts/*`, CI, docs).
+- **Depends on.** None.
+- **Build.**
+  - **IDs from the platform.** Each chart's pod and container security contexts come from one helper that reads `podSecurity.ids: fixed|platform`. `fixed`, the default, renders today's 65532 unchanged. `platform` omits `runAsUser`, `runAsGroup` and `fsGroup`, so OpenShift's `restricted-v2` SCC assigns them from the namespace's range. Everything else stays in both modes: `runAsNonRoot`, `readOnlyRootFilesystem`, drop ALL capabilities, `allowPrivilegeEscalation: false`, seccomp `RuntimeDefault`. All five charts: `clearance` (api, core, grc, slack, web, the verify page), `clearance-argocd-agent` (agent and grant expiry), `clearance-observe-k8s`, `clearance-observe-aws`, `clearance-witness`.
+  - **Writable paths.** Every path a process writes (queues, caches, temp) is a mounted volume an arbitrary UID can write. OpenShift runs the process with group 0, so an image directory that must be writable is owned by group 0 and group-writable. A test runs each image as a random UID with group 0.
+  - **Exposure.** `route.enabled` renders a `route.openshift.io/v1` Route (edge or re-encrypt TLS, host from values), and `ingress.enabled` renders a `networking.k8s.io/v1` Ingress, each beside the existing HTTPRoute. `parentRefs` is required only when the HTTPRoute is on. The verify page gets the same three choices.
+  - **Checks.** A CI render test with `podSecurity.ids: platform` asserts that no chart's output sets a fixed ID, a hostPath, privilege or an added capability. kubeconform validates the Route against OpenShift's schema.
+  - **Docs.** Each chart's README and `values.schema.json`.
+- **Done when.**
+  - CI: platform-mode renders of all five charts contain no `runAsUser`, `runAsGroup` or `fsGroup` (test).
+  - CI: default renders are byte-identical to today's (diff in the PR), so no existing install changes.
+  - Live, test cluster: every Clearance pod is Running in a namespace with only the default SCC, and `oc get pod -o jsonpath='{.metadata.annotations.openshift\.io/scc}'` prints `restricted-v2` for each (quoted).
+  - Live: `curl https://<route>/readyz` returns 200 through the Route (quoted).
+  - Negative, live: with `ids: fixed` the pods are refused by SCC admission (event quoted).
+- **Rollout.** Clearance release. No Hangar change: defaults are unchanged.
+- **User steps.** None beyond the test cluster.
+
+### N-16 · Mirror-ready charts, and images that verify offline
+<!-- pkg status=proposal wave=OS depends=N-15 -->
+
+Model: sonnet. Part of [the OS wave](#the-os-wave). Builds the first half of N-12's image work; N-12 keeps `clearance mirror` and the managed-cluster readers.
+
+- **Repos.** clearance (`charts/*`, `.github/workflows/release.yaml`, docs).
+- **Depends on.** N-15 (same chart helpers). The owner's answer to OS-Q2.
+- **Build.**
+  - **One registry value.** `global.imageRegistry` and `global.imagePullSecrets` in every chart replace the registry part of every image the chart renders, including the plugin and wait images the agent chart's NOTES and values hand to Argo CD (`CLEARANCE_WAIT_IMAGE`). A per-image `repository` still wins when set.
+  - **Image list.** Each release attaches a manifest of every image and chart by digest (the format N-12 names), so a mirror can be filled from one file.
+  - **Offline verification**, as OS-Q2 decides. The proposal: the release workflow keeps its keyless signatures, and also publishes each image's Sigstore bundle and the trusted root it verified against. `cosign verify --offline --bundle ... --trusted-root ...` then needs no network and no new key.
+  - **Docs.** `docs/verify-images.md`: verifying online, offline, and from a mirror (an `ImageDigestMirrorSet` on OpenShift).
+- **Done when.**
+  - CI: a render with `global.imageRegistry: mirror.example:5000` leaves no `ghcr.io` reference in any chart's output, including the wait image (test, negative).
+  - Release: on a machine with networking off, each image of the release verifies with the published bundle and root (output quoted).
+  - Live, test cluster: an install from a local mirror registry, with egress to ghcr.io blocked, comes up Running.
+- **Rollout.** Clearance release.
+- **User steps.** If OS-Q2 chooses a release key: create it where the owner decides, and add it to the release workflow's secrets.
+
+### N-17 · Audit on OpenShift, through the cluster log forwarder
+<!-- pkg status=proposal wave=OS -->
+
+Model: haiku for step 1, sonnet for step 2. Part of [the OS wave](#the-os-wave).
+
+- **Repos.** clearance (`providers/observe-k8s`, its chart, docs).
+- **Depends on.** O-3 (done). Shares the reader design of N-12.
+- **Build.**
+  1. **Research, recorded in `docs/observe-k8s.md`.** On the test cluster's OpenShift version, confirm: that OpenShift Logging's `ClusterLogForwarder` can send the `audit` input's kube-apiserver and openshift-apiserver sources to an `http` output with only the collector installed (no log store); the payload format (one JSON object per line or an array, and the envelope fields the collector adds); TLS and auth (client certificate, bearer token); delivery (at least once, buffering, what is lost if the receiver is down); and whether the API server audit profile `WriteRequestBodies` records the request bodies O-3's attribution needs. If the forwarder cannot do this, stop and report. A node-level reader of `/var/log/kube-apiserver/audit.log` is the fallback, and it is the owner's decision, not built here.
+  2. **A forwarder reader.** observe-k8s accepts the forwarder's batches on an HTTPS endpoint, authenticated by client certificate (or a projected token if step 1 shows certificates cannot be used). A batch is acknowledged only after it is in the durable queue. Events normalise to the same shape as the webhook's, with `sourceVerified` stated honestly for this source. Events are deduplicated by `auditID`, since delivery is at least once.
+  3. **Chart and docs.** Receiver values, an example `ClusterLogForwarder`, and the audit profile to set on OpenShift's `APIServer` resource.
+- **Done when.**
+  - Live, test cluster: a person's `oc apply` into a protected namespace appears as an out-of-band exception within two minutes, with actor and diff (record quoted).
+  - Live: a Secret change appears with the key named and no value in any record (O-3's Secret rule holds).
+  - Live: with the forwarder's output stopped, the coverage route reports a blind window, not a clean one.
+  - CI: a replayed batch creates no duplicate; a client without the right certificate is refused (negative).
+- **Rollout.** Clearance release.
+- **User steps.** None beyond the test cluster; the managing agent installs the Logging operator's collector there.
+
+### N-18 · Product-neutral observe-k8s defaults
+<!-- pkg status=proposal wave=OS -->
+
+Model: sonnet. Part of [the OS wave](#the-os-wave). Finishes, for observation, what N-7 does for names.
+
+- **Repos.** clearance (`charts/clearance-observe-k8s`, `internal/observe/pipeline/default.yaml`, `internal/boundary`, docs).
+- **Depends on.** Hangar's Apron setting its own observe-k8s values first (the architect arranges it with the Hangar architect), so Hangar's render does not change.
+- **Build.**
+  - The default rule set is named `observe-default`. Its noise list holds only upstream Kubernetes control-plane controllers.
+  - Hangar's entries leave the defaults: the `RolloutWatch` composite kind, the crossplane subject, `kube-prometheus-stack-operator`, `calico-cni-plugin`, and the comments that name Hangar clusters.
+  - The Argo CD application-controller identity becomes one value, `argocd.applicationControllerServiceAccount`, read by the default pipeline and by G-ARGO-11's policy, in place of the hard-coded `argocd` namespace.
+  - `grantAPI` and the annotation names follow `productDomain` (N-7).
+  - `internal/boundary`'s test extends to chart `values.yaml` files and embedded default rules, and fails on a Hangar name.
+- **Done when.**
+  - CI: adding `hangar` to a default fails the boundary test (negative).
+  - Hangar's render is unchanged once Apron sets its values (diff, from the Hangar side).
+  - Live, test cluster: with the OpenShift GitOps controller's identity set, its writes for tracked Applications are attributed, not out-of-band.
+- **Rollout.** Apron's PR first (Hangar), then the Clearance release.
+- **User steps.** None.
+
+### N-19 · The OpenShift install guide, written by installing
+<!-- pkg status=proposal wave=OS depends=N-15,G-ARGO-11,G-ARGO-12,G-ARGO-13,SDK-15 -->
+
+Model: sonnet for the docs; the managing agent runs the install itself. Part of [the OS wave](#the-os-wave).
+
+- **Repos.** clearance (`docs/install-openshift.md`, `docs/examples/openshift/`).
+- **Depends on.** N-15, G-ARGO-11, G-ARGO-12, G-ARGO-13 and SDK-15 released. N-16 and N-17 join the guide when they land.
+- **Build.** A guide written while installing on a freshly reset test cluster, every command run and every value used:
+  - prerequisites and supported versions (OpenShift 4.19+, OpenShift GitOps 1.21+);
+  - Postgres (the user's own, or CloudNativePG from OperatorHub);
+  - the people's OIDC issuer (the user's identity provider, for example Okta);
+  - the charts with the OpenShift values (platform IDs, Route), the plugin on OpenShift GitOps, the admission policy;
+  - protecting the OpenShift AI, GPU operator and cluster-config Applications;
+  - the advisory phase (record-only plugin, Warn admission), then moving to enforce after a clean Warn window (N-series decision of 2026-11-28);
+  - break-glass, the support bundle (N-11 when built), sizing on a shared GPU node (requests and limits, no GPU), and uninstall (N-13 when built).
+  `docs/examples/openshift/` holds a values file per chart and an example `ArgoCD` resource.
+- **Done when.**
+  - The wave gate (see [the OS wave](#the-os-wave)) passes on a test cluster installed from the guide alone, with the evidence quoted in the PR.
+  - A reader who has not seen Clearance could follow it: the managing agent gives it to a fresh subagent with no other context, which reports every step it could not follow, and each one is fixed.
+- **Rollout.** Docs only.
+- **User steps.** Reset the test cluster for the from-scratch run, if the managing agent cannot.
+
 ## Work packages, SDK-series: the gate SDK and subject kinds as data {#work-packages-sdk}
 
 Added 2026-11-28 from the owner's proposal "Clearance gate SDK and subject kinds: spec" (Claude Doc, 2026-11-25). The package ids SDK-1 to SDK-8 are the proposal's own, so the doc and this spec match. SDK-9 to SDK-14 are new here.
@@ -2822,6 +3062,55 @@ The series is independent of the W-gates. It shares N-4 (enrollment scopes) and 
 | SDK-Q4 | Cap gates without per-item enforcement | SDK-4 | No cap: levels in the record, minimums set by policy per tier | Proceed |
 | SDK-Q5 | Naming and governance of kinds | SDK-2, SDK-7 | Reverse-DNS names; the reserved first-party prefix is the reverse of the domain decided in N-Q2 (`dev.clearance.*` is a placeholder until then); a registry when there are several publishers | Follows N-Q2: waits on the owner's domain name only |
 | SDK-Q6 | Move Argo CD's tiering into a pack | SDK-6 | Only on a perfect replay; otherwise keep it in Go behind SDK-1's mapping | Proceed on the evidence |
+
+### SDK-15 · OpenShift, OpenShift AI and GPU kinds
+<!-- pkg status=proposal wave=OS -->
+
+Model: sonnet. Part of [the OS wave](#the-os-wave). The kinds are built-in data now, because SDK-2's packs are not built. SDK-6 later moves them into a first-party pack with the rest of the Argo CD kinds.
+
+- **Repos.** clearance (`internal/gate/opclass.json`, the tier tables in `internal/gate`, I-1's class list, docs).
+- **Depends on.** None.
+- **Build.**
+  - **Match on group and kind**, not on kind alone, so that a Kyverno `ClusterPolicy` and NVIDIA's `ClusterPolicy` are told apart. Today's kind-only entries keep their meaning: a table test proves no existing fixture changes tier.
+  - **Tier 3, platform configuration:**
+    - OpenShift cluster configuration in `config.openshift.io` (ClusterVersion, APIServer, OAuth, Authentication, Proxy, Network, Image, Ingress);
+    - `machineconfiguration.openshift.io` (MachineConfig, MachineConfigPool, KubeletConfig);
+    - `security.openshift.io` SecurityContextConstraints;
+    - Operator Lifecycle Manager (Subscription, InstallPlan, CatalogSource, OperatorGroup, ClusterServiceVersion), and CustomResourceDefinition if not already;
+    - OpenShift AI's DataScienceCluster and DSCInitialization;
+    - NVIDIA's `nvidia.com` ClusterPolicy (the GPU operator).
+  - **Tier 2, with a new class `model-change`** added to I-1's versioned class list: KServe's `serving.kserve.io` InferenceService, ServingRuntime, ClusterServingRuntime, InferenceGraph, LLMInferenceService and LLMInferenceServiceConfig.
+  - **Tier 2, class `exposure`:** `route.openshift.io` Route.
+  - **Fields:**
+    - A change to `nvidia.com/gpu` requests or limits on any workload is tier 2, class capacity.
+    - An InferenceService change to `storageUri`, `runtime` or `modelFormat` puts the old and new values in the decision's reason, so the approver reads "model changed from X to Y".
+  - **Unknown cluster-scoped kinds.** A setting for their tier, default 2 (today's behaviour). The OpenShift values preset sets 3 (OS-Q1).
+  - **Docs.** A table of every kind with its tier, class and why, and how a repo's `clearance.yaml` raises them.
+- **Done when.**
+  - CI: a fixture per kind maps to its tier, class and rule (table test).
+  - CI: the two `ClusterPolicy` kinds get their own classes (negative).
+  - CI: a `storageUri` change's reason names the old and new values.
+  - Live, test cluster with the KServe CRDs: an InferenceService `storageUri` change synced by OpenShift GitOps is held at tier 2 with that reason, and an SCC change is held at tier 3 for the tier-3 approvers (records quoted).
+- **Rollout.** Clearance release. The new class and setting are additions to the published contract; the architect records them in the consumer contract.
+- **User steps.** None.
+
+### SDK-16 · A vendor AI platform's kinds: Cohere North (on a trigger)
+<!-- pkg status=proposal wave=OS depends=SDK-15 -->
+
+Model: haiku for the inventory, sonnet for the build. Part of [the OS wave](#the-os-wave), on a trigger.
+
+- **Trigger.** The owner has the vendor's install artefacts for Kubernetes (Helm chart, operator bundle or manifests) and its upgrade procedure. Until then this package does not start.
+- **Repos.** clearance (kind data, fixtures, docs).
+- **Depends on.** SDK-15.
+- **Build.**
+  - An inventory of every object the artefacts install: kind, scope, and the fields that change behaviour (image versions, model selection, GPU requests, egress and external connectivity, RBAC, any integration or connector configuration that is a Kubernetes object).
+  - The kinds go into the tier and class tables the way SDK-15's did. Fixtures come from the vendor's real render, with no customer values.
+  - A doc says what Clearance gates (installs, upgrades and the Kubernetes-level configuration, through GitOps) and what it does not: configuration administered in the vendor's own console, and its agents' actions (Later, per A-12).
+- **Done when.**
+  - CI: the vendor render's fixtures tier as documented.
+  - Live, if the platform can run on the test cluster: a version upgrade synced by OpenShift GitOps is held at tier 3 with its reason. If it cannot run there, a render-only check, stated as render-only.
+- **Rollout.** Clearance release.
+- **User steps.** Provide the artefacts, and confirm that their licence allows using them as test fixtures.
 
 ## Work packages, AW-series: lessons from the AWS install {#work-packages-aw}
 
