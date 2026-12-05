@@ -26,7 +26,7 @@ Nov 2, 2026 · @James
 
 **Revised 2026-11-20, one spec.** This Spec Sheet is now the one Clearance and Autopilot build spec. The earlier Claude Doc was compared with it: its accepted text holds nothing that this spec lacks, and its open suggestions list was empty. The new final section, [Outstanding suggestions and decisions](#outstanding-suggestions-and-decisions), lists the open decisions waiting on the owner.
 
-**Revised 2026-12-04, OpenShift platform support (owner: top priority).** The owner made OpenShift a supported platform for the core (architect board A-11, 2026-12-01), made it the top priority on 2026-12-04, and exempted it from the [No new series](#how-to-use-this-spec) rule. It is a new series, [OS: OpenShift platform support](#work-packages-os) (OS-1 to OS-11), appended after the last section so every existing section number holds, with one row in the waves table. Its packages are `proposal` until the owner approves them on the architect board (A-18). Nothing already merged changes.
+**Revised 2026-12-04, OpenShift platform support (owner: top priority).** The owner made OpenShift a supported platform for the core (architect board A-11, 2026-12-01), made it the top priority on 2026-12-04, and exempted it from the [No new series](#how-to-use-this-spec) rule. It is a new series, [OS: OpenShift platform support](#work-packages-os) (OS-1 to OS-11), appended after the last section so every existing section number holds, with one row in the waves table. The owner approved it on 2026-12-05 (A-18 a). Nothing already merged changes.
 
 ## How to use this spec {#how-to-use-this-spec}
 
@@ -1007,7 +1007,7 @@ Shaded cells hold work; a wave's gate is passed only with the live evidence name
 - a new review document is mapped onto the existing series, the way the AWS lessons were;
 - if something fits no series, the managing agent asks the owner with a Strip Board ask, and does not open a series itself.
 
-**Exception and priority (owner, 2026-12-04).** The no-new-series rule does not apply to the OpenShift work, which is the [OS series](#work-packages-os). Once the owner approves it (architect board A-18), the managing agent picks OS packages before any series in the table below. Two kinds of work still come first: a release already in flight (0.63.0 at the time of writing) and a fix for a live defect. Within the series the order is the one in its Order section.
+**Exception and priority (owner, 2026-12-04).** The no-new-series rule does not apply to the OpenShift work, which is the [OS series](#work-packages-os). Approved 2026-12-05 (A-18 a): the managing agent picks OS packages before any series in the table below. Two kinds of work still come first: a release already in flight (0.63.0 at the time of writing) and a fix for a live defect. Within the series the order is the one in its Order section.
 
 The statuses in every package line were reconciled on 2026-11-28 against merged PRs, the release notes, the code at clearance v0.58.0 and the Strip Board. Lab evidence still counts as done for code that runs unchanged on AWS. Live checks that were owed on hangar-dev are now owed on eks-dev. The table below says what closes each series. Series nearest to closing come first; the managing agent picks work from the top.
 
@@ -1044,7 +1044,7 @@ Lab-only items dropped with the lab, so they are not owed on AWS: R-4's leftover
 | N Install and day-2 | N-6, N-7, N-11, N-13 now; N-1, then N-2, N-3, N-8; then N-4, N-9, N-10, N-12; then N-5 (N-14 dropped) | Now; independent of the W-gates (alongside W-34's CMP track) | **A stranger installs it**: quickstart to a verified packet in under an hour from the guide alone (ten minutes scripted), a standard install on AWS green in doctor, a gated upgrade (N-6e), and a clean uninstall |
 | SDK Gate SDK and subject kinds | SDK-1; then SDK-2, SDK-3, SDK-9; then SDK-4, SDK-8, SDK-13; then SDK-5, SDK-6 (Terraform), SDK-14; then SDK-10, SDK-11, SDK-7; SDK-12 on a trigger | Now; independent of the W-gates; shares N-3 and N-4 with the N-series | **A kind the core has never seen**: a third-party gate written from the guide passes conformance with no core release; Terraform runs on the generic engine with identical decisions on the live lab; a packet prints three kinds side by side and verifies offline |
 | AW Lessons from the AWS install | AW-3 and AW-9 first (the two open bugs); AW-1, AW-4, AW-8, AW-11, AW-12, AW-13 now; AW-2 and AW-5 after AW-1; AW-6 after AW-3; AW-7 after AW-3 and the I-87 release, before W-62's eks-prod gate; AW-10 after its decision | Now; independent of the W-gates | **A rebuild needs no hand step**: one AWS cluster rebuilt from an empty account by install.md alone, every app Healthy, a release through every gate with two approvers and no break-glass, its record reaching `healthy` |
-| OS OpenShift platform support | First OS-1, OS-2, OS-3, OS-4, OS-9 (in parallel; OS-10 once Apron sets its own values); then OS-5, OS-7, OS-8; then OS-6 and the gate. OS-11 on its trigger | **Top priority from the owner's approval (A-18, 2026-12-04 proposal)**; independent of the W-gates. Needs the OpenShift test cluster (owner step, see [The OS wave](#work-packages-os)) for its live checks | **Gated on OpenShift**: on the OpenShift test cluster, installed from published charts by `docs/install-openshift.md` alone: every Clearance pod runs under `restricted-v2`; an `InferenceService` model change synced by OpenShift GitOps is held at tier 2, cleared by a named person signed in through OIDC, and admitted; the same change in record-only mode is recorded as "would hold" and nothing blocks; a person's direct `oc apply` into a protected namespace appears as an out-of-band exception; a packet from that chain and the Clearance images both verify on a machine with no network |
+| OS OpenShift platform support | First OS-1, OS-2, OS-3, OS-4, OS-9 (in parallel; OS-10 once Apron sets its own values); then OS-5, OS-7, OS-8; then OS-6 and the gate. OS-11 on its trigger | **Now: top priority, approved 2026-12-05 (A-18 a)**; independent of the W-gates. Needs the OpenShift test cluster (owner step, see [The OS wave](#work-packages-os)) for its live checks | **Gated on OpenShift**: on the OpenShift test cluster, installed from published charts by `docs/install-openshift.md` alone: every Clearance pod runs under `restricted-v2`; an `InferenceService` model change synced by OpenShift GitOps is held at tier 2, cleared by a named person signed in through OIDC, and admitted; the same change in record-only mode is recorded as "would hold" and nothing blocks; a person's direct `oc apply` into a protected namespace appears as an out-of-band exception; a packet from that chain and the Clearance images both verify on a machine with no network |
 | Later | O-6, P-3 hosted page, OS-11 until its trigger, the OS series' Later list, P-5, I-2, I-3, A-2, A-8, A-10, C-9, C-12, C-13, C-16b, C-17, G-TF-6, G-ARGO-10 (f to h), SDK-12, R-8's two open defects, section 13 | A paying partner, a second accepting firm, ten opted-in tenants, or the roadmap's phase 4 and 5 triggers |  |
 
 ### Parallel tracks and who runs what
@@ -1953,7 +1953,7 @@ The retired doc was read in full on 2026-11-20 (revision 181). Its list of open 
 
 All six asks listed here on 2026-11-20 (Y-35, Y-36, Y-38, Y-39, Y-40, Y-41) are answered on the [Strip Board](https://claude.ai/artifact/7bptZqWD7RdUDxyR4TQ8o9) as of 2026-11-22. No decision for this spec is waiting on the owner.
 
-**2026-12-04: three decisions wait on the owner for [the OS series](#work-packages-os)**, on the architect board (https://claude.ai/artifact/QWfh3wX6zQ6CsvDtZsGBzg): A-18 approve the series (with OS-Q1), A-19 the OpenShift test cluster (OS-Q3), A-20 how Clearance's images verify offline (OS-Q2).
+**2026-12-05:** the three OS-series decisions are answered (A-18 a, A-19 c, A-20 a); see [the OS series](#work-packages-os). No decision for this spec is waiting on the owner.
 
 ## Decided 2026-11-22: provenance of commits made outside a pull request {#decided-provenance-outside-pr}
 
@@ -3128,7 +3128,7 @@ Added 2026-12-04. The owner made OpenShift a supported platform for the core (ar
 
 ### Status
 
-**Proposal, 2026-12-04. Waiting on the owner's approval (architect board A-18).** Nothing in this series is built before that.
+**Approved by the owner, 2026-12-05 (architect board A-18 a): all eleven packages, top priority.** Package lines stay `proposal` until each is built. The test cluster does not exist yet (A-19 c, below), so until it does a package can reach `built` (merged, CI green) but not `done`: its live checks wait.
 
 ### Goal
 
@@ -3175,9 +3175,9 @@ The series keeps to the boundary rule. Every package is a generic platform featu
 
 | Id | Question | Proposal | Strip |
 | --- | --- | --- | --- |
-| OS-Q1 | Should an unknown cluster-scoped kind default to tier 3? | Keep 2 as the product default so existing installs don't change; the OpenShift preset sets 3 | A-18 |
-| OS-Q2 | How do Clearance's images verify offline? | Publish each image's Sigstore bundle and the trusted root with every release, so `cosign verify --offline` works with no new key. A long-lived release key only if a user's policy demands one | A-20 |
-| OS-Q3 | Where is the OpenShift test cluster? | OpenShift Local on the Mac mini; single-node OpenShift on AWS only if that fails | A-19 |
+| OS-Q1 | Should an unknown cluster-scoped kind default to tier 3? | Keep 2 as the product default so existing installs don't change; the OpenShift preset sets 3. **Decided 2026-12-05 (A-18 a): as proposed** | A-18 |
+| OS-Q2 | How do Clearance's images verify offline? | Publish each image's Sigstore bundle and the trusted root with every release, so `cosign verify --offline` works with no new key. A long-lived release key only if a user's policy demands one **Decided 2026-12-05 (A-20 a): bundles and trusted root, no new key** | A-20 |
+| OS-Q3 | Where is the OpenShift test cluster? | OpenShift Local on the Mac mini; single-node OpenShift on AWS only if that fails. **Answered 2026-12-05 (A-19 c): no test cluster yet; the owner is arranging an OpenShift test environment, expected within a few days.** CI-side work proceeds; live checks wait for it | A-19 |
 
 ### Later, not in this series
 
@@ -3327,18 +3327,18 @@ Model: sonnet for the docs; the managing agent runs the install itself. Part of 
 Model: sonnet. Part of [the OS series](#work-packages-os). Builds the first half of N-12's image work; N-12 keeps `clearance mirror` and the managed-cluster readers.
 
 - **Repos.** clearance (`charts/*`, `.github/workflows/release.yaml`, docs).
-- **Depends on.** OS-1 (same chart helpers). The owner's answer to OS-Q2.
+- **Depends on.** OS-1 (same chart helpers).
 - **Build.**
   - **One registry value.** `global.imageRegistry` and `global.imagePullSecrets` in every chart replace the registry part of every image the chart renders, including the plugin and wait images the agent chart's NOTES and values hand to Argo CD (`CLEARANCE_WAIT_IMAGE`). A per-image `repository` still wins when set.
   - **Image list.** Each release attaches a manifest of every image and chart by digest (the format N-12 names), so a mirror can be filled from one file.
-  - **Offline verification**, as OS-Q2 decides. The proposal: the release workflow keeps its keyless signatures, and also publishes each image's Sigstore bundle and the trusted root it verified against. `cosign verify --offline --bundle ... --trusted-root ...` then needs no network and no new key.
+  - **Offline verification**, as decided 2026-12-05 (OS-Q2, A-20 a): the release workflow keeps its keyless signatures, and also publishes each image's Sigstore bundle and the trusted root it verified against. `cosign verify --offline --bundle ... --trusted-root ...` then needs no network and no new key.
   - **Docs.** `docs/verify-images.md`: verifying online, offline, and from a mirror (an `ImageDigestMirrorSet` on OpenShift).
 - **Done when.**
   - CI: a render with `global.imageRegistry: mirror.example:5000` leaves no `ghcr.io` reference in any chart's output, including the wait image (test, negative).
   - Release: on a machine with networking off, each image of the release verifies with the published bundle and root (output quoted).
   - Live, test cluster: an install from a local mirror registry, with egress to ghcr.io blocked, comes up Running.
 - **Rollout.** Clearance release.
-- **User steps.** If OS-Q2 chooses a release key: create it where the owner decides, and add it to the release workflow's secrets.
+- **User steps.** None: no release key (A-20 a).
 
 ### OS-8 · Audit on OpenShift, through the cluster log forwarder
 <!-- pkg status=proposal wave=OS -->
