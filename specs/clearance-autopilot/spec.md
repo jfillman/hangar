@@ -1943,11 +1943,12 @@ Added 2026-11-20 when this Spec Sheet became the one Clearance and Autopilot bui
 
 ### Pending suggestions
 
-The retired doc was read in full on 2026-11-20 (revision 181). Its list of open tracked suggestions was empty, and its comment history was empty, so there is no suggestion to carry over and no row to list (S-1 onward are unassigned). The owner's digest of 2026-11-14 counted 36 pending suggestions on the main spec. They are not open in the doc now; whether they were accepted, rejected or withdrawn is not recorded there, and nothing in the doc's accepted text is missing from this spec. If any of them is still wanted, it can be re-proposed here as an S-n row.
+The retired doc was read in full on 2026-11-20 (revision 181). Its list of open tracked suggestions was empty, and its comment history was empty, so there is no suggestion to carry over from it. S-1 and S-2 below are new, proposed on 2026-12-05 from the OS-5 and OS-6 work. The owner's digest of 2026-11-14 counted 36 pending suggestions on the main spec. They are not open in the doc now; whether they were accepted, rejected or withdrawn is not recorded there, and nothing in the doc's accepted text is missing from this spec. If any of them is still wanted, it can be re-proposed here as an S-n row.
 
 | Id | Section it touches | Proposed change | Why | State |
 | --- | --- | --- | --- | --- |
-| none | none | No open suggestion found in the retired doc | Not stated | none pending |
+| S-1 | [OS-5](#os-5-argo-cd-gate-on-openshift-gitops), [OS-1](#work-packages-os) (the `podSecurity.ids` helper) | Add OS-14: the PreSync wait Job takes the platform's IDs under `podSecurity.ids: platform`, so it runs under `restricted-v2`. The admission rule and the exception scan key on the plugin's label, not on UID 65532. Full draft in [specs/plans/os-wait-job-and-dns-proposal.md](../plans/os-wait-job-and-dns-proposal.md#s-1--the-presync-wait-job-runs-under-the-restricted-v2-scc) | Found by OS-5 and OS-6. The wait Job still hard-codes UID and GID 65532, which `restricted-v2` refuses, so enforce mode cannot run on OpenShift until it is fixed | proposed, for the owner's decision |
+| S-2 | [OS-6](#work-packages-os) (the chart's NetworkPolicy DNS egress) | Add OS-15: a DNS egress rule for the `openshift-dns` namespace on ports 53 and 5353 in the `openshift` preset, with the default unchanged. Full draft in [specs/plans/os-wait-job-and-dns-proposal.md](../plans/os-wait-job-and-dns-proposal.md#s-2--the-charts-dns-egress-allows-the-openshift-dns-port) | Found by OS-6. The chart allows port 53 only, and OpenShift DNS is documented to listen on 5353 (not tested). Pods cannot resolve names under default-deny egress without a workaround | proposed, for the owner's decision |
 
 ### Open decisions
 
