@@ -5,12 +5,12 @@ import { u } from '../../lib/url';
 const c = (p = '') => u(`clearance/${p}`);
 const mail = (plan: string) => `mailto:james@hangarplatform.dev?subject=${encodeURIComponent(`Clearance ${plan}`)}`;
 ---
-<Layout title="Pricing" page="pricing" description="Clearance pricing: open enforcement for free, paid plans for hosted, signed, anchored assurance. Metered on governed production scope, never per seat.">
+<Layout title="Pricing" description="Open enforcement, paid assurance. Clearance's plans, priced on governed production scope and on how long your evidence has to hold up." page="pricing">
   <section class="page-hero" style="text-align:center">
     <div class="clr-wrap">
       <p class="kicker">Pricing</p>
       <h1 class="display" style="margin-left:auto;margin-right:auto">Open enforcement. <em>Paid</em> assurance.</h1>
-      <p class="sub center">The controller, the provenance detector, the classifier, the record schema and the verifier are open source. You pay for keeping the assurance current: hosted, witnessed, retained, mapped to your controls, and delivered to the people who have to believe it. Audit firms pay nothing.</p>
+      <p class="sub" style="margin-left:auto;margin-right:auto">The gate runs free in your cluster. You pay for how long your evidence has to hold up and for getting it to the people who have to believe it. Priced per governed production scope, never per seat. Agents don't have seats.</p>
     </div>
   </section>
 
@@ -22,41 +22,39 @@ const mail = (plan: string) => `mailto:james@hangarplatform.dev?subject=${encode
         <p class="price">Free</p>
         <p class="per">Apache 2.0</p>
         <ul>
-          <li>Open controller, binding plugin and admission policy</li>
-          <li>Provenance detector and classifier</li>
-          <li>Local recorder, 30-day retention</li>
-          <li><code>clearance verify</code>: you keep your evidence and can prove it to anyone, by hand</li>
+          <li>The core, the gate and every provider, in your cluster</li>
+          <li>Web UI and Slack approvals</li>
+          <li>Your own recorder: you keep the evidence</li>
+          <li><code>clearance verify</code>, to prove it to anyone by hand</li>
         </ul>
-        <a class="btn btn-ghost" href={c('design-partners/')}>Get early access</a>
+        <a class="btn btn-ghost" href="https://github.com/jfillman/clearance">Get it on GitHub</a>
       </div>
       <div class="plan pop">
         <span class="badge">Most teams</span>
         <h3>Team</h3>
         <p class="for">One compliance scope.</p>
-        <p class="price">$1,500<small> to $2,500 / mo</small></p>
+        <p class="price">$500<small> to $1,000 / mo</small></p>
         <p class="per">per governed scope</p>
         <ul>
           <li>Hosted recorder, 1-year retention</li>
           <li>Witnesses you don't run</li>
           <li>SOC 2 change-management packet</li>
-          <li>Chat approvals</li>
+          <li>One live verification link for a vendor-risk review</li>
           <li>Ledger anchoring at included volume</li>
-          <li>Everything in Community</li>
         </ul>
         <a class="btn btn-solid" href={mail('Team')}>Talk to us <span class="arr">→</span></a>
       </div>
       <div class="plan">
         <h3>Business</h3>
         <p class="for">Several scopes or frameworks.</p>
-        <p class="price">$5,000<small> to $8,000 / mo</small></p>
+        <p class="price">$3,000<small> to $5,000 / mo</small></p>
         <p class="per">multi-scope</p>
         <ul>
-          <li>Retention configurable to 7 years</li>
+          <li>Retention up to 7 years</li>
           <li>PCI DSS and ISO 27001 mappings</li>
-          <li>Tower console plugin</li>
-          <li>Attested exports, metered anchoring</li>
-          <li>Assurance providers: automatic delivery per engagement, acceptance receipts in the ledger</li>
-          <li>A trust page built from receipts, for vendor-risk reviews</li>
+          <li>Packets delivered to your auditor, receipts back on the record</li>
+          <li>Verification links included, and a trust page built from receipts</li>
+          <li>Attested exports</li>
         </ul>
         <a class="btn btn-ghost" href={mail('Business')}>Talk to us</a>
       </div>
@@ -66,58 +64,54 @@ const mail = (plan: string) => `mailto:james@hangarplatform.dev?subject=${encode
         <p class="price">From $100k<small> / yr</small></p>
         <p class="per">annual</p>
         <ul>
-          <li>Self-hosted GitHub App</li>
-          <li>Air-gapped recorder, offline anchoring</li>
-          <li>Custom control mappings</li>
-          <li>Direct audit-firm integrations</li>
-          <li>Data residency, named support</li>
+          <li>Self-hosted GitHub App, air-gapped recorder</li>
+          <li>7 years plus legal hold</li>
+          <li>Custom mappings, direct audit-firm integrations</li>
+          <li>Evidence continuity, written into the contract</li>
+          <li>Supported release lines from 1.0, named support</li>
         </ul>
         <a class="btn btn-ghost" href={mail('Regulated')}>Talk to us</a>
       </div>
     </div>
+
     <div class="plan wide" data-reveal>
+      <span class="badge">The other side of the table</span>
       <div>
-        <span class="badge still">For the other side of the table</span>
         <h3>Auditor</h3>
-        <p class="for">Audit firms and readiness assessors.</p>
+        <p class="for" style="min-height:0">Audit firms and readiness assessors.</p>
       </div>
       <ul>
-        <li>Verification tool</li>
-        <li>Witness operation</li>
-        <li>Packet intake, in your format</li>
-        <li>One-click acceptance that signs a receipt into the ledger</li>
+        <li>The verifier and witness operation</li>
+        <li>Packet intake and the sampling call</li>
+        <li>One-click acceptance, signed onto the record</li>
+        <li>Never a seat, an account or a fee to verify</li>
       </ul>
       <div class="wide-cta">
         <p class="price">Free</p>
         <p class="per">always</p>
-        <a class="btn btn-ghost" href={mail('Auditor')}>Talk to us</a>
+        <a class="btn btn-ghost btn-sm" href={mail('for auditors')}>Talk to us</a>
       </div>
     </div>
-    <p class="note center" style="text-align:center;margin-top:1.4rem">Indicative design-partner pricing in USD: hypotheses to test with the first customers, not benchmarks. Verification is always free, and so is everything on the auditor's side.</p>
+    <p class="note center mt-2" style="text-align:center">Indicative design-partner prices in USD, set against what a GRC lead already pays for compliance tooling. They're hypotheses we're testing with buyers, not a rate card. Add-on: PCI DSS or ISO 27001 mapping on Team, $5,000 a year each.</p>
   </section>
 
   <section class="sec">
     <div class="clr-wrap">
-      <div class="stats" data-reveal>
-        <div class="stat"><b>$0</b><span>to verify a packet, for anyone, forever</span></div>
-        <div class="stat"><b>0</b><span>seats to count: agents don't have seats</span></div>
-        <div class="stat"><b>&lt; 1 s</b><span>added to routine tier 0 and 1 changes</span></div>
-        <div class="stat"><b>1 hr</b><span>target from Helm install to first cleared change</span></div>
+      <div class="sec-head center" data-reveal>
+        <p class="kicker">What the price follows</p>
+        <h2 class="h2">You pay for how long your evidence has to <em>hold up</em>.</h2>
       </div>
-    </div>
-  </section>
-
-  <section class="sec">
-    <div class="clr-wrap">
-      <div class="cols" data-reveal>
-        <div>
-          <p class="kicker">The meter</p>
-          <h2 class="h2" style="font-size:clamp(1.8rem,2.6vw + 0.6rem,2.6rem)">Priced on governed production <em>scope</em>. Never per seat.</h2>
+      <div data-reveal>
+        <div class="hold" aria-hidden="true">
+          <div style="height:70px"><b>30 days</b><span>Trial</span></div>
+          <div style="height:120px"><b>1 year</b><span>Team</span></div>
+          <div style="height:190px"><b>7 years</b><span>Business</span></div>
+          <div style="height:230px"><b>7 + hold</b><span>Regulated</span></div>
         </div>
-        <div>
-          <p>Per-developer pricing punishes adoption, and agents don't have seats anyway. Clearance meters the production scope it governs, and the contract defines "environment" once, with you, so a confusing meter never becomes a procurement objection.</p>
-          <p>What you're paying for: less time reconciling evidence, finding production changes nobody can trace, one enforcement model across repositories and clusters, evidence that flows into the GRC and SIEM tools you already use, and routine changes that keep moving fast.</p>
+        <div class="hold-base">
+          <span>Prove it works</span><span>One audit cycle</span><span>A PCI lookback</span><span>Litigation and examiners</span>
         </div>
+        <p class="sr-only">Retention by plan: 30 days on a trial, 1 year on Team, up to 7 years on Business, and 7 years plus legal hold on Regulated.</p>
       </div>
     </div>
   </section>
@@ -126,20 +120,17 @@ const mail = (plan: string) => `mailto:james@hangarplatform.dev?subject=${encode
     <div class="clr-wrap">
       <div class="sec-head center" data-reveal>
         <p class="kicker">Questions</p>
-        <h2 class="h2">Before you <em>file</em> the flight plan.</h2>
+        <h2 class="h2">Before you file the <em>flight plan</em>.</h2>
       </div>
       <div class="faq" data-reveal>
-        <details open><summary>Will Clearance get us through our audit?</summary><p>Clearance helps you enforce your own change-control policy and assemble evidence for the controls that apply to you. Which evidence satisfies those controls is up to your policy, your scope and your auditor. It never promises an audit outcome, and it never calls its output a certification.</p></details>
-        <details><summary>Does a standard require an AI approval gate?</summary><p>No, and Clearance won't tell you one does. SOC 2 CC8.1, PCI DSS 6.5.1 and ISO 27001 A.8.32 set objectives: production changes are authorized, tested and traceable. Agents make that harder to show, which is the problem Clearance solves.</p></details>
-        <details><summary>What if Clearance goes down on a Friday afternoon?</summary><p>You decide per tier. The defaults let routine tier 0 and 1 changes proceed and hold tier 2 and 3, so an outage never blocks a routine deploy and always holds a secret rotation. Every degraded-mode change is recorded and shows up in the packet's exceptions.</p></details>
-        <details><summary>Do you need our prompts and source code?</summary><p>No. Intent is redacted by default to a task reference and a secret-scrubbed summary. Records stay in your tenant. Anything shared across customers is opt-in and aggregate only.</p></details>
-        <details><summary>Which platforms are supported?</summary><p>The first release covers GitHub, Argo CD and Kubernetes, with Kyverno or OPA for policy and any OIDC identity provider. Flux and GitLab come when a design partner needs them. Paths Clearance can't see are reported as coverage unavailable, never skipped.</p></details>
-        <details><summary>Why is the auditor side free?</summary><p>Because the product is the position between you and the people who have to believe your evidence, and that position only exists if the people on the other side use it. An audit firm that has verified one witnessed packet and signed one receipt tends to ask the next client why theirs isn't. Charging them for the tool would be charging the ledger for its own witnesses.</p></details>
-        <details><summary>Are these prices final?</summary><p>No. They're hypotheses, set as bands and tested with design partners. The meter stays: governed production scope, never seats. Retention, self-hosting and direct firm integrations cost real engineering time, so they're priced as bands and add-ons rather than folded into a flat fee.</p></details>
-        <details><summary>Why is the controller open source?</summary><p>A gate a security team can't read is a gate they won't install, and open verification is what makes the ledger a ledger. The paid plans are the hosted, retained, anchored, mapped and supported parts.</p></details>
+        <details><summary>Will Clearance get us through our audit?</summary><p>It helps you enforce your own change policy and assemble the evidence for it. Whether that evidence satisfies a control is up to your policy, your scope and your auditor. Clearance never promises an audit outcome and never calls its output a certification.</p></details>
+        <details><summary>What stays open source?</summary><p>The core, the gate and its providers, the record schema and the verifier. A feature released in the open stays there under the same licence, and verifying a record never needs an account or a paid service. The paid plans are the hosted, retained, witnessed and delivered parts.</p></details>
+        <details><summary>Why is the auditor side free?</summary><p>Because the product is the position between you and the people who have to believe your evidence, and that only works if they use it. An auditor who has verified one packet tends to ask the next client why theirs isn't verifiable.</p></details>
+        <details><summary>What if Clearance disappears?</summary><p>Your evidence stays verifiable anyway. The records are on your storage, the export format and the verifier are open, and the witnessed proofs are public. Regulated contracts put that in writing.</p></details>
+        <details><summary>Are these prices final?</summary><p>No. They're bands we're testing with design partners. The meter stays: governed production scope, with "environment" defined once in the contract. Never seats.</p></details>
       </div>
     </div>
   </section>
 
-  <Closer title="Fly a <em>six-week</em> pilot." />
+  <Closer title="Start with a <em>pilot</em>." text="Six weeks on your own pipeline. A design-partner pilot is how these prices get tested, and how your auditor gets an early look at the packet." />
 </Layout>

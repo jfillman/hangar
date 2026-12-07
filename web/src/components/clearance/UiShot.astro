@@ -1,0 +1,13 @@
+---
+// A still of the real Clearance web UI (clearance-ui 0.3.0, rendered from its own views over sample Skyport
+// data). Both themes are shipped; the one that matches the page's theme shows.
+import { u } from '../../lib/url';
+interface Props { name: string; alt: string; w?: number; h?: number; eager?: boolean }
+const { name, alt, w = 2160, h = 1245, eager = false } = Astro.props;
+const src = (t: string) => u(`media/clearance/ui/${name}-${t}.webp`);
+const loading = eager ? 'eager' : 'lazy';
+---
+<span class="uishot">
+  <img class="ui-l" src={src('light')} width={w} height={h} alt={alt} loading={loading} decoding="async" />
+  <img class="ui-d" src={src('dark')} width={w} height={h} alt="" aria-hidden="true" loading={loading} decoding="async" />
+</span>

@@ -1,393 +1,150 @@
 ---
 import Layout from '../../layouts/Clearance.astro';
-import Closer from '../../components/clearance/Closer.astro';
 import Descent from '../../components/clearance/Descent.astro';
-import { u } from '../../lib/url';
-const c = (p = '') => u(`clearance/${p}`);
-const shot = (f: string) => u(`media/clearance/${f}`);
-const lanes = [
-  ['AGENT', 80], ['GITHUB APP', 220], ['GATE', 360], ['HUMAN', 500], ['ARGO · ADMISSION', 640], ['RECORDER', 780], ['LEDGER', 920],
-] as const;
-const msgs: [number, number, number, string, string?, boolean?][] = [
-  [80, 220, 112, 'pull request opened'],
-  [220, 360, 150, 'provenance + rendered tree'],
-  [360, 220, 188, 'check: tier 2, with the reason'],
-  [360, 500, 226, 'approval request'],
-  [500, 360, 264, 'clears · IdP subject'],
-  [360, 640, 302, 'grant: tree root · objects · env · policy · approver'],
-  [360, 780, 334, 'decision recorded', 'muted'],
-  [640, 780, 420, 'sync result via CDEvents'],
-  [780, 920, 456, 'hash committed, witnessed', undefined, true],
+import RecordLayers from '../../components/clearance/RecordLayers.astro';
+import Clearinghouse from '../../components/clearance/Clearinghouse.astro';
+import Verify from '../../components/clearance/Verify.astro';
+import ChatApproval from '../../components/clearance/ChatApproval.astro';
+import UiShot from '../../components/clearance/UiShot.astro';
+import Closer from '../../components/clearance/Closer.astro';
+
+const tiers = [
+  { t: 'T0', n: 'Routine', w: 'Docs, tests, dev and preview', who: 'Policy, at once', c: 'var(--clr)' },
+  { t: 'T1', n: 'Standard', w: 'Image bumps with CI green, small diffs', who: 'Policy, if checks hold', c: 'var(--sky)' },
+  { t: 'T2', n: 'Sensitive', w: 'Config, replicas, network policy, flags', who: 'One owner', c: 'var(--accent)' },
+  { t: 'T3', n: 'Critical', w: 'Secrets, RBAC, IAM, migrations', who: 'Two people, one from outside the team. Never automatic', c: 'var(--bad)' },
+];
+
+const doors = [
+  { k: 'ARGO', b: 'Argo CD sync', s: 'A render-time plugin binds the tree; admission refuses anything without a matching grant.', st: 'built' },
+  { k: 'GH', b: 'GitHub deployments', s: "Clearance's GitHub App is a deployment protection rule and a check on every PR.", st: 'built' },
+  { k: 'TF', b: 'Terraform plans', s: 'Hold the saved plan in CI, prove it before apply. Or plug in as an HCP Terraform run task.', st: 'built' },
+  { k: 'CI', b: 'Any CI', s: 'clearance register reports what a pipeline deploys, signed by its own OIDC token. GitHub Actions and GitLab.', st: 'built' },
+  { k: 'OBS', b: 'The side doors', s: 'Kubernetes audit and CloudTrail collectors catch what went around the gate and list it.', st: 'unverified' },
+  { k: 'OCP', b: 'OpenShift GitOps', s: 'Restricted-SCC charts, Routes and KServe model kinds. Built, waiting on its first live cluster.', st: 'unverified' },
+];
+
+const tour = [
+  { id: 'clearances', label: 'Clearances', alt: 'Clearances: what is holding, what cleared by policy and by people, and the tier mix for the day', text: "What's holding, what cleared and who cleared it. Tiers 0 and 1 never wait for anyone." },
+  { id: 'detail', label: 'A held change', alt: 'A tier 3 change to a Secret on baggage-api holding for one approver from security, with the tree, policy and object it binds to', text: 'Why this tier, who proposed it, what it binds to, and who still has to clear it. The proposer can never be the approver.' },
+  { id: 'map', label: 'Coverage map', alt: 'The coverage map: deployment, sync and plan gates guarding a production cluster and an AWS account, with the observers watching them', text: 'Every gate, every protected target and every observer on one page, with what needs attention pulled to the front.' },
+  { id: 'coverage', label: 'Coverage', alt: 'Coverage: feed health by day, and the changes that were seen but not cleared, each with its class and resolution', text: 'What Clearance saw and did not clear, and how healthy its feeds were. A scope with an unhealthy feed is never reported clean.' },
+  { id: 'evidence', label: 'Evidence', alt: 'Evidence: every decision as a record with its tier, rule and checkpoint state', text: 'One record per decision, each checkpointed into the witnessed log. Nothing on this page can edit them.' },
 ];
 ---
-<Layout title="How it works" page="how" description="How Clearance clears a change end to end: provenance, tiering on the rendered diff, the clearance token, three layers in Argo CD, gate providers, and what happens when something fails.">
-  <style>
-    .route-dot { offset-path: path('M80 120 H915'); animation: ride 7s cubic-bezier(.45,0,.55,1) infinite; }
-    @keyframes ride { 0% { offset-distance: 0%; opacity: 0; } 5% { opacity: 1; } 55% { offset-distance: 60.5%; } 70% { offset-distance: 60.5%; } 95% { opacity: 1; } 100% { offset-distance: 100%; opacity: 0; } }
-    .gate-pulse { animation: gp 7s ease-in-out infinite; transform-origin: 600px 120px; transform-box: view-box; }
-    @keyframes gp { 0%, 52% { fill: var(--raised); } 58%, 68% { fill: var(--accent-soft); } 72%, 100% { fill: var(--clr-soft); } }
-    @media (prefers-reduced-motion: reduce) { .route-dot, .gate-pulse { animation: none; } .route-dot { display: none; } }
-  </style>
-
+<Layout title="How it works" description="The gate, the doors it guards, the record it writes and the people it goes to. Plus a tour of the real Clearance web UI." page="how">
   <section class="page-hero">
     <div class="clr-wrap">
       <p class="kicker">How it works</p>
       <h1 class="display">Every change holds short until it's <em>cleared</em>.</h1>
-      <p class="sub">The first release covers one route, end to end: GitHub to Argo CD to Kubernetes, for the environments you declare protected. Other paths, like a secret rotation or a Terraform apply, join through gate providers. Anything still outside is reported as coverage unavailable, in the record and in the packet, rather than quietly left out.</p>
+      <p class="sub">Clearance decides and records. Your pipeline, Argo CD and the API server do the enforcing, so nothing gets rebuilt and nothing new sits in the hot path for routine changes.</p>
     </div>
   </section>
 
-  <section class="clr-wrap" data-reveal>
-    <figure class="fig">
-      <svg viewBox="0 0 1000 350" role="img" aria-label="A change taxis from pull request through provenance and classification to the gate. Policy clears tiers 0 and 1; tiers 2 and 3 wait for a named human. Admission checks every rendered object against its grant before the cluster applies it, and every step lands in the evidence record.">
-        <defs>
-          <marker id="hw-a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="var(--rule-strong)"/></marker>
-          <marker id="hw-r" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="var(--bad)"/></marker>
-          <marker id="hw-g" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="var(--clr)"/></marker>
-        </defs>
-        <text x="20" y="36" font-size="17" fill="var(--ink)" font-weight="500">No change reaches the cluster without a clearance bound to it</text>
-        <g fill="none" stroke="var(--rule-strong)" stroke-width="1.4" marker-end="url(#hw-a)">
-          <path d="M140 120 H172"/><path d="M315 120 H347"/><path d="M490 120 H537"/>
-          <path d="M600 182 V212"/>
-        </g>
-        <g fill="none" stroke="var(--clr)" stroke-width="1.6" marker-end="url(#hw-g)">
-          <path d="M663 120 H702"/><path d="M835 120 H862"/><path d="M665 238 H768 V147"/>
-        </g>
-        <path d="M535 238 H80 V149" fill="none" stroke="var(--bad)" stroke-width="1.4" stroke-dasharray="5 4" marker-end="url(#hw-r)"/>
-        <g fill="var(--raised)" stroke="var(--rule-strong)" stroke-width="1.3">
-          <rect x="20" y="94" width="120" height="52" rx="10"/>
-          <rect x="175" y="94" width="140" height="52" rx="10"/>
-          <rect x="350" y="94" width="140" height="52" rx="10"/>
-          <rect x="535" y="214" width="130" height="48" rx="10"/>
-          <rect x="705" y="94" width="130" height="52" rx="10"/>
-        </g>
-        <polygon class="gate-pulse" points="600,58 663,120 600,182 537,120" fill="var(--raised)" stroke="var(--accent)" stroke-width="2"/>
-        <rect x="865" y="94" width="118" height="52" rx="10" fill="var(--clr-soft)" stroke="var(--clr)" stroke-width="2"/>
-        <g font-size="13.5" fill="var(--ink)" text-anchor="middle">
-          <text x="80" y="117">Pull request</text><text x="80" y="134" font-size="11.5" fill="var(--muted)">agent or person</text>
-          <text x="245" y="117">Provenance</text><text x="245" y="134" font-size="11.5" fill="var(--muted)">with a confidence</text>
-          <text x="420" y="117">Classify</text><text x="420" y="134" font-size="11.5" fill="var(--muted)">tier + policy verdict</text>
-          <text x="600" y="116" font-weight="600">Hold short</text><text x="600" y="133" font-size="11.5" fill="var(--muted)">policy clears?</text>
-          <text x="600" y="236">Named human</text><text x="600" y="252" font-size="11.5" fill="var(--muted)">not the initiator</text>
-          <text x="770" y="117">Admission</text><text x="770" y="134" font-size="11.5" fill="var(--muted)">grant covers object?</text>
-          <text x="924" y="117" font-weight="600">Applied</text><text x="924" y="134" font-size="11.5" fill="var(--muted)">protected cluster</text>
-        </g>
-        <g font-size="11.5">
-          <text x="683" y="108" text-anchor="middle" fill="var(--clr)" class="mono">T0–1</text>
-          <text x="610" y="202" fill="var(--accent)" class="mono">T2–3</text>
-          <text x="776" y="200" fill="var(--clr)">cleared</text>
-          <text x="300" y="230" fill="var(--bad)">denied: back to the author, with the reason</text>
-        </g>
-        <circle class="route-dot" r="7" fill="var(--clr)" stroke="var(--raised)" stroke-width="2"/>
-        <rect x="20" y="284" width="963" height="52" rx="10" fill="color-mix(in srgb, var(--sky) 9%, transparent)" stroke="var(--sky)" stroke-width="1.2"/>
-        <text x="38" y="306" font-size="11" class="mono" fill="var(--sky)">EVIDENCE RECORD · EVERY STEP</text>
-        <text x="38" y="325" font-size="12.5" fill="var(--ink)">provenance · tier · policy version · approver · rendered tree · outcome · coverage and assurance state, witnessed</text>
-        <g stroke="var(--sky)" stroke-width="1" stroke-dasharray="2 4" opacity="0.7">
-          <path d="M245 146 V284"/><path d="M420 146 V284"/><path d="M770 146 V284"/><path d="M924 146 V284"/>
-        </g>
-      </svg>
-      <figcaption>Route · 01 of 04 · One change through the gate</figcaption>
-    </figure>
-  </section>
-
-  <section class="sec">
+  <section class="sec" id="gate">
     <div class="clr-wrap">
       <div class="sec-head" data-reveal>
-        <p class="kicker">The pieces</p>
-        <h2 class="h2">Where each instrument <em>runs</em>.</h2>
+        <p class="stop-n">01 · THE GATE</p>
+        <h2 class="h2">Bind, hold, admit, <em>record</em>.</h2>
+        <p class="sub">The tier comes from what the rendered change touches and where it lands, never from what an agent says it intended. Your <code>clearance.yaml</code> can only tighten it.</p>
       </div>
-      <div class="cmp table-wrap" data-reveal>
-        <table>
-          <thead><tr><th>Component</th><th>Job</th><th>Runs</th><th>Leans on</th></tr></thead>
-          <tbody>
-            <tr><td>Provenance detector</td><td>Tags pull requests and commits; posts the check; registers as a GitHub deployment protection rule</td><td>GitHub App, hosted by default</td><td>Checks API, commit signatures, agent metadata, CI attestations</td></tr>
-            <tr><td>Classifier and policy gate</td><td>Computes the tier; asks the policy engine; writes the decision and its reason</td><td>Your cluster</td><td>Kyverno or OPA, <code>clearance.yaml</code></td></tr>
-            <tr><td>Binding plugin</td><td>Renders and hashes the tree, stamps the grant on every object, injects the wait, can fail generation on tier 3</td><td>argocd-repo-server sidecar</td><td>Argo CD Config Management Plugin</td></tr>
-            <tr><td>Controller</td><td>Verifies each token and materializes a <code>ClearanceGrant</code>; a reconciler diffs live state for drift</td><td>Your cluster</td><td>Kubernetes, ValidatingAdmissionPolicy (CEL)</td></tr>
-            <tr><td>Gate providers</td><td>Bring other change paths under one record: native, federated or observed</td><td>Controller packages</td><td>Argo CD, Infisical, Spacelift, HCP Terraform, cloud audit logs</td></tr>
-            <tr><td>Recorder</td><td>Append-only, signed record of every clearance event</td><td>Your cluster or hosted</td><td>Postgres (CloudNativePG), object storage</td></tr>
-            <tr><td>Signer and ledger</td><td>Keyless signing; record hashes in a transparency log; checkpoints countersigned by consistency-proof witnesses</td><td>Clearance service</td><td>Sigstore, Tessera, C2SP witness formats</td></tr>
-            <tr><td>Packet job</td><td>A date range to JSON, CSV and PDF, with control mappings and coverage</td><td>Recorder, batch</td><td>Mappings as versioned data</td></tr>
-            <tr><td>Surfaces</td><td>Checks, chat approvals, the console</td><td>GitHub, Slack, Tower</td><td>Backstage plugin</td></tr>
-            <tr><td>Identity</td><td>Approver identity through OIDC; subject and issuer recorded</td><td>Your IdP</td><td>Dex, Okta, Entra</td></tr>
-          </tbody>
-        </table>
+      <div class="mini-ladder" data-reveal>
+        {tiers.map((t) => <div style={`--c:${t.c}`}><b>{t.t} · {t.n.toUpperCase()}</b><span>{t.who}</span><small>{t.w}</small></div>)}
       </div>
+      <Descent />
     </div>
   </section>
 
-  <section class="sec">
+  <section class="sec" id="doors">
     <div class="clr-wrap">
       <div class="sec-head" data-reveal>
-        <p class="kicker">The clearance token</p>
-        <h2 class="h2">An approval tied to a PR number can be <em>outflown</em>. One tied to the rendered tree can't.</h2>
-        <p class="sub">In GitOps, a new image tag and an edited ConfigMap are the same kind of event: a commit that renders to a different set of objects. So a clearance never binds to the image. It binds to the rendered desired state, at three levels, in a signed, short-lived token that also names the target, the policy version, the tier and the approvers. The recorder keeps the nonce so a token can't be replayed.</p>
+        <p class="stop-n">02 · THE DOORS</p>
+        <h2 class="h2">One gate. Every way into <em>production</em>.</h2>
+        <p class="sub">A gate that covers app deploys and not infrastructure gives your GRC lead a coverage statement they can't forward. So the same tiers and the same record cover each path.</p>
       </div>
-      <div class="personas" data-reveal>
-        <div class="persona"><span class="eyebrow">Level 1 · the commit</span><h3>What the approver saw.</h3><p>The git revision in the pull request, exactly as reviewed.</p></div>
-        <div class="persona"><span class="eyebrow">Level 2 · the tree root</span><h3>The real subject.</h3><p>Every rendered object canonicalized and hashed, then the sorted hashes hashed into one root. A config-only change is a new root with the image unchanged inside it.</p></div>
-        <div class="persona"><span class="eyebrow">Level 3 · each object</span><h3>What admission checks.</h3><p>Kind, namespace, name and rendered hash per object. The changed ConfigMap admits, the unchanged Deployment admits, anything not listed is refused.</p></div>
-        <div class="persona"><span class="eyebrow">Cross-reference · the image</span><h3>A link, not the binding.</h3><p>Image digests ride along as extra subjects, so a supply-chain verifier can walk from build provenance to clearance.</p></div>
+      <div class="doors" data-reveal>
+        {doors.map((d) => (
+          <div class="door"><span class="dk">{d.k}</span><div><b>{d.b}</b><small>{d.s}</small><span class={`chip ${d.st === 'built' ? 'built' : 'draft'}`}>{d.st === 'built' ? 'Built' : 'Built, not live-verified'}</span></div></div>
+        ))}
       </div>
-      <div class="sec-head mt-2" data-reveal>
-        <p class="sub">Tiering reads the same tree. Clearance diffs it against the last cleared tree for that app and environment: a Secret or ClusterRole appearing is tier 3 however small the edit, replicas or a NetworkPolicy is tier 2, a log level is tier 1, and any change to an Argo Application is tier 3 because it changes the gated path.</p>
-      </div>
-      <figure class="fig" data-reveal>
-        <svg viewBox="0 0 1000 590" role="img" aria-label="Sequence across seven lanes: agent, GitHub App, gate, human, Argo and admission, recorder, ledger. A tier 2 change is held, cleared by a human, bound to its rendered tree, admitted, applied and witnessed. In the alternate path a force-push renders a new tree, no grant covers it, and an exception is recorded.">
-          <defs>
-            <marker id="sq-a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="var(--muted)"/></marker>
-            <marker id="sq-r" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="var(--bad)"/></marker>
-          </defs>
-          {lanes.map(([name, x]) => (
-            <g>
-              <rect x={x - 60} y="40" width="120" height="30" rx="8" fill="var(--paper-2)" />
-              <text x={x} y="59" text-anchor="middle" font-size="10.5" class="mono" fill="var(--muted)">{name}</text>
-              <line x1={x} y1="72" x2={x} y2="575" stroke="var(--rule-strong)" stroke-dasharray="3 5" />
-            </g>
-          ))}
-          {msgs.map(([a, b, y, label, tone, below]) => (
-            <g>
-              <path d={`M${a + (b > a ? 4 : -4)} ${y} H${b + (b > a ? -6 : 6)}`} fill="none" stroke={tone ? 'var(--rule-strong)' : 'var(--muted)'} stroke-width="1.3" marker-end="url(#sq-a)" />
-              <text x={(a + b) / 2 + (below ? 12 : 0)} y={below ? y + 17 : y - 7} text-anchor="middle" font-size="12" fill={tone ? 'var(--muted)' : 'var(--ink)'}>{label}</text>
-            </g>
-          ))}
-          <rect x="603" y="352" width="74" height="48" rx="7" fill="var(--accent-soft)" stroke="var(--accent)" stroke-width="1.5"/>
-          <text x="640" y="372" text-anchor="middle" font-size="11" fill="var(--ink)">render · bind</text>
-          <text x="640" y="388" text-anchor="middle" font-size="11" fill="var(--ink)">admit · apply</text>
-          <rect x="743" y="436" width="74" height="26" rx="7" fill="var(--sky-soft)" stroke="var(--sky)" stroke-width="1.5"/>
-          <text x="780" y="453" text-anchor="middle" font-size="11" fill="var(--ink)">sign record</text>
-          <rect x="282" y="198" width="72" height="20" rx="6" fill="var(--raised)" stroke="var(--rule-strong)"/>
-          <text x="318" y="212" text-anchor="middle" font-size="10.5" fill="var(--ink)">tier 2 · hold</text>
-          <line x1="20" y1="492" x2="980" y2="492" stroke="var(--bad)" stroke-dasharray="6 4"/>
-          <text x="22" y="485" font-size="10.5" class="mono" fill="var(--bad)">ALTERNATE · TREE CHANGED AFTER APPROVAL</text>
-          <path d="M84 520 H598" fill="none" stroke="var(--bad)" stroke-width="1.3" marker-end="url(#sq-r)"/>
-          <text x="340" y="513" text-anchor="middle" font-size="12" fill="var(--ink)">force-push: a new tree renders at sync</text>
-          <rect x="600" y="508" width="80" height="24" rx="6" fill="var(--raised)" stroke="var(--bad)" stroke-width="1.5"/>
-          <text x="640" y="524" text-anchor="middle" font-size="11" fill="var(--bad)">no grant fits</text>
-          <path d="M684 556 H774" fill="none" stroke="var(--bad)" stroke-width="1.3" marker-end="url(#sq-r)"/>
-          <text x="730" y="549" text-anchor="middle" font-size="12" fill="var(--ink)">exception recorded</text>
-          <text x="360" y="562" text-anchor="middle" font-size="12" fill="var(--muted)">held · re-evaluated as a new change</text>
-        </svg>
-        <figcaption>Sequence · 02 of 04 · A clearance is bound to the tree that lands</figcaption>
-      </figure>
-    </div>
-  </section>
-
-  <section class="sec">
-    <div class="clr-wrap">
-      <div class="sec-head" data-reveal>
-        <p class="kicker">Inside Argo CD</p>
-        <h2 class="h2">Three layers, each doing the <em>one</em> job it's good at.</h2>
-        <p class="sub">A PreSync hook is the right place to show a wait and the wrong place to enforce one: it lives in the app's own manifests, <code>--strategy apply</code> skips it, and it can't see what it's gating. So a plugin binds at render, the hook shows the wait, and admission enforces at the API server, with no webhook on the hot path.</p>
-      </div>
-      <figure class="fig" data-reveal>
-        <svg viewBox="0 0 1000 400" role="img" aria-label="Three layers in Argo CD. A commit is rendered by the Clearance Config Management Plugin, which binds the tree and stamps a grant on every object. A PreSync hook shows the wait for a human. A ValidatingAdmissionPolicy checks each object against a ClearanceGrant the controller materialized. A sync with strategy apply skips the hook but still meets admission. A kubectl apply by another identity is recorded as out-of-band.">
-          <defs>
-            <marker id="ly-a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="var(--muted)"/></marker>
-            <marker id="ly-g" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="var(--clr)"/></marker>
-            <marker id="ly-r" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="var(--bad)"/></marker>
-            <marker id="ly-m" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="var(--accent)"/></marker>
-          </defs>
-          <rect x="640" y="18" width="200" height="50" rx="10" fill="var(--raised)" stroke="var(--rule-strong)" stroke-width="1.3"/>
-          <text x="740" y="39" text-anchor="middle" font-size="13" fill="var(--ink)">Clearance controller</text>
-          <text x="740" y="56" text-anchor="middle" font-size="11" fill="var(--muted)">verifies token · writes ClearanceGrant</text>
-          <path d="M740 68 V104" fill="none" stroke="var(--muted)" stroke-width="1.3" stroke-dasharray="4 3" marker-end="url(#ly-a)"/>
-          <text x="748" y="90" font-size="10.5" class="mono" fill="var(--muted)">paramKind</text>
-          <g fill="none" stroke="var(--clr)" stroke-width="1.6" marker-end="url(#ly-g)">
-            <path d="M140 160 H176"/><path d="M392 160 H426"/><path d="M602 160 H636"/><path d="M842 160 H871"/>
-          </g>
-          <rect x="20" y="132" width="120" height="56" rx="10" fill="var(--raised)" stroke="var(--rule-strong)" stroke-width="1.3"/>
-          <text x="80" y="156" text-anchor="middle" font-size="13" fill="var(--ink)">Git commit</text>
-          <text x="80" y="173" text-anchor="middle" font-size="11" fill="var(--muted)">the cleared PR</text>
-          <rect x="180" y="106" width="212" height="108" rx="12" fill="var(--clr-soft)" stroke="var(--clr)" stroke-width="1.8"/>
-          <rect x="430" y="106" width="172" height="108" rx="12" fill="var(--raised)" stroke="var(--accent)" stroke-width="1.6" stroke-dasharray="6 4"/>
-          <rect x="640" y="106" width="202" height="108" rx="12" fill="var(--clr-soft)" stroke="var(--clr)" stroke-width="1.8"/>
-          <g font-size="10.5" class="mono">
-            <text x="196" y="128" fill="var(--clr)">1 · BINDS</text>
-            <text x="446" y="128" fill="var(--accent)">2 · SHOWS THE WAIT</text>
-            <text x="656" y="128" fill="var(--clr)">3 · ENFORCES</text>
-          </g>
-          <g font-size="13.5" fill="var(--ink)">
-            <text x="196" y="150">Config Management Plugin</text>
-            <text x="446" y="150">PreSync hook</text>
-            <text x="656" y="150">Admission policy</text>
-          </g>
-          <g font-size="11.5" fill="var(--muted)">
-            <text x="196" y="170">in argocd-repo-server, at render</text><text x="196" y="187">hash the tree, stamp each object</text><text x="196" y="204">tier 3 can fail generation</text>
-            <text x="446" y="170">a Job the plugin injects</text><text x="446" y="187">waits for a named human</text><text x="446" y="204">skippable, never the gate</text>
-            <text x="656" y="170">ValidatingAdmissionPolicy, CEL</text><text x="656" y="187">a valid grant lists this object</text><text x="656" y="204">with this rendered hash</text>
-          </g>
-          <rect x="875" y="132" width="105" height="56" rx="10" fill="var(--raised)" stroke="var(--rule-strong)" stroke-width="1.3"/>
-          <text x="927" y="156" text-anchor="middle" font-size="13" fill="var(--ink)">Protected</text>
-          <text x="927" y="173" text-anchor="middle" font-size="11" fill="var(--muted)">namespace</text>
-          <path d="M286 214 V256 H720 V218" fill="none" stroke="var(--accent)" stroke-width="1.4" stroke-dasharray="5 4" marker-end="url(#ly-m)"/>
-          <text x="300" y="276" font-size="12" fill="var(--ink)"><tspan class="mono" font-size="11">argocd app sync --strategy apply</tspan> skips the hook, and still meets admission</text>
-          <path d="M20 334 H927 V192" fill="none" stroke="var(--bad)" stroke-width="1.4" stroke-dasharray="5 4" marker-end="url(#ly-r)"/>
-          <text x="30" y="326" font-size="12" fill="var(--ink)"><tspan class="mono" font-size="11">kubectl apply</tspan> by another identity: never reaches the plugin or the hook</text>
-          <text x="30" y="358" font-size="11.5" fill="var(--muted)">Not denied by default, because that breaks every emergency. The reconciler records it as out-of-band, or as break-glass when</text>
-          <text x="30" y="375" font-size="11.5" fill="var(--muted)">someone took that path. Want it refused outright? Flip one field.</text>
-        </svg>
-        <figcaption>Layers · 03 of 04 · Argo CD integration, and where each layer can be bypassed</figcaption>
-      </figure>
-      <div class="mt-2" data-reveal><Descent /></div>
-      <div class="cols mt-2" data-reveal>
-        <div><p class="kicker">Neighbours, not rivals</p></div>
+      <div class="feature mt-3" data-reveal>
         <div>
-          <p>Teams running Kargo get Clearance as a promotion step and a verification, with the same token and the same recorder. Argo CD Notifications feeds sync results to the recorder for teams that don't emit CDEvents. Later, an Argo UI extension shows the tier, the approver and a clear button on the application page, approving as the signed-in Argo user. <span class="chip proposal">Proposal</span></p>
+          <h3 class="h2" style="font-size:clamp(1.6rem,2vw + 0.6rem,2.2rem)">Clear it where the team <em>already is</em>.</h3>
+          <p class="sub">Tier 2 clears with one tap in Slack, or in the web UI. Tier 3 and break-glass stay out of chat and need a step-up sign-in. Every approval resolves to a person at your identity provider.</p>
+        </div>
+        <ChatApproval />
+      </div>
+    </div>
+  </section>
+
+  <section class="sec" id="record">
+    <div class="clr-wrap">
+      <div class="sec-head" data-reveal>
+        <p class="stop-n">03 · THE RECORD</p>
+        <h2 class="h2">Every field says whether it was <em>verified</em> or only claimed.</h2>
+        <p class="sub">Records stay on your storage. The witnessed log holds only their hashes, so even the operator can't rewrite history unseen.</p>
+      </div>
+      <RecordLayers />
+    </div>
+  </section>
+
+  <section class="sec" id="receipt">
+    <div class="clr-wrap">
+      <div class="sec-head" data-reveal>
+        <p class="stop-n">04 · THE RECEIPT</p>
+        <h2 class="h2">The packet goes out. The <em>acceptance</em> comes back.</h2>
+        <p class="sub">A date range becomes a packet: changes, approvals, exceptions and a coverage statement, mapped to SOC 2 change management. An auditor samples it and verifies it offline. Their signed acceptance lands on the record, and a vendor-risk reviewer can check the whole thing from one link.</p>
+      </div>
+      <Clearinghouse />
+      <div class="feature mt-3" data-reveal>
+        <Verify />
+        <div>
+          <h3 class="h2" style="font-size:clamp(1.6rem,2vw + 0.6rem,2.2rem)">Check the record without taking <em>our word</em> for it.</h3>
+          <p class="sub">The verifier is open source, needs no account and no network, and names the altered line if there is one. A packet with no witnessed checkpoint never passes.</p>
         </div>
       </div>
     </div>
   </section>
 
-  <section class="sec">
+  <section class="sec" id="tour">
     <div class="clr-wrap">
-      <div class="sec-head" data-reveal>
-        <p class="kicker">Gate providers</p>
-        <h2 class="h2">Not every change is a commit. Every change gets the <em>same</em> record.</h2>
-        <p class="sub">A secret rotates in Infisical. A Terraform plan applies through Spacelift. Each path already has its own approvals, and the humans already trust them there. Clearance doesn't rebuild those. Every path fills one five-part contract, so the tiers, the record and the packet stay the same whatever the route. A provider that can't fill a part says so, in the coverage statement.</p>
+      <div class="sec-head center" data-reveal>
+        <p class="kicker">Tour</p>
+        <h2 class="h2">The real UI, with sample <em>Skyport</em> data.</h2>
       </div>
-      <div class="bento" data-reveal>
-        <div class="tile span-2"><p class="kicker">Native</p><h3>Clearance is the enforcer.</h3><p>It binds, enforces and writes full records. Argo CD first; Flux and Kargo next.</p></div>
-        <div class="tile span-2"><p class="kicker">Federated</p><h3>Your system approves, Clearance proves it.</h3><p>It checks the posture, ingests approvals and applies, matches them to what landed, and attests it was authorized under that system's policy. Infisical, Spacelift, HCP Terraform, GitHub environments, Vault.</p></div>
-        <div class="tile span-2"><p class="kicker">Observed</p><h3>Seen, and said so plainly.</h3><p>No authorization claim, only coverage: which change, by which identity. Cloud audit logs, and anything else you want in the packet.</p></div>
-      </div>
-      <div class="cmp table-wrap mt-2" data-reveal>
-        <table>
-          <thead><tr><th>Contract</th><th>Argo CD · native</th><th>Infisical · federated</th><th>Terraform · federated</th><th>Cloud audit log · observed</th></tr></thead>
-          <tbody>
-            <tr><td>Proposal</td><td>Pull request, rendered tree</td><td>Change request on a protected path</td><td>Plan on a run</td><td>None</td></tr>
-            <tr><td>Bound subject</td><td>Commit, tree root, per-object hashes</td><td>Request id and secret version, never the value or its hash</td><td>Plan digest and state serial</td><td>Resource id and event id</td></tr>
-            <tr><td>Enforcement</td><td>Clearance: plugin and admission</td><td>Infisical's own approval policy</td><td>The platform's approval policy</td><td>None</td></tr>
-            <tr><td>Evidence</td><td>Argo Notifications, CDEvents</td><td>Audit webhooks, change-request API</td><td>Run events, audit trail</td><td>The cloud's audit log</td></tr>
-            <tr><td>Coverage</td><td>Opted-in apps in protected environments</td><td>Paths under hard-enforcement policies</td><td>Stacks with approval policies</td><td>What the log saw; no authorization claim</td></tr>
-          </tbody>
-        </table>
-      </div>
-      <div class="cols mt-2" data-reveal>
-        <div><p class="kicker">Worked through: Infisical</p></div>
-        <div>
-          <p>A rotation never touches git, which is right, and it's why Argo alone would report it as out-of-band. With the Infisical provider, the agent's call passes the Clearance runtime gateway on its way in, which stamps a task id into the change request. Four events in three systems then line up without guessing, and the rotation is attributed instead of flagged.</p>
-          <p>Posture is a finding, not a second approval screen: a secret path a protected environment depends on that isn't under a hard-enforcement policy shows up in the packet as a coverage gap. Infisical comes second, after Argo CD; the rest arrive when a design partner needs them. <span class="chip proposal">Proposal</span></p>
+      <div class="tour" data-tour>
+        <div class="tour-tabs" role="tablist" aria-label="Clearance web UI pages">
+          {tour.map((t, i) => <button type="button" role="tab" id={`tab-${t.id}`} aria-controls={`panel-${t.id}`} aria-selected={i === 0 ? 'true' : 'false'}>{t.label}</button>)}
         </div>
+        {tour.map((t, i) => (
+          <div class="tour-panel" role="tabpanel" id={`panel-${t.id}`} aria-labelledby={`tab-${t.id}`}>
+            <UiShot name={t.id} alt={t.alt} w={t.id === 'detail' ? 2088 : 2160} h={{ clearances: 1245, detail: 592, map: 1200, coverage: 1275, evidence: 1200 }[t.id]} />
+            <p>{t.text}</p>
+          </div>
+        ))}
       </div>
-    </div>
-  </section>
-
-  <section class="sec">
-    <div class="clr-wrap">
-      <div class="sec-head" data-reveal>
-        <p class="kicker">Every ending is written down</p>
-        <h2 class="h2">A clearance ends recorded, denied, invalidated, or as an <em>exception</em>.</h2>
-        <p class="sub">The side states are what make uncertainty visible. A tier 2 or 3 change that Clearance couldn't verify is never reported as cleared.</p>
-      </div>
-      <figure class="fig" data-reveal>
-        <svg viewBox="0 0 1000 330" role="img" aria-label="State machine: proposed, classified, then cleared by policy or awaiting a human, admitted at apply, applied and recorded. Side states: denied, invalidated when the rendered tree changes or the token expires, exceptions for out-of-band changes, break-glass and degraded mode, and coverage unavailable.">
-          <defs><marker id="st-a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="var(--muted)"/></marker></defs>
-          <g fill="none" stroke="var(--muted)" stroke-width="1.3" marker-end="url(#st-a)">
-            <path d="M140 140 H172"/><path d="M302 128 C330 100 330 80 352 78"/><path d="M302 152 C330 180 330 200 352 202"/>
-            <path d="M492 78 C520 80 530 118 552 128"/><path d="M492 202 C520 200 530 160 552 152"/><path d="M712 140 H742"/><path d="M872 140 H892"/>
-            <path d="M422 226 V258"/>
-          </g>
-          <g fill="var(--raised)" stroke="var(--rule-strong)" stroke-width="1.3">
-            <rect x="20" y="116" width="120" height="48" rx="24"/><rect x="175" y="116" width="127" height="48" rx="24"/>
-            <rect x="355" y="56" width="137" height="44" rx="22"/><rect x="355" y="180" width="137" height="44" rx="22"/>
-            <rect x="745" y="116" width="127" height="48" rx="24"/>
-          </g>
-          <rect x="555" y="116" width="157" height="48" rx="24" fill="var(--accent-soft)" stroke="var(--accent)" stroke-width="2"/>
-          <rect x="895" y="116" width="92" height="48" rx="24" fill="var(--clr-soft)" stroke="var(--clr)" stroke-width="2"/>
-          <rect x="365" y="260" width="117" height="40" rx="20" fill="var(--raised)" stroke="var(--bad)" stroke-width="1.5"/>
-          <g font-size="13" fill="var(--ink)" text-anchor="middle">
-            <text x="80" y="145">Proposed</text><text x="238" y="145">Classified</text>
-            <text x="423" y="83">Cleared by policy</text><text x="423" y="207">Awaiting a human</text>
-            <text x="633" y="145" font-weight="600">Admitted at apply</text><text x="808" y="145">Applied</text>
-            <text x="941" y="145" font-weight="600">Recorded</text><text x="423" y="285" fill="var(--bad)">Denied</text>
-          </g>
-          <g font-size="11" fill="var(--muted)"><text x="258" y="106">T0–1</text><text x="258" y="184">T2–3</text><text x="430" y="246">no</text></g>
-          <g font-size="11.5">
-            <rect x="555" y="210" width="157" height="88" rx="10" fill="none" stroke="var(--bad)" stroke-dasharray="4 4"/>
-            <text x="571" y="233" fill="var(--bad)" class="mono" font-size="10.5">INVALIDATED</text>
-            <text x="571" y="253" fill="var(--muted)">tree changed</text><text x="571" y="270" fill="var(--muted)">token expired</text><text x="571" y="287" fill="var(--muted)">re-evaluate</text>
-            <rect x="730" y="210" width="257" height="88" rx="10" fill="none" stroke="var(--accent)" stroke-dasharray="4 4"/>
-            <text x="746" y="233" fill="var(--accent)" class="mono" font-size="10.5">EXCEPTION · ALWAYS RECORDED</text>
-            <text x="746" y="253" fill="var(--muted)">out-of-band change detected</text><text x="746" y="270" fill="var(--muted)">break-glass, named and timed</text><text x="746" y="287" fill="var(--muted)">degraded-mode auto-clear</text>
-            <rect x="20" y="210" width="282" height="88" rx="10" fill="none" stroke="var(--soft)" stroke-dasharray="4 4"/>
-            <text x="36" y="233" fill="var(--soft)" class="mono" font-size="10.5">COVERAGE UNAVAILABLE</text>
-            <text x="36" y="253" fill="var(--muted)">a path Clearance can't see.</text><text x="36" y="270" fill="var(--muted)">Stated in the packet,</text><text x="36" y="287" fill="var(--muted)">never reported as cleared.</text>
-          </g>
-          <text x="20" y="30" font-size="15" fill="var(--ink)" font-weight="500">One clearance, start to finish</text>
-        </svg>
-        <figcaption>State machine · 04 of 04 · One clearance</figcaption>
-      </figure>
-    </div>
-  </section>
-
-  <section class="sec">
-    <div class="clr-wrap">
-      <div class="sec-head" data-reveal>
-        <p class="kicker">When things go wrong</p>
-        <h2 class="h2">Designed for the bad day, <em>not</em> the demo.</h2>
-        <p class="sub">Authorization policy and service availability are separate questions. You choose per tier what happens when Clearance is unreachable; the defaults let tiers 0 and 1 through and hold tiers 2 and 3. A second knob covers the quieter failure: if evidence can't reach a witnessed checkpoint, tier 3 waits.</p>
-      </div>
-      <div class="cmp table-wrap" data-reveal>
-        <table>
-          <thead><tr><th>Failure</th><th>What happens</th><th>Containment</th></tr></thead>
-          <tbody>
-            <tr><td>Clearance is down</td><td>Tiers 2 and 3 hold; tiers 0 and 1 proceed per your outage policy</td><td>Degraded-mode records written on recovery; alert</td></tr>
-            <tr><td>Clearance is compromised</td><td>An attacker could issue tokens</td><td>Grants bind to rendered objects the attacker must also land; short-lived signing identity; two humans on tier 3; issuance shows in the ledger</td></tr>
-            <tr><td>The GitHub App token leaks</td><td>Checks and comments could be forged</td><td>Minimal App permissions; checks are advisory, admission is the gate</td></tr>
-            <tr><td>An approver account is compromised</td><td>A fraudulent tier 2 clearance</td><td>Approver can't be the initiator; tier 3 needs two; IdP MFA; the subject is in the ledger</td></tr>
-            <tr><td>A database admin rewrites history</td><td>Records changed or deleted</td><td>The ledger holds hashes, and witnesses refuse a shorter or rewritten history; <code>clearance verify</code> names the altered line</td></tr>
-            <tr><td>A witness is unreachable</td><td>Records keep being written; no new checkpoint</td><td>Each record carries its assurance state; the packet reports the window; tier 3 waits by default</td></tr>
-            <tr><td>A sync skips the hook (<code>--strategy apply</code>)</td><td>No wait shown in Argo</td><td>Admission still refuses any object no grant covers</td></tr>
-            <tr><td>Someone runs <code>kubectl apply</code></td><td>A change skips Argo entirely</td><td>Recorded as out-of-band, or as break-glass if they took that path; flip one field to deny it outright</td></tr>
-          </tbody>
-        </table>
-      </div>
-    </div>
-  </section>
-
-  <section class="sec">
-    <div class="clr-wrap">
-      <div class="cols" data-reveal>
-        <div>
-          <p class="kicker">Two entry points, one gate</p>
-          <h2 class="h2" style="font-size:clamp(1.8rem,2.6vw + 0.6rem,2.6rem)">Generic first. <em>Native</em> when Autopilot lands.</h2>
-        </div>
-        <div>
-          <p>The generic entry point is a GitHub pull request landing through Argo CD. It's what every team that doesn't run Hangar uses, so it ships first.</p>
-          <p>On a Hangar cluster an agent's work arrives as an Autopilot <code>AgentRun</code>, a Crossplane XR, and the same controller gates it at admission. The runtime tier decides what the run may do; the deployment tier decides what may land. A task id on every runtime record links the call that proposed a change to the clearance that landed it. <span class="chip proposal">Proposal</span></p>
-        </div>
-      </div>
-    </div>
-  </section>
-
-  <section class="sec" style="padding-top:0">
-    <div class="clr-wrap">
-      <figure class="shot" data-reveal>
-        <img src={shot('autopilot-runs.png')} alt="Autopilot's Runs page in Backstage: live runs with spend, and one run's flight log listing every call as Clearance recorded it, including a denied read with its rule id" width="1440" height="1461" loading="lazy" />
-        <figcaption><span class="chip built">Built gateway</span> The native entry point, as Autopilot shows it. Every call a run makes goes through Clearance, and the run's flight log is Clearance's record of it: the session opened as the definition's own identity, the reads allowed, one read denied by R015 with the hint the agent was given, and the model call charged back by weighted tokens.</figcaption>
-      </figure>
-    </div>
-  </section>
-
-  <section class="sec">
-    <div class="clr-wrap">
-      <div class="sec-head" data-reveal>
-        <p class="kicker">Reference deployment</p>
-        <h2 class="h2">Clearance clears its <em>own</em> releases.</h2>
-        <p class="sub">The Hangar lab, a dev and a prod cluster, is the reference deployment and the demo. A clearance product that can't clear its own release isn't credible. Every phase closes with negative tests like these:</p>
-      </div>
-      <ol class="practices" data-reveal>
-        <li><h3>Held, cleared, synced</h3><p>An agent pull request to prod is held, cleared by a human, and syncs. The same change to dev auto-clears in under a second.</p></li>
-        <li><h3>Force-push refused</h3><p>A push after approval renders a tree no grant covers, and admission refuses it. A sync that skips the hook is refused the same way.</p></li>
-        <li><h3>Config tiered by effect</h3><p>A ConfigMap-only change to prod is tiered by its rendered diff and clears with the image digest unchanged.</p></li>
-        <li><h3>Side door caught</h3><p>A direct <code>kubectl apply</code> to prod appears as an out-of-band exception within the scan interval.</p></li>
-        <li><h3>Outage behaves as configured</h3><p>With Clearance stopped, a dev change proceeds and a secret rotation holds. Both are recorded on recovery.</p></li>
-        <li><h3>Verified from the outside</h3><p>A 30-day packet verifies with <code>clearance verify</code> on a machine that can't reach the recorder, against the checkpoints and witness countersignatures.</p></li>
-        <li><h3>History can't shrink</h3><p>Truncate the ledger and re-sign a checkpoint: the witness refuses it. Alter one row: the verifier names the line.</p></li>
-      </ol>
     </div>
   </section>
 
   <Closer />
 </Layout>
+
+<script>
+  document.querySelectorAll<HTMLElement>('[data-tour]').forEach((root) => {
+    root.classList.add('js');
+    const tabs = [...root.querySelectorAll<HTMLButtonElement>('[role=tab]')];
+    const show = (i: number) => tabs.forEach((t, k) => {
+      t.setAttribute('aria-selected', String(k === i));
+      t.tabIndex = k === i ? 0 : -1;
+      const p = document.getElementById(t.getAttribute('aria-controls')!);
+      if (p) p.hidden = k !== i;
+    });
+    tabs.forEach((t, i) => {
+      t.addEventListener('click', () => show(i));
+      t.addEventListener('keydown', (e) => {
+        if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') { const n = (i + (e.key === 'ArrowRight' ? 1 : tabs.length - 1)) % tabs.length; show(n); tabs[n].focus(); }
+      });
+    });
+    show(0);
+  });
+</script>

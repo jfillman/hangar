@@ -1,0 +1,16 @@
+---
+import { u } from '../../lib/url';
+const { to } = Astro.props as { to: string };
+const href = u(`clearance/${to}`);
+---
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="robots" content="noindex, nofollow" />
+    <meta http-equiv="refresh" content={`0; url=${href}`} />
+    <link rel="canonical" href={href} />
+    <title>Moved · Clearance</title>
+  </head>
+  <body><p>This page moved to <a href={href}>{href}</a>.</p></body>
+</html>

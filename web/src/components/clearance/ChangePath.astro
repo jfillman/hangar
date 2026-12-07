@@ -1,0 +1,146 @@
+---
+// The home page's one picture: changes from an agent, an engineer or a pipeline hold short at the gate, land
+// in production bound to what was cleared, and leave a witnessed record that goes out to the people who have
+// to believe it. Drawn as a cockpit panel (dark in both themes). Sized by its viewBox only: no container-unit
+// maths, which Safari resolves to zero inside transforms. Motion pauses under prefers-reduced-motion.
+const sources = [
+  { y: 52, k: 'AGENT', t: 'release-assistant', s: 'opens PR #418' },
+  { y: 132, k: 'ENGINEER', t: 'sam', s: 'merges a values change' },
+  { y: 212, k: 'PIPELINE', t: 'terraform plan', s: 'skyport-prod account' },
+];
+const recips = [
+  { y: 300, k: 'AUDITOR', t: 'Verifies the sample, signs a receipt' },
+  { y: 356, k: 'VENDOR-RISK REVIEWER', t: 'Opens one link, sees one word' },
+  { y: 412, k: 'INSURER', t: 'Reads the monthly statement' },
+];
+// One lane per source: into the change, along the taxiway, hold at the gate, then on to production.
+const lanes = sources.map((s) => `M206 ${s.y + 28} C 236 ${s.y + 28}, 236 160, 268 160 H 584 C 640 160, 680 160, 740 160`);
+---
+<div class="cockpit cpath" role="img" aria-label="Changes from an agent, an engineer and a pipeline hold short at the Clearance gate. Routine ones clear by policy, risky ones wait for named people. What lands in production matches the cleared digest. Every decision goes on a signed, witnessed record that an auditor, a vendor-risk reviewer and an insurer can each verify, and the auditor's acceptance receipt comes back onto the record.">
+  <div class="chrome"><span class="dots"><i></i><i></i><i></i></span><span class="crumb">skyport · <b>change path</b></span><span class="cp-live">LIVE</span></div>
+  <div class="cpath-scroll">
+    <svg viewBox="0 0 1100 470" aria-hidden="true">
+      <defs>
+        <linearGradient id="cp-lane" x1="0" x2="1"><stop offset="0" stop-color="#5fae84" stop-opacity="0.05"/><stop offset="0.55" stop-color="#5fae84" stop-opacity="0.55"/><stop offset="1" stop-color="#5fae84" stop-opacity="0.9"/></linearGradient>
+        <radialGradient id="cp-glow"><stop offset="0" stop-color="#5fae84" stop-opacity="0.45"/><stop offset="1" stop-color="#5fae84" stop-opacity="0"/></radialGradient>
+        <pattern id="cp-grid" width="22" height="22" patternUnits="userSpaceOnUse"><path d="M22 0H0V22" fill="none" stroke="rgba(232,228,220,0.045)"/></pattern>
+      </defs>
+      <rect width="1100" height="470" fill="url(#cp-grid)"/>
+
+      <!-- sources -->
+      {sources.map((s) => (
+        <g transform={`translate(28 ${s.y})`}>
+          <rect width="178" height="56" rx="9" fill="#12161b" stroke="rgba(232,228,220,0.16)"/>
+          <text x="14" y="20" class="m" fill="#8d97a1" font-size="10">{s.k}</text>
+          <text x="14" y="38" fill="#e8e4dc" font-size="14">{s.t}</text>
+          <text x="14" y="51" fill="#8d97a1" font-size="10.5">{s.s}</text>
+        </g>
+      ))}
+
+      <!-- lanes -->
+      {lanes.map((d) => <path d={d} fill="none" stroke="url(#cp-lane)" stroke-width="2"/>)}
+      <path d="M268 160 H740" stroke="#5fae84" stroke-opacity="0.18" stroke-width="16" stroke-linecap="round"/>
+      <path d="M268 160 H740" stroke="rgba(232,228,220,0.22)" stroke-width="1" stroke-dasharray="10 8"/>
+
+      <!-- the change, bound -->
+      <g transform="translate(300 118)">
+        <rect width="200" height="84" rx="10" fill="#0b0d10" stroke="rgba(232,228,220,0.18)"/>
+        <text x="14" y="22" class="m" fill="#8d97a1" font-size="10">THE CHANGE</text>
+        <text x="14" y="42" fill="#e8e4dc" font-size="14">rendered tree</text>
+        <text x="14" y="60" class="m" fill="#6fb2d9" font-size="11">sha256:e71d…a40c</text>
+        <text x="14" y="76" class="m" fill="#8d97a1" font-size="10">target · policy · who</text>
+      </g>
+
+      <!-- the gate: a hold-short marking across the lane -->
+      <g transform="translate(560 70)">
+        <circle cx="24" cy="90" r="70" fill="url(#cp-glow)"/>
+        <rect x="-26" y="-16" width="100" height="26" rx="6" fill="#17291f" stroke="#5fae84"/>
+        <text x="24" y="2" text-anchor="middle" class="m" fill="#5fae84" font-size="10.5">CLEARANCE</text>
+        <g stroke="#e8a33d" stroke-width="3">
+          <line x1="12" y1="40" x2="12" y2="140"/><line x1="20" y1="40" x2="20" y2="140"/>
+          <line x1="30" y1="40" x2="30" y2="140" stroke-dasharray="9 7"/><line x1="38" y1="40" x2="38" y2="140" stroke-dasharray="9 7"/>
+        </g>
+        <text x="34" y="164" class="m" fill="#8d97a1" font-size="9.5">T0–T1 policy · &lt;1 s</text>
+        <text x="34" y="178" class="m" fill="#e8a33d" font-size="9.5">T2–T3 named people</text>
+      </g>
+
+      <!-- production -->
+      <g transform="translate(744 98)">
+        <rect width="328" height="124" rx="12" fill="#12161b" stroke="#5fae84" stroke-opacity="0.6"/>
+        <text x="18" y="26" class="m" fill="#5fae84" font-size="10.5">PRODUCTION</text>
+        <text x="18" y="50" fill="#e8e4dc" font-size="15">Argo CD sync · Terraform apply</text>
+        <text x="18" y="70" fill="#8d97a1" font-size="12">admitted only if the digest matches</text>
+        <g transform="translate(18 86)">
+          <rect width="292" height="26" rx="6" fill="#17291f"/>
+          <path d="M10 13 l5 5 l9 -10" stroke="#5fae84" stroke-width="2.2" fill="none" stroke-linecap="round"/>
+          <text x="32" y="17.5" class="m" fill="#bfe7cf" font-size="10.5">deployed e71d…a40c = cleared e71d…a40c</text>
+        </g>
+      </g>
+
+      <!-- down to the record -->
+      <path d="M584 222 V 300" stroke="#5fae84" stroke-width="2" stroke-dasharray="4 5"/>
+      <g transform="translate(470 300)">
+        <rect width="228" height="128" rx="12" fill="#0b0d10" stroke="rgba(232,228,220,0.18)"/>
+        <text x="16" y="24" class="m" fill="#5fae84" font-size="10.5">THE RECORD</text>
+        {[0, 1, 2, 3].map((i) => (
+          <g transform={`translate(16 ${36 + i * 20})`}>
+            <rect width="196" height="14" rx="3" fill={i === 3 ? '#17291f' : '#1a1f26'} stroke={i === 3 ? '#5fae84' : 'none'} stroke-opacity="0.7"/>
+            <text x="8" y="10.5" class="m" fill={i === 3 ? '#bfe7cf' : '#8d97a1'} font-size="8.5">{['#48,229 · T0 · policy', '#48,230 · T3 · denied R014', '#48,231 · T1 · policy', '#48,232 · T3 · erin + priya'][i]}</text>
+          </g>
+        ))}
+        <text x="16" y="120" class="m" fill="#8d97a1" font-size="9">signed · hash-chained · witnessed</text>
+      </g>
+
+      <!-- out to the people who have to believe it -->
+      {recips.map((r, i) => (
+        <g>
+          <path d={`M698 ${330 + i * 30} C 730 ${330 + i * 30}, 730 ${r.y + 22}, 764 ${r.y + 22}`} fill="none" stroke="rgba(232,228,220,0.3)" stroke-width="1.4"/>
+          <g transform={`translate(764 ${r.y})`}>
+            <rect width="308" height="44" rx="9" fill="#12161b" stroke="rgba(232,228,220,0.16)"/>
+            <text x="14" y="18" class="m" fill={i === 0 ? '#6fb2d9' : '#8d97a1'} font-size="9.5">{r.k}</text>
+            <text x="14" y="34" fill="#e8e4dc" font-size="12.5">{r.t}</text>
+          </g>
+        </g>
+      ))}
+      <path id="cp-rcpt" d="M764 300 C 730 286, 712 300, 698 316" fill="none" stroke="#5fae84" stroke-width="1.6" stroke-dasharray="3 4"/>
+      <text x="704" y="282" class="m" fill="#5fae84" font-size="9">receipt</text>
+
+      <!-- motion: each change rides its lane, holds short, then clears -->
+      {lanes.map((d, i) => (
+        <circle r="6.5" fill="#e8a33d" opacity="0">
+          <animateMotion dur="7s" begin={`${i * 2.3}s`} repeatCount="indefinite" path={d} keyPoints="0;0.62;0.62;1" keyTimes="0;0.42;0.62;1" calcMode="linear"/>
+          <animate attributeName="fill" dur="7s" begin={`${i * 2.3}s`} repeatCount="indefinite" values="#e8a33d;#e8a33d;#5fae84;#5fae84" keyTimes="0;0.6;0.63;1"/>
+          <animate attributeName="opacity" dur="7s" begin={`${i * 2.3}s`} repeatCount="indefinite" values="0;1;1;0" keyTimes="0;0.05;0.94;1"/>
+        </circle>
+      ))}
+      <circle r="4" fill="#5fae84" opacity="0">
+        <animateMotion dur="3.5s" repeatCount="indefinite" path="M584 222 V 300"/>
+        <animate attributeName="opacity" dur="3.5s" repeatCount="indefinite" values="1;1"/>
+      </circle>
+      {recips.map((r, i) => (
+        <circle r="3.5" fill="#e8e4dc" opacity="0">
+          <animateMotion dur="4s" begin={`${0.6 + i * 1.1}s`} repeatCount="indefinite" path={`M698 ${330 + i * 30} C 730 ${330 + i * 30}, 730 ${r.y + 22}, 764 ${r.y + 22}`}/>
+          <animate attributeName="opacity" dur="4s" begin={`${0.6 + i * 1.1}s`} repeatCount="indefinite" values="1;1"/>
+        </circle>
+      ))}
+      <circle r="3.5" fill="#5fae84" opacity="0"><animateMotion dur="4s" begin="2s" repeatCount="indefinite" path="M764 300 C 730 286, 712 300, 698 316"/><animate attributeName="opacity" dur="4s" begin="2s" repeatCount="indefinite" values="1;1"/></circle>
+    </svg>
+  </div>
+</div>
+
+<script>
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    document.querySelectorAll<SVGSVGElement>('.cpath svg').forEach((s) => { s.pauseAnimations(); s.setCurrentTime(2.8); });
+  }
+</script>
+
+<style>
+  .cpath .chrome { justify-content: flex-start; }
+  .cp-live { margin-left: auto; font-family: var(--font-mono); font-size: 0.64rem; letter-spacing: 0.14em; color: var(--cp-green); display: inline-flex; align-items: center; gap: 0.4rem; }
+  .cp-live::before { content: ''; width: 7px; height: 7px; border-radius: 50%; background: var(--cp-green); animation: ping 2.2s infinite; }
+  .cpath-scroll { overflow-x: auto; }
+  .cpath svg { display: block; width: 100%; height: auto; min-width: 680px; }
+  .cpath svg text { font-family: var(--font-sans); }
+  .cpath svg .m { font-family: var(--font-mono); letter-spacing: 0.06em; }
+  @media (prefers-reduced-motion: reduce) { .cp-live::before { animation: none; } }
+</style>
