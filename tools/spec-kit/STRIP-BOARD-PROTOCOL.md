@@ -1,4 +1,17 @@
-# Strip Board protocol, v3 (2026-11-29)
+# Strip Board protocol, v4 (2026-12-07)
+
+v4 changes from v3 come from a week of three agents (two build managers and the architect) sharing boards. What went wrong:
+- managers narrated their work in chat although v3 said not to;
+- messages written on another agent's board were not in its `meta/index` and raised no event, so the reader had to query `strips` to find them;
+- one manager's `meta/index` grew to about 100 open entries, many long finished, plus about 140 closed entries never archived, so each read cost about 10,000 tokens;
+- the protocol named tools that do not exist (`ArtifactData`, `if_version`, `out_dir`).
+
+In v4:
+- **Chat** has a hard budget and a list of things that never go in it (see "Chat" below).
+- **Tools** are named as they are: `db_get`, `db_query`, `db_write` (`ops`, `ifVersion`) and `db_str_replace`.
+- **Events** are read with a query from the last time seen, never listed in full.
+- **A write meant for another session** goes with an `events` document on the board that session reads, and with its `meta/index` entry.
+- **Hygiene:** strips close when handled. `built` work leaves the index for `plan`. Archiving actually happens. A session that finds the index over 40 open entries cleans it first.
 
 v3 changes from v2: a session no longer lists `strips` in full, even at its start. Measured on the program board on 2026-11-29, one full list of 195 strips came to about 87,000 tokens, 56% of it closed strips. One event is about 25 tokens and one strip about 450. In v3:
 - `meta/index` holds one short entry per open strip, and is the only whole-board view a session reads;
@@ -12,14 +25,14 @@ v2 changes from v1: it cuts tokens. The owner said on 2026-11-29 that board chec
 
 ## Pieces
 
-The board is an Artifact page (assets/strip-board.html) published with `capabilities: {"db": {}}`. There is one long-lived board per program. Read and write it with the `ArtifactData` tool, and pin strip writes with `if_version`.
+The board is an Artifact page (assets/strip-board.html) published with `capabilities: {"db": {}}`. There is one long-lived board per program. Read and write it with the artifact database tools: `db_get` (one document), `db_query` (filtered, sorted), `db_write` (pass the normal `ops` list; every op on an existing document carries `ifVersion`) and `db_str_replace` (edit one string field). `db_list` returns whole collections: use it only on `plan`. On a version mismatch, re-read that document and retry; never overwrite another session's write.
 
 Collections:
 - `strips`: one document per strip; the doc id is the strip id. It holds open and recently closed strips only.
 - `meta/index`: `{open:[{id, kind, state, p, title, needs?:true}], closed:[{id, at}], updated}`. `open` has one entry per strip that is not closed, about 20 tokens each. `closed` lists strips that have closed but are not yet archived, with the time they closed. Update it in the same batch as any write that opens or closes a strip, or changes its state, priority, title or whether it needs the owner. The page does not read it; it exists so that a session does not have to list `strips`.
 - `archive`: closed strips older than about 7 days. Move them with a batch that sets the strip in `archive` and deletes it from `strips`, adding `archived: <iso>`. The page lazy-loads them in its Archive tab.
-- `meta/board`: `{program, focus (one sentence), updated, session}`. `session` is set to "none (unwatched)" when no session owns the board.
-- `events`: one document per owner write on the page: answer, done, note, needs-done, needs-note or new-strip. The fields are `{at, strip, what, by:"owner"}`. This is the agent's wake feed.
+- `meta/board`: `{program, focus (one sentence), updated, session, protocol: 4}`. `session` is set to "none (unwatched)" when no session owns the board. A session that stops writes a handoff file first and names its path in `session`.
+- `events`: the wake feed. The page writes one document per owner write (answer, done, note, needs-done, needs-note or new-strip) as `{at, strip, what, by:"owner"}`. An agent writes one too whenever it writes something on this board that the board's own session must act on: `{at, strip, what:"message"|"reply", by:"<who>"}`. Read it with `db_query` `where at > <last seen>`, `orderBy at`. Never list it: it only grows.
 - `meta/board` also carries the status line:
   - `heartbeat`: real UTC, written on every check.
   - `running`: `[{what, strip, model, pr?, started}]`, one entry per subagent actually running.
@@ -41,42 +54,53 @@ Ids never change and are never reused.
 | `A-n` | ask | open, answered or withdrawn |
 | `Y-n` | yours (only the owner can do it) | open or done |
 | `I-n` | issue | new, diagnosing, fix-open, known-limit, fixed or accepted |
-| `W-n` | work | queued, running, review, blocked or done |
+| `W-n` | work | queued, running, review, blocked, built or done |
 | `C-n` | change | merged, live or verified |
 | `R-n` | unverified claim | open or closed |
+| `M-n` | message from another session | open, acting, answered or closed (`closed`, `answered` and `withdrawn` count as closed on the page; `done` does not) |
 | `O-n` | owner-added strip | open until it has a `reply` and has been converted |
 
 Fields by kind:
-- `A-n`: options, recommend, blocks, fallback and answer.
+- `A-n`: `options` is a list of `{key, label, note?}`, with the reasons in `note`; `recommend` is one option's `key`; also `blocks`, `ifSilent`, `undo` and `answer`. Plain-string options render as "undefined".
+- `M-n`: `from` names the sender; the receiver answers in `reply` on the same strip.
+- `W-n`: `built` means merged with CI green and a live check still owed. A built strip closes once its package is `merged` in `plan` and the owed check is listed on its wave's gate strip (one strip per wave gate, not one per package).
 - `Y-n`: `kind` must be `yours`, and an open strip's `state` must be exactly `open`.
 - `I-n`: always set `sev`.
 - `C-n`: live, checked and unverified.
 
 Common fields:
+- Times are real UTC from `date -u`, read just before writing. Never estimate a time.
+- Links to pull requests and issues are full URLs, never `repo#N`.
 - title, body, `p` (1, 2 or 3), spec, links and updated.
 - `now`: one line on what is happening.
 - `next`: one line on what happens next.
-- `needs`: `{action, cmd?, why, default?, since}`. Set it on ANY strip that is waiting on the owner, whatever its kind. The page lists every strip with an open `needs` under Needs you, oldest first. The owner closes it with Done or Note, which writes `needs.done_at` or `owner_note`.
+- `needs`: `{action, cmd?, why, default?, since}`. Set it on ANY strip that is waiting on the owner, whatever its kind. `needs` means the OWNER must act, and nothing else: never put it on a message to another agent (say what you need from the agent in `next`). When a strip with `needs` closes, or the owner's part is done, delete `needs` or set `needs.done_at` in the same write. On some pages "Needs you" does not check whether a strip is closed, so a stale `needs` stays in front of the owner (2026-12-07: M-25 to M-27 sat there after they were handled). The page lists every strip with an open `needs` under Needs you, oldest first. The owner closes it with Done or Note, which writes `needs.done_at` or `owner_note`.
 
 The page shows a four-line top (now / needs / next) and folds the body and replies.
 
 ## Agent loop (cost rules)
 
-1. **Session start.** `get` `meta/board` and `meta/index`, and `list events`. Do NOT list `strips`. Say in one line how many items need the owner (the index entries with `needs`). Set `meta/board.session`.
+1. **Session start.** `get` `meta/board` and `meta/index`, and query `events` since the last one you saw (keep its `at` in memory or a scratchpad file). Do NOT list `strips`. Say in one line how many items need the owner (the index entries with `needs`). Set `meta/board.session` and `meta/board.protocol`.
    - `get` a strip only when you are about to act on it.
-   - If `meta/index` is missing, or an id in it does not resolve, rebuild it once: `list` `strips` with `out_dir` so the documents are saved as files and not returned, then build `open` and `closed` from the files' id, kind, state, p, title, needs and updated fields.
-2. **Recurring check.** A session-only cron runs every 30 minutes, at an off-minute. It does `list events` and compares the ids against a scratchpad file named `events-seen.txt`.
+   - **Clean the index first** if `open` has more than about 40 entries, or holds strips that are plainly finished. Close finished strips: work merged and recorded in `plan`, messages handled, issues fixed. Move closed strips older than 7 days to `archive`. Each strip costs one `get` and one write, which is paid once. An index that stays dirty is paid for on every read.
+   - If `meta/index` is missing, or an id in it does not resolve, rebuild it once: `db_query` `strips` `where state not-in [done, closed, withdrawn, verified, fixed, accepted]`, then write `open` from the results.
+2. **Recurring check.** A session-only cron runs every 30 minutes, at an off-minute. It runs the `events` query from the last `at` seen and saves the newest `at` to a scratchpad file named `events-seen.txt`.
    - For each new event: `get` that one strip and act on it.
    - With no new events, it does nothing and writes nothing to chat.
    - The check NEVER lists `strips` in full. Nothing does, except the one-off index rebuild in step 1.
    - Drop to every 10 minutes only while the owner is actively answering.
 3. **Before acting on a strip an ask gates,** `get` that strip.
 4. **Never ask only in chat.** Create an `A` strip, or set `needs` on the strip that is blocked. Owner-only steps get `needs` with the exact `cmd`.
-5. **Chat:** at most six lines, covering what needs the owner, what broke and what went live, by strip id. Everything else goes in `log`.
+5. **Chat.** The owner reads chat, and every line of it costs tokens twice: once when you write it, and again on every later turn that carries it.
+   - At the end of a turn: at most six lines, covering what needs the owner, what broke and what went live, by strip id, with full links.
+   - Between tool calls: nothing, or a few words saying what you are about to do.
+   - Never in chat: diffs, PR or issue bodies, CI check lists, command output, test output, subagent hand-backs, strip or index contents, review findings, long plans. Each of these goes to `log` (with `detail`) or onto its strip, and chat names where.
+   - Run a command whose output may be long through a subagent or into a file, and read back only the lines you need.
 6. **Subagents** end with the hand-back template below. The managing agent copies it into `log` (`detail`) and does not paste it into chat.
 7. **Archive weekly:** move closed strips whose `updated` is more than 7 days old. Take their ids from `meta/index.closed`, not from a listing, and remove each entry as its strip is archived. A closed strip leaves `meta/index.open` when it closes, so the week it stays on the page costs a session nothing.
 8. **If the owner answers in chat** ("A-7: b"), copy the answer onto the strip verbatim.
 9. **Keep strips short.** `now`, `needs.action` and `next` are one line each. Detail over about 600 characters goes in `log`, with a one-line pointer on the strip. A strip is re-read every time it is acted on, so its length is paid for repeatedly.
+10. **Messages between sessions.** To ask or tell another session (the architect, a build manager, the Hangar architect), write an `M` strip on the board that session reads. In ONE `db_write` on that board, write three things: the strip (with `from`); its entry in that board's `meta/index.open`; and an `events` document `{what:"message"}`, with the id `<yyyymmddThhmmss>-<sender>-<strip>`. Pin the index with `ifVersion`. On a mismatch, re-read and retry, and never write back a stale copy. The receiver answers in `reply` on the strip and writes an `events` document `{what:"reply", strip:"<board>/M-n"}` on the sender's board. It closes the strip once nothing more is owed. Messages must not sit in `acting` for weeks.
 
 ## Subagent hand-back template (at most 20 lines)
 
