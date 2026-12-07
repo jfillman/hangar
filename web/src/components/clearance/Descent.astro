@@ -4,7 +4,7 @@
 const gates = [
   { n: '01', key: 'bind', label: 'BIND · REPO-SERVER PLUGIN', value: 'tree sha256:e71d…8d1 · grant stamped on 2 objects', title: 'Bind.', cap: 'The plugin hashes the rendered tree at render. No clearance, no manifests; no sync flag skips it.' },
   { n: '02', key: 'hold', label: 'HOLD · PRESYNC HOOK', value: 'tier 2 · awaiting m.chen · cleared 14:02:11Z', title: 'Hold.', cap: 'Tiers 2 and 3 wait for a named human, visible in Argo\'s own UI. Never the proposer.' },
-  { n: '03', key: 'admit', label: 'ADMIT · API SERVER', value: 'grant clr_01JB2K7 · ConfigMap/skyport-broker · hash matches', title: 'Admit.', cap: 'Admission checks each object against the grant. A force-push has no grant.' },
+  { n: '03', key: 'admit', label: 'ADMIT · API SERVER', value: 'grant clr_01JB2K7 · ConfigMap/baggage-api · hash matches', title: 'Admit.', cap: 'Admission checks each object against the grant. A force-push has no grant.' },
   { n: '04', key: 'record', label: 'RECORD · LEDGER', value: '#48,213 signed · checkpoint 48,213 · 2 witnesses', title: 'Record.', cap: 'Signed, hashed into a witnessed log. Your auditor verifies without asking us.' },
 ];
 ---
@@ -27,7 +27,7 @@ const gates = [
           <span class="cl-value">{g.value}</span>
         </div>
       ))}
-      <div class="cl-craft" aria-hidden="true"><span class="cl-craft-n">PR #412</span><span class="cl-craft-t">skyport-broker</span></div>
+      <div class="cl-craft" aria-hidden="true"><span class="cl-craft-n">PR #412</span><span class="cl-craft-t">baggage-api</span></div>
     </div>
   </div>
 </figure>
@@ -47,7 +47,7 @@ const gates = [
 </script>
 
 <style>
-  .cl-visual { margin: 2rem 0; display: grid; grid-template-columns: 1fr; gap: 1.5rem 2.5rem; background: var(--cp); color: var(--cp-ink); border-radius: 14px; padding: 2.4rem clamp(1.2rem, 4vw, 3.5rem); overflow: hidden; }
+  .cl-visual { margin: 2rem 0; display: grid; grid-template-columns: minmax(0, 1fr); gap: 1.5rem 2.5rem; background: var(--cp); color: var(--cp-ink); border-radius: 14px; padding: 2.4rem clamp(1.2rem, 4vw, 3.5rem); overflow: hidden; }
   .cl-eyebrow { font-family: var(--font-mono); font-size: 0.68rem; letter-spacing: 0.18em; text-transform: uppercase; color: var(--cp-muted); margin: 0 0 0.6rem; }
   .cl-h { font-family: var(--font-serif); font-weight: 400; font-size: clamp(2rem, 3.2vw, 2.9rem); line-height: 1.08; letter-spacing: -0.015em; margin: 0 0 1rem; }
   .cl-h em { color: var(--cp-green); }

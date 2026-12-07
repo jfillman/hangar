@@ -15,11 +15,9 @@ const { title, description, page } = Astro.props;
 const fullTitle = title === 'Clearance' ? 'Clearance · Change assurance for AI-enabled engineering' : `${title} · Clearance`;
 const c = (path = '') => u(`clearance/${path}`);
 const nav = [
-  { href: 'product/', label: 'Product', key: 'product' },
   { href: 'how-it-works/', label: 'How it works', key: 'how' },
-  { href: 'ledger/', label: 'Ledger', key: 'ledger' },
-  { href: 'flight-plan/', label: 'Flight plan', key: 'plan' },
   { href: 'pricing/', label: 'Pricing', key: 'pricing' },
+  { href: 'pilot/', label: 'Pilot', key: 'pilot' },
 ];
 const canonical = new URL(Astro.url.pathname, Astro.site);
 const year = 2026;
@@ -68,7 +66,7 @@ const year = 2026;
           <svg class="sun" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><circle cx="12" cy="12" r="4.2" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M12 2.5v2.2M12 19.3v2.2M2.5 12h2.2M19.3 12h2.2M5.3 5.3l1.6 1.6M17.1 17.1l1.6 1.6M5.3 18.7l1.6-1.6M17.1 6.9l1.6-1.6" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
           <svg class="moon" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M19.5 14.6A8 8 0 0 1 9.4 4.5a8 8 0 1 0 10.1 10.1Z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/></svg>
         </button>
-        <a class="btn btn-solid btn-sm cta" href={c('design-partners/')}>Request a pilot</a>
+        <a class="btn btn-solid btn-sm cta" href={c('pilot/#contact')}>Request a pilot</a>
       </div>
     </header>
     <main id="main">
@@ -90,26 +88,23 @@ const year = 2026;
           </div>
           <div>
             <p class="eyebrow">Product</p>
-            <a href={c('product/')}>Tour</a>
             <a href={c('how-it-works/')}>How it works</a>
-            <a href={c('ledger/')}>Evidence and ledger</a>
             <a href={c('pricing/')}>Pricing</a>
-          </div>
-          <div>
-            <p class="eyebrow">Company</p>
-            <a href={c('flight-plan/')}>Flight plan</a>
-            <a href={c('design-partners/')}>Design partners</a>
-            <a href="mailto:james@hangarplatform.dev?subject=Clearance">Contact</a>
+            <a href={c('pilot/')}>Pilot</a>
           </div>
           <div>
             <p class="eyebrow">Open source</p>
-            <span class="soon">Controller <em>Apache 2.0</em></span>
-            <span class="soon"><code>clearance verify</code></span>
-            <span class="soon">Evidence schema</span>
+            <a href="https://github.com/jfillman/clearance">Core, gate and <code>clearance verify</code></a>
+            <a href="https://github.com/jfillman/clearance-ui">Web UI</a>
+            <span class="soon">Apache 2.0 <em>stays open</em></span>
+          </div>
+          <div>
+            <p class="eyebrow">Talk</p>
+            <a href="mailto:james@hangarplatform.dev?subject=Clearance">james@hangarplatform.dev</a>
           </div>
         </div>
         <div class="foot-base">
-          <span>&copy; {year} James Fillman. The runtime gateway is built and running in Hangar; the deployment gate is in design with its first partners.</span>
+          <span>&copy; {year} James Fillman. Clearance is open source and in active build; the hosted service is not live yet.</span>
           <span class="muted">Clearance helps you enforce your own change policy and assemble evidence. It is not an auditor and does not certify anything.</span>
         </div>
       </div>

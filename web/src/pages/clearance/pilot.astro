@@ -1,0 +1,90 @@
+---
+import Layout from '../../layouts/Clearance.astro';
+import Closer from '../../components/clearance/Closer.astro';
+
+// Measured on Dec 5 and 6, 2026 from the clearance, clearance-ui and clearance-cloud repositories.
+const state = [
+  { k: 'Built', c: 'var(--clr)', items: ['Decision service and deployment gate, tiers 0 to 3', 'Argo CD binding and admission', 'GitHub App: checks and deployment protection', 'Terraform hold and release in CI', 'clearance register for any CI', 'Hash-chained record and witnessed ledger', 'Evidence packet, SOC 2 mapped', 'Offline verifier', 'Auditor sampling and acceptance receipts', 'Verification statement and its one-word page', 'Slack approvals', 'Web UI, standalone and in Backstage'] },
+  { k: 'Built, not live-verified', c: 'var(--accent)', items: ['HCP Terraform run task', 'Kubernetes audit and CloudTrail collectors', 'Evidence push to a GRC hub', 'OpenShift and KServe support'] },
+  { k: 'In build or proposed', c: 'var(--sky)', items: ['Clearance Cloud: hosted recorder and portal', 'A published consumer contract', 'Gate plugin SDK', 'Insurer statements and benchmarks'] },
+];
+const total = state.reduce((n, s) => n + s.items.length, 0);
+---
+<Layout title="Pilot" description="Where Clearance is today, where it's going next, and how a six-week design-partner pilot works." page="pilot">
+  <section class="page-hero">
+    <div class="clr-wrap">
+      <p class="kicker">Pilot</p>
+      <h1 class="display">Built in the open. Proven on <em>your</em> pipeline.</h1>
+      <p class="sub">Here's honestly where Clearance stands, what's next, and how three design partners will put it to work.</p>
+    </div>
+  </section>
+
+  <section class="sec" style="padding-top:1rem">
+    <div class="clr-wrap">
+      <div class="stats" data-reveal>
+        <div class="stat"><b>v0.63</b><span>Latest core release, Apache 2.0</span></div>
+        <div class="stat"><b>~50</b><span>Releases in the last 30 days</span></div>
+        <div class="stat"><b>5 / 5</b><span>Product repos green on main</span></div>
+        <div class="stat"><b>2 arches</b><span>Signed images and an SBOM on every release</span></div>
+      </div>
+      <div data-reveal>
+        <div class="meter" role="img" aria-label={state.map((s) => `${s.items.length} ${s.k.toLowerCase()}`).join(', ')}>
+          {state.map((s) => <i style={`width:${(s.items.length / total) * 100}%;background:${s.c}`} />)}
+        </div>
+        <div class="meter-key">{state.map((s) => <span style={`--c:${s.c}`}>{s.k} · {s.items.length}</span>)}</div>
+        <div class="built-grid">
+          {state.map((s) => (
+            <div style={`--c:${s.c}`}><h3>{s.k}</h3><ul>{s.items.map((i) => <li>{i}</li>)}</ul></div>
+          ))}
+        </div>
+        <p class="note mt-2">Measured December 6, 2026. "Built" means merged, tested and released; "live-verified" means it has also run against the real system it talks to.</p>
+      </div>
+    </div>
+  </section>
+
+  <section class="sec">
+    <div class="clr-wrap">
+      <div class="sec-head" data-reveal>
+        <p class="kicker">Next on the runway</p>
+        <h2 class="h2">From <em>0.x</em> to a promise you can build on.</h2>
+      </div>
+      <div class="runway" data-reveal>
+        <div><b>OpenShift, live</b><p>The first platform beyond plain Kubernetes, checked on a real cluster.</p></div>
+        <div><b>A published contract</b><p>One page listing what Clearance promises to keep stable, with a test that keeps it true.</p></div>
+        <div><b>Clearance Cloud</b><p>The hosted recorder, witnesses and portal behind the paid plans.</p></div>
+        <div><b>1.0</b><p>Standalone, with a stated contract, a deprecation policy and supported release lines.</p></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="sec">
+    <div class="clr-wrap">
+      <div class="sec-head" data-reveal>
+        <p class="kicker">Three pilots, six weeks each</p>
+        <h2 class="h2">Each one is there to test <em>something</em>.</h2>
+      </div>
+      <div class="personas three" data-reveal>
+        <div class="persona"><span class="eyebrow">First</span><h3>The audit-driven team</h3><p>Agents opening pull requests and an assessment inside two quarters. Does your GRC lead forward the packet to the auditor unchanged?</p></div>
+        <div class="persona"><span class="eyebrow">Second</span><h3>The mature GitOps team</h3><p>Argo CD and admission policy already in place. Your job is to try to kill the idea: how long would this take you to build?</p></div>
+        <div class="persona"><span class="eyebrow">Third</span><h3>The vendor-risk-pressured</h3><p>You sell to regulated customers and feel their questionnaires. This is the paid pilot, and it sets the price.</p></div>
+      </div>
+      <div class="feature mt-3" data-reveal>
+        <div>
+          <h3 class="h2" style="font-size:clamp(1.6rem,2vw + 0.6rem,2.2rem)">Success is written down <em>before</em> day one.</h3>
+          <p class="sub">A good fit deploys through GitHub or GitLab with Argo CD or Terraform, has agents or automation touching production (or wants to), and has a security or GRC lead who has to show change control.</p>
+        </div>
+        <ul class="points" style="display:grid;margin:0">
+          <li><b>No sensitive change reaches production</b> without the authorization it needs, through any supported path.</li>
+          <li><b>The record holds</b> the actual change, policy version, approver and outcome.</li>
+          <li><b>Side doors and outages</b> are detected or reported, never silent.</li>
+          <li><b>Your GRC lead</b> uses the packet with no real rework.</li>
+          <li><b>Your platform team</b> runs it with no new incidents or pages.</li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <div id="contact">
+    <Closer href="mailto:james@hangarplatform.dev?subject=Clearance%20pilot" cta="Write to James" title="Tell me how your changes <em>reach production</em>." text="Write to james@hangarplatform.dev with how you deploy, where agents fit in, and when your next audit or security review lands." />
+  </div>
+</Layout>
