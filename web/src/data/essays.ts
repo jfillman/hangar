@@ -3,6 +3,13 @@ export type Essay = { slug: string; title: string; dek: string; date: string; mi
 
 export const essays: Essay[] = [
   {
+    slug: 'talking-to-hangar',
+    title: 'The platform you can talk to',
+    dek: "I typed one sentence into Claude Code, and Hangar answered with pull requests. Autopilot's AI gateway is now deployed: an MCP server any client can use, signed in as yourself, with every call decided and recorded before it runs. How a chat reaches the platform, why the first parachute test failed and what fixed it, what a person still does, and why I'd build the API before the chatbot.",
+    date: '2026-12-06',
+    minutes: 12,
+  },
+  {
     slug: 'cicd-you-can-call',
     title: 'A CI/CD engine you can call',
     dek: "In one week Glidepath grew an API: 30 operations for runs, logs, evidence, tests, releases and events, decided by the cluster's own identity and RBAC, measured with SLOs and traces, and now open to people over a Gateway route. Why a CI/CD engine should be an API and not a portal's backend, how Tower moved onto it one piece at a time without a flag day, and what it still doesn't do.",

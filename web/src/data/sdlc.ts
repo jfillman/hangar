@@ -71,6 +71,7 @@ export const stages: Stage[] = [
       body: [
         'The test I hold it to is the parachute sentence, typed into an agent session: <em>"provision a new python application named parachute. give it a dev and test ground environment. a staging and prod flight environment. and configure it with 1 100% weight canary step, an URL=http://myendpoint.io env var."</em>',
         'The AppSpec planner compiles a plain-language request into the exact change set a human would have written, checked against the real XRD schemas, Glidepath\'s schema and a real <code>helm template</code>. The agent proposes a pull request; onboarding is still a reviewed commit.',
+        `The sentence has since passed, typed into Claude Code connected to Hangar's MCP server: the agent opened the pull requests, I merged them, and parachute came up without a single question. <a href="${u('architecture/talking-to-hangar/')}">The platform you can talk to</a> tells the story.`,
       ],
       diagrams: ['plan/06-plan-apply-sequence'],
     },
