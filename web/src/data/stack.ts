@@ -98,22 +98,22 @@ export const tools: Tool[] = [
     "layer": "agents",
     "name": "Clearance",
     "role": "Policy, audit and session gateway for every agent tool call.",
-    "why": "One choke point means one place to decide, spend budget and write the audit record. The core is built and tested; the real backends are still ahead.",
+    "why": "One place to decide, spend budget and write the record, kept apart from the gateway that acts. Its own product now, and the Autopilot gateway asks it before every call.",
+    "status": "built",
+    "src": "https://hangarplatform.dev/clearance/"
+  },
+  {
+    "layer": "agents",
+    "name": "MCP",
+    "role": "The tool surface agents, and people in their own AI client, talk to.",
+    "why": "A standard protocol, so any agent runtime can use Hangar without a custom client. Claude Code drove the parachute test through it.",
     "status": "built",
     "src": "https://github.com/jfillman/autopilot"
   },
   {
     "layer": "agents",
-    "name": "MCP",
-    "role": "The tool surface agents talk to.",
-    "why": "A standard protocol, so any agent runtime can use Hangar without a custom client.",
-    "status": "draft",
-    "src": "https://github.com/jfillman/autopilot"
-  },
-  {
-    "layer": "agents",
     "name": "CEL policy",
-    "role": "Fifteen deny rules, each with an id and a fix hint.",
+    "role": "Deny rules, each with an id and a fix hint, plus Hangar's own bundle for the Glidepath and Airframe tools.",
     "why": "Small, fast, side-effect free, and it fails closed. The same language Kyverno uses, so there's one policy idiom.",
     "status": "built",
     "src": "https://github.com/jfillman/autopilot"
@@ -131,7 +131,7 @@ export const tools: Tool[] = [
     "name": "AgentRun XR",
     "role": "An ephemeral, scoped run as a namespaced Crossplane XR.",
     "why": "Durable changes stay commits; a run is short-lived, so it's an XR with a TTL, created directly, not a pull request.",
-    "status": "draft",
+    "status": "built",
     "src": "https://github.com/jfillman/autopilot"
   },
   {

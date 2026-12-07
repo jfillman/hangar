@@ -2,7 +2,7 @@ import all from './diagrams.generated.json';
 
 export type Diagram = {
   id: string;
-  set: 'overview' | 'plan' | 'autopilot' | 'reference' | 'glidepath' | 'crossplane' | 'catalog' | 'expansion' | 'paving' | 'portability' | 'testing' | 'slo' | 'breakglass' | 'releases' | 'api';
+  set: 'overview' | 'plan' | 'autopilot' | 'reference' | 'glidepath' | 'crossplane' | 'catalog' | 'expansion' | 'paving' | 'portability' | 'testing' | 'slo' | 'breakglass' | 'releases' | 'api' | 'agents';
   num: string;
   title: string;
   eyebrow: string;
@@ -27,6 +27,7 @@ export const SET_LABELS: Record<Diagram['set'], string> = {
   breakglass: 'Break-glass',
   releases: 'Release record',
   api: 'A CI/CD engine you can call',
+  agents: 'Talking to Hangar',
 };
 
 export function diagram(id: string): Diagram {

@@ -1,0 +1,246 @@
+---
+import Base from '../../layouts/Base.astro';
+import Diagram from '../../components/Diagram.astro';
+import Evidence from '../../components/Evidence.astro';
+import { essays } from '../../data/essays';
+import { gh, u } from '../../lib/url';
+const essay = essays.find((e) => e.slug === 'talking-to-hangar')!;
+const evidence = [
+  { text: "Autopilot's AI gateway, deployed on the hub cluster: MCP sessions, budgets, tool dispatch and the model proxy", status: 'built' as const, href: gh('autopilot') },
+  { text: 'Every tool call, model call and run decided and recorded by the Clearance core before it happens; the gateway fails closed', status: 'built' as const, href: u('clearance/') },
+  { text: 'An MCP server people reach from their own client, signed in as themselves', status: 'built' as const, href: gh('autopilot', 'docs/user/README.md') },
+  { text: 'airframe.apply and the parachute agent: an app from one sentence, as pull requests a person merges', status: 'built' as const, href: gh('autopilot', 'agents/parachute.yaml') },
+  { text: 'The parachute test, passed from Claude Code after the November 12 fixes', status: 'built' as const },
+  { text: 'Agent runs as AgentRun XRs, on three runtime images: a generic loop, LangGraph and the Claude Agent SDK', status: 'built' as const, href: gh('airframe', 'xrds/agentrun.yaml') },
+  { text: "An agent's questions, runs and controls in Tower", status: 'built' as const, href: gh('tower') },
+  { text: 'A triage agent that starts when a gate-api pipeline run fails and proposes a fix as one pull request', status: 'built' as const, href: gh('autopilot', 'agents/triage-agent.yaml') },
+  { text: 'The Go gateway: built and tested beside the Python one, not switched on yet', status: 'draft' as const, href: gh('autopilot', 'docs/admin/go-gateway.md') },
+  { text: 'A live re-check of the earlier agent tests on the new clusters', status: 'draft' as const },
+  { text: 'A stable identity for each agent (ID-JAG), instead of a person signing in through Dex', status: 'proposal' as const },
+  { text: 'A chat inside Tower, and the Skyport agent team that starts from a delayed flight', status: 'proposal' as const, href: gh('hangar', 'docs/autopilot/skyport-ai-workloads.md') },
+];
+---
+<Base title={essay.title} description={essay.dek} section="architecture">
+  <div class="wrap">
+    <article class="essay">
+      <header class="hero">
+        <p class="eyebrow"><a href={u('architecture/')}>Architecture</a> · {essay.minutes} min read</p>
+        <h1>The platform you can <em>talk to</em></h1>
+        <p class="lede">{essay.dek}</p>
+      </header>
+
+      <div class="prose">
+        <p>
+          I opened Claude Code, connected it to Hangar's MCP server, and typed the sentence I've been building towards
+          since September:
+        </p>
+        <blockquote>
+          provision a new python application named parachute. give it a dev and test ground environment. a staging and
+          prod flight environment. and configure it with 1 100% weight canary step, an URL=http://myendpoint.io env var.
+        </blockquote>
+        <p>
+          It didn't deploy anything. What it did was better. It asked the platform what an application is allowed to look
+          like, wrote that down as a small spec, checked the spec against the real schemas, and opened pull requests. I read
+          them and merged them, and parachute came up, with its environments, its canary step and its
+          env var, and it never asked me a single question along the way.
+        </p>
+        <p>
+          That's the moment this essay is about. Talking to your platform in plain language is new, and it's a pretty big
+          deal. But what makes it safe isn't new at all. It's the same rule Hangar has followed from the start: every change
+          is a reviewed commit, and someone could have said no.
+        </p>
+
+        <h2>What changed since October</h2>
+        <p>
+          Until today this site described Autopilot as "early: core built, runtime proposed". That was true in October.
+          Since then:
+        </p>
+        <ul>
+          <li><strong>The AI gateway is deployed.</strong> It's the MCP server that agents and people talk to. It holds sessions and budgets, dispatches tool calls, and proxies model calls, so an agent never holds a model key.</li>
+          <li><strong>Every decision moved out of it.</strong> The gateway no longer decides or records anything itself. It asks <a href={u('clearance/')}>Clearance</a>, and acts only on a yes.</li>
+          <li><strong>Agent runs are real.</strong> A run is an AgentRun XR with its own namespace, budget and deadline. It runs one of three images: a plain tool loop, LangGraph, or the Claude Agent SDK.</li>
+          <li><strong>Tower shows the agents.</strong> You can see a run, answer an agent's question, freeze a session, or hold an agent's triggers, all from the portal.</li>
+          <li><strong>Hangar moved house.</strong> In late November the home lab retired, and the whole platform now runs on three managed Kubernetes clusters. Autopilot went with it.</li>
+        </ul>
+        <p>
+          None of those is the headline, though. The headline is that a person can sit in a chat window and get real work
+          done on the platform, safely.
+        </p>
+      </div>
+
+      <Diagram id="agents/01-chat-to-pull-request" />
+
+      <div class="prose">
+        <h2>How a chat reaches the platform</h2>
+        <p>
+          The gateway speaks the Model Context Protocol, the same standard most AI tools now use to call tools. That means I
+          didn't build a chatbot. I built an API, and any client that speaks MCP can use it. Claude Code happens to be the
+          one I use every day.
+        </p>
+        <p>
+          You sign in as yourself, through the same GitHub-backed Dex that Glidepath's API uses. That detail matters more than
+          it looks. When I talk to Hangar from Claude Code, the client is the agent and I'm the person it acts for, and the
+          record says both. Nobody borrows a service account, and nobody shares a token.
+        </p>
+        <p>
+          Once you're in, everything happens inside a session. You open one against an agent definition, and that definition
+          sets its limits: which tools it may call, which apps and repositories it may touch, and how much it may spend in
+          time, tool calls, GitHub calls, open pull requests and model tokens. The MCP surface itself is tiny. It has six
+          operations: list the tools, list the agents, open a session, call a tool, finish a run, and close the session.
+          Everything interesting is a tool call.
+        </p>
+        <p class="pull">I didn't build a chatbot. I built an API, and the chat window is just one more client.</p>
+
+        <h2>Asked first, written down always</h2>
+        <p>
+          Before any tool call runs, the gateway asks the Clearance core: may this session make this call, with these
+          arguments, right now? The core checks it against its rules, and against Hangar's own policy bundle for the
+          Glidepath and Airframe tools. It charges the budget and writes the decision to a tamper-evident record. Only then
+          does the gateway act, and afterwards it tells the core what happened.
+        </p>
+        <p>
+          If the core can't answer, the call is refused. A platform that can say "I don't know, so no" is one I'm
+          comfortable letting a model talk to. There's a narrow, switchable exception for reads, and it's written down, but
+          nothing that writes ever runs without a decision on the record.
+        </p>
+        <p>
+          Every tool also has a tier, and the tier is the simplest way to see how far an agent can reach:
+        </p>
+      </div>
+
+      <Diagram id="agents/02-tool-tiers" />
+
+      <div class="prose">
+        <p>
+          The parachute agent's ceiling is T1. The most it can ever do is open a pull request. It has no merge tool, no
+          approve tool, and no way to push to a branch that already exists. Those names are registered only as tripwires, so
+          if an agent asks for one, the refusal is recorded rather than silently ignored.
+        </p>
+
+        <h2>The parachute, honestly</h2>
+        <p>
+          The first real test didn't go well, and I think that part of the story is more useful than the happy ending.
+        </p>
+        <p>
+          On November 12 I ran the parachute agent six times with the same plain-language prompt. The app came up only
+          because I helped it. Each run spent 14 to 16 planning calls guessing at the spec. Three runs produced three
+          different specs, and one quietly dropped the env vars and the canary step. The apply tool failed twice with nothing
+          more than "backend error", and once it refused to touch a file that onboarding had just created. The production half
+          was left for me to write by hand.
+        </p>
+        <p>
+          Cost was never the problem. Each run used about fifty thousand tokens. Predictability was the problem: six identical
+          requests didn't produce six identical answers.
+        </p>
+      </div>
+
+      <Diagram id="agents/03-parachute-before-after" />
+
+      <div class="prose">
+        <p>
+          The fixes that mattered went into the platform, not the prompt:
+        </p>
+        <ul>
+          <li><strong>The platform describes itself.</strong> <code>airframe.capabilities</code> now returns the spec's shape with one complete worked example, so an agent reads it once instead of guessing. It plans at most three times.</li>
+          <li><strong>Ask, never drop.</strong> If a request asks for something the spec can't express, the agent stops and asks a person. Doing less than was asked, quietly, is the worst outcome.</li>
+          <li><strong>Errors that say why.</strong> GitHub's and Glidepath's own messages now reach the agent, so "the App isn't installed on that repo" is something it can act on.</li>
+          <li><strong>Work with what the platform made.</strong> When onboarding scaffolds a file, apply merges its keys in and refuses only a real conflict with a value a person set.</li>
+          <li><strong>Propose the production half.</strong> An agent may now open the Flight changes, but only as pull requests a person must merge. If a bot merges one, the check turns red.</li>
+        </ul>
+        <p>
+          Most of those fixes help every agent, not just the one I was testing. That's the lesson I'd pass on to any platform
+          team getting ready for agents: when a model struggles with your platform, the platform's answers are usually what
+          needs work.
+        </p>
+        <p>
+          Then I ran it again, from Claude Code this time. If I remember right, it opened two pull requests. I merged them, and
+          it never needed to ask me anything. I'd be lying if I said I didn't have a good feeling about that one.
+        </p>
+      </div>
+
+      <Diagram id="agents/04-parachute-step-by-step" />
+
+      <div class="prose">
+        <p>
+          The apply tool never takes a file, a path or a repository from the agent. The agent hands over the spec, and apply
+          plans it again itself. Each step has a branch name fixed by the plan, so if a run is killed halfway and started
+          again, it finds its own pull requests on GitHub and carries on. Nothing opens twice, and nothing depends on
+          what the agent remembers.
+        </p>
+
+        <h2>Durable changes are commits. Ephemeral runs are direct requests to Crossplane.</h2>
+        <p>
+          This is the one idea Autopilot is built on, and the parachute shows both halves of it. Anything that should still be
+          true tomorrow, like an app, an environment or a pipeline setting, arrives as a git commit someone reviewed. A run,
+          which is short-lived and can be rebuilt from git, doesn't need that ceremony. When someone presses Run in Tower,
+          the gateway creates an AgentRun XR directly. It gets a sandbox, a budget and a hard deadline, and it ends whether
+          or not anyone is watching.
+        </p>
+        <p>
+          A chat session sits on the same line. The conversation is ephemeral, so nobody reviews my chat. What it produces is
+          durable, so everyone can review that.
+        </p>
+
+        <h2>What a person still does</h2>
+        <p>
+          Quite a lot, on purpose. A person merges every pull request. Only a person can merge a change to staging or prod.
+          A person answers an agent's questions, in Tower or in the chat. And a person can freeze or end any session, or hold
+          an agent's triggers, at any time.
+        </p>
+        <p>
+          I don't see that as a limitation I'll grow out of. Agents will earn more autonomy one kind of task at a time, with a
+          track record behind each step, the way the triage agent already proposes a fix whenever a gate-api pipeline run fails. But
+          "a person could have said no" is the property that makes the whole platform trustworthy, and I'd rather keep it than
+          speed past it.
+        </p>
+      </div>
+
+      <Diagram id="agents/05-where-it-runs" />
+
+      <div class="prose">
+        <h2>What isn't done</h2>
+        <p>Here's the honest list, so you don't have to find it yourself:</p>
+        <ul>
+          <li><strong>Agents don't have identities of their own yet.</strong> People sign in through Dex, and runs authenticate with their pod's token. A proper standard, ID-JAG, names both the agent and the person it acts for. I'm waiting on an issuer that supports it.</li>
+          <li><strong>The Go gateway isn't switched on.</strong> A port of the gateway to Go is built, reviewed and tested against the Python one, call for call. The Python gateway is still the one deployed.</li>
+          <li><strong>One gateway replica.</strong> Its database has one writer for now. The read side runs two.</li>
+          <li><strong>No chat inside Tower.</strong> Today you talk to Hangar from your own MCP client. A chat surface in the portal is planned, not built.</li>
+          <li><strong>The Skyport agent team is later.</strong> The event-driven team that turns a delayed flight into a draft and a human decision is defined, but it waits on tools that aren't wired up yet.</li>
+          <li><strong>A re-check on the new clusters is owed.</strong> Several agent tests passed on the old lab. They need one more live sweep on the new clusters before I call them done there.</li>
+        </ul>
+
+        <h2>Build the API before the chatbot</h2>
+        <p>
+          In September I wrote down "an API-driven control plane, ready for AI" as the third of my
+          <a href={u('principles/')}>principles</a>. Back then it was a bet. Airframe's XRDs, Glidepath's API, the
+          capabilities a platform can describe about itself: I built all of them for people and pipelines first. The chat
+          window sits on top of them, and it's the smallest piece of the whole thing.
+        </p>
+        <p>
+          That's my advice to any platform team that's been asked for "an AI assistant for the platform". Don't start with
+          the assistant. Start with an API that can describe itself, decide every call, and hand every change back to a
+          person as a commit. Do that, and the chat is the easy part.
+        </p>
+        <p class="sign">James</p>
+        <p class="more"><a href={u('architecture/')}>← All architecture essays</a></p>
+      </div>
+
+      <Evidence items={evidence} heading="Where Hangar does this, and where it doesn't yet" />
+    </article>
+  </div>
+</Base>
+<style>
+  .essay .hero .eyebrow a { color: inherit; }
+  .essay .hero h1 { max-width: 22ch; }
+  .prose h2 { margin-top: 3rem; }
+  .prose blockquote {
+    font-family: var(--font-serif); font-size: 1.25rem; line-height: 1.4; font-style: italic;
+    border-left: 3px solid var(--accent); padding: 0.2rem 0 0.2rem 1.2rem; margin: 1.5rem 0; color: var(--ink);
+  }
+  .pull {
+    font-family: var(--font-serif); font-size: clamp(1.5rem, 1.4vw + 1rem, 2rem); line-height: 1.25;
+    border-left: 3px solid var(--accent); padding: 0.2rem 0 0.2rem 1.2rem; margin: 2.5rem 0; max-width: 34ch;
+  }
+  .sign { font-family: var(--font-serif); font-size: 1.4rem; margin-top: 2rem; }
+  .more { margin-top: 2rem; }
+</style>
