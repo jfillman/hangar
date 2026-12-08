@@ -1,7 +1,7 @@
 ---
 title: Hangar Hardening Build Specification
 program: Hangar · platform hardening
-board: <the spec's Strip Board, created when James approves this spec>
+board: https://claude.ai/artifact/T2UG8MVL7uTmv6hX939R33
 updated: 2026-12-08
 ---
 
@@ -102,6 +102,7 @@ When this spec is done:
 | Tekton webhook is a single point of failure | OPS-3 |
 | Fresh-cluster drift in the catalog and broker | OPS-4 |
 | Promote fails on a transient broker error | OPS-5 |
+| Pipeline identity can still create, patch and delete any ConfigMap in its namespace | SEC-5 |
 | Rules missing from the Airframe contract | CON-1, CON-2 |
 | Merged work never observed live | VER-1, VER-2 |
 
@@ -187,6 +188,28 @@ on TLS that is already built. SEC-4 is the only new design work.
     certificate, is refused.
 - **Rollout.** Airframe release, then the catalog pin in apron, then the lab.
 - **User steps.** Decide Q1.
+- **Evidence.**
+
+### SEC-5 · pipeline-runner reads ConfigMaps only
+<!-- pkg status=not-started wave=H1 -->
+
+- **Repos.** `glidepath`.
+- **Depends on.** None. Added 2026-12-08 from VER-1: W-8 step 6 had not landed.
+- **Build.** In `charts/glidepath-app/templates/identity/pipeline-runner.yaml`, the `pipeline-runner` Role grants
+  `configmaps` `get, list, create, patch, delete` across its namespace, for release tracking (the create, patch and
+  delete are used by the tasks that write and resolve release-tracking records). Pipeline trust T4 (glidepath#284)
+  split the runner's identities; finish it:
+  - Move the create, patch and delete on release-tracking ConfigMaps to the identity that runs those tasks after the
+    split. If no such identity exists, add one bound only to those Tasks.
+  - Cut `pipeline-runner` to `get, list` on ConfigMaps.
+  - Update the comment above the rule, which describes this grant as the runner's blast radius.
+- **Done when.**
+  - The chart tests pass. A test asserts that `pipeline-runner` has no write verb on ConfigMaps.
+  - On hangar-dev, after the catalog pin, one release completes end to end and its tracking record is created and
+    resolved.
+  - `kubectl auth can-i create configmaps --as system:serviceaccount:<ci-ns>:pipeline-runner` answers no.
+- **Rollout.** Glidepath release, then the catalog pin, then the apps' onboarding resync.
+- **User steps.** None.
 - **Evidence.**
 
 ## Work packages, OPS-series: operations {#work-packages-ops}
@@ -340,11 +363,13 @@ record on the board's log.
   - I-52: re-run a test pipeline that has a when-skipped task, and see the release pipeline start.
   - I-62 and W-48: on the next flight-api release, the provenance check counts the app-signed deploy commit and
     lists the older unsigned commits as not counted.
-  - W-28 and W-79: open the onboarding resync PRs for each app. Then check that a machine-written release-file push
+  - W-28 and W-79: resync each app's onboarding. Since glidepath#310 that is `POST /v1/apps/{app}/onboarding/resync`
+    on glidepath-api, as a platform admin. It runs a resync PipelineRun that opens a PR on the app's repository (not
+    its gitops repository). James makes the admin calls, or gives the manager a platform-admin token for them. Then
+    check that a machine-written release-file push
     skips propose-merge-check, and that a hand PR to a gitops repo runs every gate.
   - I-64: a cicd-validate run under load passes within the new timeouts.
-  - W-8: check whether step 6 landed (pipeline-runner ConfigMap verbs down to get and list). If not, reopen it as a
-    card.
+  - W-8: checked 2026-12-08. Step 6 had not landed; it is now SEC-5.
 - **Done when.** Each item above has a pass or a reopened issue, linked in Evidence.
 - **Rollout.** None.
 - **User steps.** Merge the resync PRs. Re-apply the guardrail ruleset if W-79's check shows it missing.
@@ -376,7 +401,7 @@ and the alert, which need James's approvals and the lab. H3 is the one card that
 
 | Wave | Packages | Starts when | Gate at the end |
 | --- | --- | --- | --- |
-| H1 | SEC-1, OPS-1, OPS-3, OPS-4, OPS-5, CON-1, VER-1, VER-2 | The spec is approved | Apron, glidepath and airframe releases carry H1. The lab renders are merged. VER-1 and VER-2 have every item passed or reopened. |
+| H1 | SEC-1, SEC-5, OPS-1, OPS-3, OPS-4, OPS-5, CON-1, VER-1, VER-2 | The spec is approved | Apron, glidepath and airframe releases carry H1. The lab renders are merged. VER-1 and VER-2 have every item passed or reopened. |
 | H2 | SEC-3, SEC-2, OPS-2, CON-2 | H1's apron release is in the lab; James has answered the A-17 questions | On both lab clusters, no Clearance or people-dex link uses plain http. A test expiry raised the alert. Autopilot has no rule tables. |
 | H3 | SEC-4 | Q1 decided | On hangar-dev, Dex's admin API refuses a client without a certificate, and Dex components still reconcile. |
 
@@ -425,4 +450,6 @@ airframe, then autopilot. VER is read-only and can start on day one.
 | I-11, R-2, R-6, I-80, I-2 | Fixed or stale | Closed on the board |
 | I-60, hostAliases in prod's render | Lab-only setting, rendered on a lab host as designed | Re-check when prod moves off the laptop |
 
-**Proposed changes to this spec:** none yet.
+**Changes since approval** (2026-12-08, architect, from the manager's M-23 and VER-1 findings): SEC-5 added (W-8 step 6
+had not landed); VER-1's resync item restated to match glidepath#310; the board link set. Which repositories carry
+the gitops guardrail ruleset (I-84) is with James as an ask.
