@@ -111,7 +111,7 @@ These four cards close every open security item from the backlog. SEC-1 is a sma
 on TLS that is already built. SEC-4 is the only new design work.
 
 ### SEC-1 · Break-glass policy judges only the added ephemeral container
-<!-- pkg status=proposal wave=H1 -->
+<!-- pkg status=not-started wave=H1 -->
 
 - **Repos.** `apron`.
 - **Depends on.** None.
@@ -129,7 +129,7 @@ on TLS that is already built. SEC-4 is the only new design work.
 - **Evidence.**
 
 ### SEC-2 · people-dex signing keys over https on the lab clusters
-<!-- pkg status=proposal wave=H2 -->
+<!-- pkg status=not-started wave=H2 -->
 
 - **Repos.** `gitops-hangar-dev`, `gitops-hangar-prod`. These are cluster.yaml changes rendered with apron; there is
   no apron code change.
@@ -148,7 +148,7 @@ on TLS that is already built. SEC-4 is the only new design work.
 - **Evidence.**
 
 ### SEC-3 · Clearance over https on the lab clusters, then https by default
-<!-- pkg status=proposal wave=H2 -->
+<!-- pkg status=not-started wave=H2 -->
 
 - **Repos.** `gitops-hangar-dev` and `gitops-hangar-prod` (steps 1 to 5 and 7 of the A-17 plan), then `apron` for
   the default change. That makes three pull requests, which the manager tracks as SEC-3a (dev), SEC-3b (prod) and
@@ -171,7 +171,7 @@ on TLS that is already built. SEC-4 is the only new design work.
 - **Evidence.**
 
 ### SEC-4 · Airframe Dex gRPC admin API requires a client certificate
-<!-- pkg status=proposal wave=H3 -->
+<!-- pkg status=not-started wave=H3 -->
 
 - **Repos.** `airframe`.
 - **Depends on.** James's decision on how the client certificate reaches the Crossplane function pod (open question
@@ -194,7 +194,7 @@ on TLS that is already built. SEC-4 is the only new design work.
 Each card here comes from a failure seen in the lab that stalled something without telling anyone.
 
 ### OPS-1 · Retire the bootstrap repo credential, and refuse duplicate prefixes
-<!-- pkg status=proposal wave=H1 -->
+<!-- pkg status=not-started wave=H1 -->
 
 - **Repos.** `apron`.
 - **Depends on.** None.
@@ -215,7 +215,7 @@ Each card here comes from a failure seen in the lab that stalled something witho
 - **Evidence.**
 
 ### OPS-2 · An expired release approval raises an alert
-<!-- pkg status=proposal wave=H2 -->
+<!-- pkg status=not-started wave=H2 -->
 
 - **Repos.** `apron`.
 - **Depends on.** Q2: confirm that the alert relay on each lab cluster is running. Prod had observability reduced on
@@ -236,7 +236,7 @@ Each card here comes from a failure seen in the lab that stalled something witho
 - **Evidence.**
 
 ### OPS-3 · Tekton webhook survives a pod restart
-<!-- pkg status=proposal wave=H1 -->
+<!-- pkg status=not-started wave=H1 -->
 
 - **Repos.** `apron`.
 - **Depends on.** None.
@@ -256,7 +256,7 @@ Each card here comes from a failure seen in the lab that stalled something witho
 - **Evidence.**
 
 ### OPS-4 · Fresh clusters come up in sync: catalog drift and the broker deadline
-<!-- pkg status=proposal wave=H1 -->
+<!-- pkg status=not-started wave=H1 -->
 
 - **Repos.** `apron`, and `glidepath` if the broker cause is in its chart. That could make two PRs; the manager
   splits the card if it does.
@@ -275,7 +275,7 @@ Each card here comes from a failure seen in the lab that stalled something witho
 - **Evidence.**
 
 ### OPS-5 · Promote retries a transient broker failure
-<!-- pkg status=proposal wave=H1 -->
+<!-- pkg status=not-started wave=H1 -->
 
 - **Repos.** `glidepath`.
 - **Depends on.** None.
@@ -294,7 +294,7 @@ Autopilot keeps its own copies of Airframe's rule ids, because Airframe's publis
 series makes Airframe publish them, so that autopilot no longer copies them.
 
 ### CON-1 · Airframe publishes its rules in the contract
-<!-- pkg status=proposal wave=H1 -->
+<!-- pkg status=not-started wave=H1 -->
 
 - **Repos.** `airframe`.
 - **Depends on.** James's approval. This adds a top-level key to a published contract. It is additive, but it is a
@@ -312,7 +312,7 @@ series makes Airframe publish them, so that autopilot no longer copies them.
 - **Evidence.**
 
 ### CON-2 · Autopilot reads Airframe's rules from the contract
-<!-- pkg status=proposal wave=H2 -->
+<!-- pkg status=not-started wave=H2 -->
 
 - **Repos.** `autopilot`.
 - **Depends on.** CON-1 released.
@@ -332,7 +332,7 @@ reopened on the board as an issue with what was observed. These cards have no pu
 record on the board's log.
 
 ### VER-1 · Glidepath trust and chaining, observed on a release
-<!-- pkg status=proposal wave=H1 -->
+<!-- pkg status=not-started wave=H1 -->
 
 - **Repos.** None; the lab clusters and the app gitops repositories, read-only, except the resyncs below.
 - **Depends on.** James's approval for the onboarding resync PRs, which are gitops changes.
@@ -351,7 +351,7 @@ record on the board's log.
 - **Evidence.**
 
 ### VER-2 · Tower, Autopilot and Airframe fixes, observed live
-<!-- pkg status=proposal wave=H1 -->
+<!-- pkg status=not-started wave=H1 -->
 
 - **Repos.** None; read-only against the lab clusters and the repositories' releases.
 - **Depends on.** The gateway release that carries autopilot#117, for I-40.
