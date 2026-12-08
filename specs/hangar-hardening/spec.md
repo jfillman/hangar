@@ -105,7 +105,7 @@ When this spec is done:
 | Tekton webhook is a single point of failure | OPS-3 |
 | Fresh-cluster drift in the catalog and broker | OPS-4 |
 | Promote fails on a transient broker error | OPS-5 |
-| Pipeline identity can still create, patch and delete any ConfigMap in its namespace | SEC-5 |
+| Pipeline identity can still create, patch and delete any ConfigMap in its namespace | SEC-5a, SEC-5b |
 | Rules missing from the Airframe contract | CON-1, CON-2 |
 | Merged work never observed live | VER-1, VER-2 |
 
@@ -205,32 +205,56 @@ on TLS that is already built. SEC-4 is the only new design work.
 - **Evidence.**
 
 ### SEC-5 · pipeline-runner reads ConfigMaps only
+<!-- pkg status=superseded wave=H1 -->
+
+Split on 2026-12-08 into SEC-5a and SEC-5b (A-22 a): an app's glidepath-app chart and its cluster's catalog roll out
+separately, so a new app chart on an old catalog breaks outcome and rollback runs. The catalog goes first.
+
+### SEC-5a · The catalog stops needing ConfigMap writes from pipeline-runner
 <!-- pkg status=not-started wave=H1 -->
 
-- **Repos.** `glidepath`.
-- **Depends on.** None. Added 2026-12-08 from VER-1: W-8 step 6 had not landed. Shape decided by James on 2026-12-08
-  (A-20 a): flip the defaults and cut the grant in one release.
-- **Build.** Release tracking has already moved off `pipeline-runner`, but with today's catalog defaults the runner
-  still writes ConfigMaps for gate results: `gateLedger.writer=direct` (a `finally` step patches the ledger) and
-  `gateReports.transport=configmap` (gate reports). In one pull request:
+- **Repos.** `glidepath` (catalog chart).
+- **Depends on.** None. Shape decided by James on 2026-12-08 (A-20 a, then A-22 a).
+- **Build.**
   - Change the catalog defaults to `gateLedger.writer=api` (the gate-verdict API, glidepath-api 0.14.0 and later) and
     `gateReports.transport=log`.
-  - Cut the `pipeline-runner` Role in `charts/glidepath-app/templates/identity/pipeline-runner.yaml` to `get, list` on
-    ConfigMaps, and update the comment above the rule, which describes this grant as the runner's blast radius.
-  - If any task still needs a ConfigMap write under the new defaults, stop and ask on a `needs-architect` issue; do not
-    keep the grant.
-  - The release notes say: this release needs glidepath-api 0.14.0 or later; an app on an older glidepath-api fails
-    its gate-verdict step with a 404. To keep the old behaviour, set `gateLedger.writer=direct` and
-    `gateReports.transport=configmap`, which also needs the old ConfigMap grant back.
+  - `release-outcome-notify` and `release-rollback-notify` always contain `itsm-close` and `itsm-close-rolled-back`,
+    guarded by a `when` on the change-management provider: Skipped when it is `none`. Today they render only with a
+    provider, and Tekton refuses a run whose `taskRunSpecs` names a task its Pipeline lacks (glidepath#315).
+  - The release notes say: this release needs glidepath-api 0.14.0 or later; an app on an older glidepath-api fails its
+    gate-verdict step with a 404. To keep the old behaviour, set `gateLedger.writer=direct` and
+    `gateReports.transport=configmap`.
 - **Done when.**
-  - The chart tests pass. A test asserts that `pipeline-runner` has no write verb on ConfigMaps, and one asserts the
-    two new defaults.
-  - On hangar-dev, after the catalog pin, one release completes end to end: its gate verdict reaches the ledger
-    through the API and its gate report appears in the logs.
-  - `kubectl auth can-i create configmaps --as system:serviceaccount:<ci-ns>:pipeline-runner` answers no.
+  - The catalog tests pass, with a test of the two new defaults and one that both pipelines contain their close task
+    with its `when` guard whatever the provider.
+  - On hangar-dev, after the catalog pin: one release completes end to end, its gate verdict reaches the ledger through
+    the API and its gate report appears in the logs; one outcome notification run with no provider shows `itsm-close`
+    Skipped.
   - Every app on the lab clusters runs glidepath-api 0.14.0 or later before the pin lands (list them in Evidence).
-- **Rollout.** Check the glidepath-api versions, then the Glidepath release, the catalog pin and the apps' onboarding
-  resync.
+- **Rollout.** Check glidepath-api versions, then the Glidepath release and the catalog pin on every cluster.
+- **User steps.** None.
+- **Evidence.**
+
+### SEC-5b · pipeline-runner's Role reads ConfigMaps only
+<!-- pkg status=not-started wave=H1 depends=SEC-5a -->
+
+- **Repos.** `glidepath` (glidepath-app chart).
+- **Depends on.** SEC-5a, live on every cluster's catalog. Merge only then: a new app chart on an old catalog fails
+  every outcome and rollback run.
+- **Build.**
+  - Map `itsm-close` and `itsm-close-rolled-back` to `release-record-writer` unconditionally in the outcome and rollback
+    triggers. Keep `itsm.enabled` as an accepted value that no longer changes the mapping; say so in its comment.
+  - Cut the `pipeline-runner` Role in `charts/glidepath-app/templates/identity/pipeline-runner.yaml` to `get, list` on
+    ConfigMaps, and correct the comment above the rule (it says the grant is used to delete release-tracking records;
+    nothing deletes them).
+  - If any task still needs a ConfigMap write as `pipeline-runner`, stop and ask on a `needs-architect` issue.
+- **Done when.**
+  - The chart tests pass. Tests assert that `pipeline-runner` has no write verb on ConfigMaps and that neither close
+    task maps to `pipeline-runner`, whatever the values.
+  - Evidence lists each cluster's catalog version, showing SEC-5a on all of them before the merge.
+  - On hangar-dev, after the apps' onboarding resync: one release completes end to end, and
+    `kubectl auth can-i create configmaps --as system:serviceaccount:<ci-ns>:pipeline-runner` answers no.
+- **Rollout.** Merge after SEC-5a is live everywhere; the apps pick it up on their onboarding resync.
 - **User steps.** None.
 - **Evidence.**
 
@@ -244,7 +268,11 @@ on TLS that is already built. SEC-4 is the only new design work.
   - App gitops repositories (those Glidepath writes releases to) get Glidepath's guardrail ruleset, applied with
     glidepath's `hack/apply-guardrail-ruleset.sh`. List which repositories it was applied to in Evidence.
   - Cluster and tenant gitops repositories get a baseline: pull request required, no force-push, no deletion, no
-    required status checks (they have no Glidepath gates). Add them to `tools/rulesets/repos.tsv` and the baseline file
+    required status checks (they have no Glidepath gates).
+  - The `*-tenants` repositories get the baseline without the pull-request rule (James, 2026-12-08, A-21 a): Crossplane
+    commits to their `main` directly with a token, which a pull-request rule would refuse. Record that shape in the
+    baseline file so the drift check expects it. Before the pull-request rule goes on a cluster repository, check that
+    nothing else commits to its `main` directly; any that does comes back as a question. Add them to `tools/rulesets/repos.tsv` and the baseline file
     the weekly review checks, so drift is reported.
   - The repositories are configuration: take the list from the owner's repositories by name pattern, not a hard-coded
     list in code.
@@ -484,7 +512,7 @@ and the alert, which need James's approvals and the lab. H3 is the one card that
 
 | Wave | Packages | Starts when | Gate at the end |
 | --- | --- | --- | --- |
-| H1 | SEC-1, SEC-5, SEC-6, OPS-1, OPS-3, OPS-4, OPS-5, CON-1, VER-1, VER-2 | The spec is approved | Apron, glidepath and airframe releases carry H1. The lab renders are merged. VER-1 and VER-2 have every item passed or reopened. |
+| H1 | SEC-1, SEC-5a, SEC-5b, SEC-6, OPS-1, OPS-3, OPS-4, OPS-5, CON-1, VER-1, VER-2 | The spec is approved | Apron, glidepath and airframe releases carry H1. The lab renders are merged. VER-1 and VER-2 have every item passed or reopened. |
 | H2 | SEC-3, SEC-7, SEC-8, SEC-2, OPS-2, CON-2 | H1's apron release is in the lab | On both lab clusters, no Clearance or people-dex link uses plain http. A test expiry raised the alert. Autopilot has no rule tables. |
 | H3 | SEC-4 | Q1 decided | On hangar-dev, Dex's admin API refuses a client without a certificate, and Dex components still reconcile. |
 
@@ -537,4 +565,12 @@ airframe, then autopilot. VER is read-only and can start on day one.
 had not landed); VER-1's resync item restated to match glidepath#310; the board link set. Then, from James's answers
 the same day (A-17, A-18, and the A-17 plan questions on the manager's board): SEC-4 follows A-17 a; SEC-6 adds
 rulesets to every gitops repository; SEC-7 and SEC-8 add the gateway re-encryption and the previous URL that SEC-3
-needs. Then SEC-5 restated from A-20 a: flip the gate defaults and cut the ConfigMap grant in one release.
+needs. Then SEC-5 restated from A-20 a, and split into SEC-5a (catalog) and SEC-5b (app chart) from A-22 a after the
+worker found the two roll out separately. SEC-6: the tenants repositories get the baseline without the pull-request
+rule (A-21 a).
+
+**Proposed, not yet accepted** (architect, 2026-12-08, from the manager's M-28):
+
+| Id | Section | Change | Reason | State |
+| --- | --- | --- | --- | --- |
+| P-1 | OPS-series | Add OPS-6: the fresh-cluster test plants stand-in Infisical values so its step 6 can pass | Step 6 fails on every run, main's nightly included, because Infisical-backed ExternalSecrets have no values on a fresh cluster; a test that is always red hides the next regression | Waiting on James |
