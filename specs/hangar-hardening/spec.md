@@ -208,21 +208,29 @@ on TLS that is already built. SEC-4 is the only new design work.
 <!-- pkg status=not-started wave=H1 -->
 
 - **Repos.** `glidepath`.
-- **Depends on.** None. Added 2026-12-08 from VER-1: W-8 step 6 had not landed.
-- **Build.** In `charts/glidepath-app/templates/identity/pipeline-runner.yaml`, the `pipeline-runner` Role grants
-  `configmaps` `get, list, create, patch, delete` across its namespace, for release tracking (the create, patch and
-  delete are used by the tasks that write and resolve release-tracking records). Pipeline trust T4 (glidepath#284)
-  split the runner's identities; finish it:
-  - Move the create, patch and delete on release-tracking ConfigMaps to the identity that runs those tasks after the
-    split. If no such identity exists, add one bound only to those Tasks.
-  - Cut `pipeline-runner` to `get, list` on ConfigMaps.
-  - Update the comment above the rule, which describes this grant as the runner's blast radius.
+- **Depends on.** None. Added 2026-12-08 from VER-1: W-8 step 6 had not landed. Shape decided by James on 2026-12-08
+  (A-20 a): flip the defaults and cut the grant in one release.
+- **Build.** Release tracking has already moved off `pipeline-runner`, but with today's catalog defaults the runner
+  still writes ConfigMaps for gate results: `gateLedger.writer=direct` (a `finally` step patches the ledger) and
+  `gateReports.transport=configmap` (gate reports). In one pull request:
+  - Change the catalog defaults to `gateLedger.writer=api` (the gate-verdict API, glidepath-api 0.14.0 and later) and
+    `gateReports.transport=log`.
+  - Cut the `pipeline-runner` Role in `charts/glidepath-app/templates/identity/pipeline-runner.yaml` to `get, list` on
+    ConfigMaps, and update the comment above the rule, which describes this grant as the runner's blast radius.
+  - If any task still needs a ConfigMap write under the new defaults, stop and ask on a `needs-architect` issue; do not
+    keep the grant.
+  - The release notes say: this release needs glidepath-api 0.14.0 or later; an app on an older glidepath-api fails
+    its gate-verdict step with a 404. To keep the old behaviour, set `gateLedger.writer=direct` and
+    `gateReports.transport=configmap`, which also needs the old ConfigMap grant back.
 - **Done when.**
-  - The chart tests pass. A test asserts that `pipeline-runner` has no write verb on ConfigMaps.
-  - On hangar-dev, after the catalog pin, one release completes end to end and its tracking record is created and
-    resolved.
+  - The chart tests pass. A test asserts that `pipeline-runner` has no write verb on ConfigMaps, and one asserts the
+    two new defaults.
+  - On hangar-dev, after the catalog pin, one release completes end to end: its gate verdict reaches the ledger
+    through the API and its gate report appears in the logs.
   - `kubectl auth can-i create configmaps --as system:serviceaccount:<ci-ns>:pipeline-runner` answers no.
-- **Rollout.** Glidepath release, then the catalog pin, then the apps' onboarding resync.
+  - Every app on the lab clusters runs glidepath-api 0.14.0 or later before the pin lands (list them in Evidence).
+- **Rollout.** Check the glidepath-api versions, then the Glidepath release, the catalog pin and the apps' onboarding
+  resync.
 - **User steps.** None.
 - **Evidence.**
 
@@ -529,4 +537,4 @@ airframe, then autopilot. VER is read-only and can start on day one.
 had not landed); VER-1's resync item restated to match glidepath#310; the board link set. Then, from James's answers
 the same day (A-17, A-18, and the A-17 plan questions on the manager's board): SEC-4 follows A-17 a; SEC-6 adds
 rulesets to every gitops repository; SEC-7 and SEC-8 add the gateway re-encryption and the previous URL that SEC-3
-needs.
+needs. Then SEC-5 restated from A-20 a: flip the gate defaults and cut the ConfigMap grant in one release.
