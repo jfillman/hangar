@@ -97,6 +97,9 @@ When this spec is done:
 | people-dex keys fetched over http | SEC-2 |
 | Gate tokens sent to Clearance over http | SEC-3 |
 | Dex gRPC admin API without client auth | SEC-4 |
+| Most gitops repositories have no ruleset | SEC-6 |
+| Cross-cluster callers reach Clearance on plain http through the gateway | SEC-7 |
+| A URL change refuses in-flight wait Jobs on an enforcing cluster | SEC-8 |
 | Bootstrap repo credential shadows the App credential | OPS-1 |
 | Expired approvals are silent | OPS-2 |
 | Tekton webhook is a single point of failure | OPS-3 |
@@ -154,11 +157,16 @@ on TLS that is already built. SEC-4 is the only new design work.
 - **Repos.** `gitops-hangar-dev` and `gitops-hangar-prod` (steps 1 to 5 and 7 of the A-17 plan), then `apron` for
   the default change. That makes three pull requests, which the manager tracks as SEC-3a (dev), SEC-3b (prod) and
   SEC-3c (apron).
-- **Depends on.** James's answers to the A-17 plan's open questions (its section 8). Section 1 records the decisions
-  already made (Y-40). Approval for each gitops PR. Approval of the default change, which changes a public contract.
+- **Depends on.** SEC-7 before step 7 on hangar-dev; SEC-8 before SEC-3c. Approval for each gitops PR. Approval of the
+  default change, which changes a public contract. James answered the A-17 plan's open questions on 2026-12-08: the
+  gateway re-encrypts cross-cluster traffic to 8443 (SEC-7); the CA Bundle goes to all namespaces; people-dex leaf
+  certificates last 90 days and renew at 30; the one-release previous URL is built before any enforcing cluster moves
+  (SEC-8). Section 1 of the plan records the earlier decisions (Y-40).
 - **Build.**
   - **SEC-3a and SEC-3b.** Run steps 1 to 5 and 7 of the plan on each cluster: trust-manager, the CA Bundle, the
-    8443 listener alongside 8080, clients to https, then wait Jobs, then plain http off.
+    8443 listener alongside 8080, clients to https, then wait Jobs, then plain http off. The Bundle targets all
+    namespaces. On hangar-dev, step 7 waits for SEC-7, because hangar-prod's wait Jobs and agent reach this core
+    through the gateway.
   - **SEC-3c.** In `hack/render.py`, make `clearance.tls.enabled` true and `clearance.gate.url` the https URL by
     default, and stop `hack/check.py` forcing `plainHttp.clearanceApi`. Document the change in the release notes as
     a default change with the value that restores the old behaviour.
@@ -175,19 +183,25 @@ on TLS that is already built. SEC-4 is the only new design work.
 <!-- pkg status=not-started wave=H3 -->
 
 - **Repos.** `airframe`.
-- **Depends on.** James's decision on how the client certificate reaches the Crossplane function pod (open question
-  Q1).
-- **Build.** In `functions/function-dex/function/fn.py`, the Dex config's `grpc:` block gets `tlsCert`, `tlsKey` and
-  `tlsClientCA`, issued by cert-manager Certificates that the composition renders. The function's two
-  `grpc.aio.insecure_channel` calls become secure channels that present a client certificate. Narrow the
-  NetworkPolicy on 5557 to the function's pods only. Keep the XRD unchanged if a platform-wide issuer is assumed. If
-  the XRD gains an issuer reference, the field is additive and optional.
+- **Depends on.** None. Q1 was decided on 2026-12-08 (A-17 a): a cert-manager Certificate for the function, mounted
+  through Crossplane's DeploymentRuntimeConfig.
+- **Build.**
+  - Server side, in `functions/function-dex/function/fn.py`: the Dex config's `grpc:` block gets `tlsCert`, `tlsKey`
+    and `tlsClientCA`, from a cert-manager Certificate that the composition renders. Narrow the NetworkPolicy on 5557
+    to the function's pods.
+  - Client side: a cert-manager Certificate for the function (short-lived, renewed by cert-manager) from the same CA,
+    mounted into the function pod through its DeploymentRuntimeConfig. Find where that runtime config is rendered
+    (airframe's package or apron's Crossplane templates) and put the mount there; if that is apron, the card is two PRs.
+    The function's two `grpc.aio.insecure_channel` calls become secure channels that read the certificate files on
+    each call, so a renewal needs no restart.
+  - Keep the XRD unchanged if a platform-wide issuer is assumed. If it gains an issuer reference, the field is
+    additive and optional.
 - **Done when.**
   - Function tests cover the TLS config and the secure channel.
   - On hangar-dev, a Dex component reconciles. A grpcurl from another pod in Dex's namespace, without a client
     certificate, is refused.
 - **Rollout.** Airframe release, then the catalog pin in apron, then the lab.
-- **User steps.** Decide Q1.
+- **User steps.** None.
 - **Evidence.**
 
 ### SEC-5 · pipeline-runner reads ConfigMaps only
@@ -209,6 +223,67 @@ on TLS that is already built. SEC-4 is the only new design work.
     resolved.
   - `kubectl auth can-i create configmaps --as system:serviceaccount:<ci-ns>:pipeline-runner` answers no.
 - **Rollout.** Glidepath release, then the catalog pin, then the apps' onboarding resync.
+- **User steps.** None.
+- **Evidence.**
+
+### SEC-6 · Rulesets on every gitops repository
+<!-- pkg status=not-started wave=H1 -->
+
+- **Repos.** `hangar-architect` (private; `tools/rulesets/`). The app repositories' guardrail comes from glidepath's
+  own script.
+- **Depends on.** None. Scope decided by James on 2026-12-08 (A-18 b).
+- **Build.** VER-2 found the gitops guardrail ruleset on only two of 27 private `gitops-*` repositories.
+  - App gitops repositories (those Glidepath writes releases to) get Glidepath's guardrail ruleset, applied with
+    glidepath's `hack/apply-guardrail-ruleset.sh`. List which repositories it was applied to in Evidence.
+  - Cluster and tenant gitops repositories get a baseline: pull request required, no force-push, no deletion, no
+    required status checks (they have no Glidepath gates). Add them to `tools/rulesets/repos.tsv` and the baseline file
+    the weekly review checks, so drift is reported.
+  - The repositories are configuration: take the list from the owner's repositories by name pattern, not a hard-coded
+    list in code.
+- **Done when.**
+  - `gh api repos/<owner>/<repo>/rulesets` shows an active ruleset on every `gitops-*` repository.
+  - The weekly review's collector reports no ruleset drift.
+  - A direct push to `main` of one cluster repository is refused.
+- **Rollout.** App repositories first, then the cluster and tenant repositories.
+- **User steps.** Run the apply scripts (repository settings are James's), or give the manager a go to run them.
+- **Evidence.**
+
+### SEC-7 · The gateway re-encrypts cross-cluster Clearance traffic to 8443
+<!-- pkg status=not-started wave=H2 -->
+
+- **Repos.** `apron`.
+- **Depends on.** SEC-3a steps 1 to 3 on hangar-dev (the CA Bundle and the 8443 listener). Decided by James on
+  2026-12-08 (A-17 plan question 1, a).
+- **Build.** hangar-prod's wait Jobs and Clearance agent reach hangar-dev's core and API through hangar-dev's gateway,
+  on plain http to backend port 8080. Make those routes terminate TLS at the gateway and re-encrypt to 8443:
+  - An https listener on the gateway for these routes, with a certificate from the cluster's issuer.
+  - A Gateway API `BackendTLSPolicy` for the core and API Services, validating against the cluster CA Bundle and
+    the Service's DNS name. Check that the pinned Traefik version supports `BackendTLSPolicy`, and cite its
+    documentation in the PR. If it does not, stop and ask the architect.
+  - Point the cross-cluster callers' URLs (rendered for hangar-prod) at the https listener, with the CA they need to
+    trust it.
+- **Done when.**
+  - `bash tests/run.sh` passes. A test renders the BackendTLSPolicy and the https route only when Clearance TLS is on.
+  - On hangar-prod, a gated change clears end to end against hangar-dev's core, and hangar-dev's core sees the
+    connection on 8443, not 8080.
+- **Rollout.** Apron release, then hangar-dev's render, then hangar-prod's.
+- **User steps.** Merge the renders.
+- **Evidence.**
+
+### SEC-8 · Wait Jobs accept the previous Clearance URL for one release
+<!-- pkg status=not-started wave=H2 -->
+
+- **Repos.** `apron`.
+- **Depends on.** None. Decided by James on 2026-12-08 (A-17 plan question 4, a).
+- **Build.** The `clearance-protected-writes` policy pins one core URL for injected wait Jobs. When the URL changes
+  (plan step 5c), a wait Job or cached manifest that still carries the old URL is refused on a cluster that enforces.
+  Add a one-release `previousURL` to the policy, the same way `previousWaitImage` works today: rendered from the
+  previous release's value, admitted alongside the current one, and dropped one release later. If the Clearance agent
+  pins the URL too and has no matching setting, that part is a Clearance change: say so on a `needs-architect`
+  issue, and do not work around it.
+- **Done when.** `bash tests/run.sh` passes. A test shows that a wait Job with the previous URL is admitted for one
+  release, and refused once the previous URL is dropped.
+- **Rollout.** Apron release, before SEC-3c and before any enforcing cluster moves to https.
 - **User steps.** None.
 - **Evidence.**
 
@@ -401,14 +476,14 @@ and the alert, which need James's approvals and the lab. H3 is the one card that
 
 | Wave | Packages | Starts when | Gate at the end |
 | --- | --- | --- | --- |
-| H1 | SEC-1, SEC-5, OPS-1, OPS-3, OPS-4, OPS-5, CON-1, VER-1, VER-2 | The spec is approved | Apron, glidepath and airframe releases carry H1. The lab renders are merged. VER-1 and VER-2 have every item passed or reopened. |
-| H2 | SEC-3, SEC-2, OPS-2, CON-2 | H1's apron release is in the lab; James has answered the A-17 questions | On both lab clusters, no Clearance or people-dex link uses plain http. A test expiry raised the alert. Autopilot has no rule tables. |
+| H1 | SEC-1, SEC-5, SEC-6, OPS-1, OPS-3, OPS-4, OPS-5, CON-1, VER-1, VER-2 | The spec is approved | Apron, glidepath and airframe releases carry H1. The lab renders are merged. VER-1 and VER-2 have every item passed or reopened. |
+| H2 | SEC-3, SEC-7, SEC-8, SEC-2, OPS-2, CON-2 | H1's apron release is in the lab | On both lab clusters, no Clearance or people-dex link uses plain http. A test expiry raised the alert. Autopilot has no rule tables. |
 | H3 | SEC-4 | Q1 decided | On hangar-dev, Dex's admin API refuses a client without a certificate, and Dex components still reconcile. |
 
 **Parallel tracks.** SEC and OPS run side by side in apron, one PR each, so they conflict only in tests. CON runs in
 airframe, then autopilot. VER is read-only and can start on day one.
 
-**Critical path.** SEC-3 on hangar-dev, then SEC-2 on hangar-dev, then the same on hangar-prod, then SEC-3c.
+**Critical path.** SEC-3a steps 1 to 3, then SEC-7, then SEC-3a step 7 and SEC-2 on hangar-dev, then the same on hangar-prod, then SEC-8 and SEC-3c.
 
 ## Cross-cutting rules {#cross-cutting-rules}
 
@@ -427,7 +502,7 @@ airframe, then autopilot. VER is read-only and can start on day one.
 
 | Id | Question or risk | How to settle it |
 | --- | --- | --- |
-| Q1 | SEC-4: how does the Crossplane function pod get its Dex client certificate? A shared Secret mounted through the function's DeploymentRuntimeConfig is simple but long-lived. A per-function cert-manager Certificate needs the runtime config to reference it. | The architect drafts both with costs as an ask on the board once H1 starts. |
+| Q1 | SEC-4: how the function gets its Dex client certificate. | Decided 2026-12-08 (A-17 a): cert-manager, mounted through the DeploymentRuntimeConfig. |
 | Q2 | OPS-2 needs an alert relay on each lab cluster. Prod's observability was reduced on 2026-12-06. | Check what runs on prod before OPS-2 starts. If the relay is off on prod, OPS-2 proves itself on dev only and says so. |
 | Q3 | The Clearance core's key fetch over https, and whether every 0.64.0 Clearance client honours `CLEARANCE_CA_FILE`. | Asked of the Clearance architect on 2026-12-08. |
 | R1 | The TLS rollout can break sign-in or the release gate if a client is missed. The A-17 plan's rollback order is the fallback. Each cluster keeps 8080 open until step 7. | Planned rollout per the A-17 plan; no extra build. |
@@ -451,5 +526,7 @@ airframe, then autopilot. VER is read-only and can start on day one.
 | I-60, hostAliases in prod's render | Lab-only setting, rendered on a lab host as designed | Re-check when prod moves off the laptop |
 
 **Changes since approval** (2026-12-08, architect, from the manager's M-23 and VER-1 findings): SEC-5 added (W-8 step 6
-had not landed); VER-1's resync item restated to match glidepath#310; the board link set. Which repositories carry
-the gitops guardrail ruleset (I-84) is with James as an ask.
+had not landed); VER-1's resync item restated to match glidepath#310; the board link set. Then, from James's answers
+the same day (A-17, A-18, and the A-17 plan questions on the manager's board): SEC-4 follows A-17 a; SEC-6 adds
+rulesets to every gitops repository; SEC-7 and SEC-8 add the gateway re-encryption and the previous URL that SEC-3
+needs.
