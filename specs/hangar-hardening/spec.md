@@ -1,0 +1,428 @@
+---
+title: Hangar Hardening Build Specification
+program: Hangar · platform hardening
+board: <the spec's Strip Board, created when James approves this spec>
+updated: 2026-12-08
+---
+
+Status: approved by James, 2026-12-08 (A-16 on the Hangar Architect Board).
+
+This spec closes the security gaps and the operational blind spots left after the Clearance and Autopilot build. Most
+of the work is small: a few policy and chart fixes, turning on TLS that is already built, and proving live a set of
+changes that are merged but have never been observed working. It is for the manager session that runs it and the
+workers that each take one card.
+
+## How to use this spec {#how-to-use}
+
+**Roles.**
+- **James** approves this spec. He also approves every change to a `gitops-*` repository, every change to a public
+  contract, and every step marked under User steps.
+- **The architect** owns this file. It answers `needs-architect` issues, and it alone changes a card's Build or Done
+  when.
+- **The manager** turns cards into tasks, tracks them on the spec's Strip Board, and keeps each package line's status
+  true.
+- **A worker** takes one card and opens one pull request. A worker is given its card and the cross-cutting rules, and
+  nothing else. It is not told to read this file.
+
+**Cards.** Each package is a card with the same fields in the same order: Repos, Depends on, Build, Done when, Rollout,
+User steps, Evidence. Status lives only in the line under the heading.
+
+**Series in this spec.**
+
+| Prefix | Series | What it covers |
+| --- | --- | --- |
+| `SEC` | Security | Policy fixes and TLS on in-cluster links that carry credentials |
+| `OPS` | Operations | Failures that are silent or that stall a cluster, found in the lab |
+| `CON` | Contracts | Rules data that consumers copy because no published contract carries it |
+| `VER` | Verification | Merged work that has never been shown working live |
+
+Ids from other boards (`I-28`, `W-55`) refer to strips on the Clearance and Autopilot spec board. Each card names
+the strip it closes, so the history stays findable.
+
+## Context and product boundaries {#context-and-product-boundaries}
+
+The Clearance and Autopilot build (its waves W1 to W4) left 45 Hangar items on its board. They were moved to the
+Hangar Architect Board on 2026-12-07 (M-19), and each was checked against `main` on 2026-12-08. Three items
+from an earlier handoff audit (M-8) and three found while rolling out Clearance 0.64.0 are added. Items that turned out
+to be fixed, stale or Clearance's own are listed under Outstanding suggestions and decisions, not built here.
+
+This spec touches `apron`, `airframe`, `glidepath`, `autopilot` and the lab `gitops-*` repositories. It changes no
+Clearance repository.
+
+**Boundary check.** This spec does not make Hangar depend on anything Clearance does not publish. SEC-3 uses the
+Clearance chart's TLS listener and its `CLEARANCE_CA_FILE` client setting. Both are published in the chart (the
+listener since 0.54.0). Whether every Clearance client in 0.64.0 still honours `CLEARANCE_CA_FILE` is asked of the
+Clearance architect (Q3) before SEC-3 starts. Three items that need Clearance changes are taken to the Clearance architect
+instead of built here: I-26 (slow coverage reads), I-70 (the audit-mode annotation) and I-88 part 2 (a warning when an
+owner group is empty). The Clearance core's own read of the people-dex signing keys over https (the part of SEC-2 that
+is not Hangar's) is asked of Clearance the same way.
+
+## Current state {#current-state}
+
+Checked against `main` on 2026-12-08 (apron 151a400, airframe 162d43c, glidepath dd819aa, autopilot 9822527) and the lab
+clusters' `cluster.yaml`.
+
+| Area | State | Notes |
+| --- | --- | --- |
+| Break-glass debug-container policy | Built, defective | Image and hardening checks run on every ephemeral container, not only the one being added (I-91). Mitigated by keeping a retired digest admitted. |
+| people-dex over https (I-28) | Built, off | Listener, certificates and gateway CA support are merged. Every lab cluster still sets `autopilot.plainHttp.jwks: true`. |
+| Clearance over https (I-43) | Built, off | The chart's 8443 listener and apron's `clearance.tls.*` are merged. Render defaults are still `http://…:8080`, and `hack/check.py` forces `plainHttp.clearanceApi`. The rollout steps are in `hangar/specs/plans/a17-clearance-tls-rollout.md`. |
+| Airframe Dex gRPC admin API (I-97) | Built, unprotected | Port 5557 has no TLS and no client certificate. A NetworkPolicy admits any pod in Dex's namespace. |
+| Argo CD repo credentials | Defective | The bootstrap token Secret is never retired. It shadowed the GitHub App credential on both lab clusters when it expired (apron#339, fixed by hand 2026-12-08). |
+| Expired release approvals | Silent | A tier-3 change that nobody approves within 24h applies nothing. That is correct, but nothing tells anyone, and Argo CD will not retry the same commit. Three prod apps sat like this for six days (A-15). |
+| Tekton webhook | Fragile | One replica, no PodDisruptionBudget, failurePolicy Fail. Builds fail while it restarts (I-7). |
+| Fresh-cluster drift | Defective | `glidepath-catalog` shows OutOfSync on a fresh cluster (I-98). `cdevents-broker-auth` misses its progress deadline (I-99, cause unknown). |
+| Promote task | Fragile | No retry on a transient failure from the token broker (I-54). |
+| Airframe rules in the contract | Missing | `contract/airframe-contract.json` has no rules section, so autopilot keeps hand copies (`AF_RULES` in Python and Go), held in step by a drift test. |
+| Glidepath trust and chaining (I-52, I-62, W-28, W-48, W-79) | Built, unverified | All merged. None has been observed on a live release. |
+| Tower and Autopilot fixes (I-5, I-21, W-61, I-40, W-27, I-79, I-84) | Built, unverified | Merged. Each waits on a release or a live check. |
+
+## Target architecture {#target-architecture}
+
+When this spec is done:
+- Every in-cluster link that carries a token or a signing key uses TLS on the lab clusters, with plain http off.
+- The break-glass policy judges only the container being added.
+- Airframe's Dex admin API accepts only clients that present a certificate.
+- A cluster never keeps two Argo CD credentials for the same URL prefix, and Apron's checks refuse one that does.
+- An expired release approval raises an alert that names the app and the change. The way to retry is documented.
+- Build infrastructure survives one pod restart: the Tekton webhook and the promote task.
+- Airframe publishes its rule ids in its contract, and autopilot reads them from there.
+- Every item merged in the last build is either shown working live or reopened with what failed.
+
+## Gap analysis {#gap-analysis}
+
+| Gap | Closed by |
+| --- | --- |
+| Break-glass policy checks existing containers | SEC-1 |
+| people-dex keys fetched over http | SEC-2 |
+| Gate tokens sent to Clearance over http | SEC-3 |
+| Dex gRPC admin API without client auth | SEC-4 |
+| Bootstrap repo credential shadows the App credential | OPS-1 |
+| Expired approvals are silent | OPS-2 |
+| Tekton webhook is a single point of failure | OPS-3 |
+| Fresh-cluster drift in the catalog and broker | OPS-4 |
+| Promote fails on a transient broker error | OPS-5 |
+| Rules missing from the Airframe contract | CON-1, CON-2 |
+| Merged work never observed live | VER-1, VER-2 |
+
+## Work packages, SEC-series: security {#work-packages-sec}
+
+These four cards close every open security item from the backlog. SEC-1 is a small policy fix. SEC-2 and SEC-3 turn
+on TLS that is already built. SEC-4 is the only new design work.
+
+### SEC-1 · Break-glass policy judges only the added ephemeral container
+<!-- pkg status=not-started wave=H1 -->
+
+- **Repos.** `apron`.
+- **Depends on.** None.
+- **Build.** In `templates/30-policy/breakglass/policies.yaml`, the `tower-breakglass-debug-container` policy already
+  defines `variables.addedEphemeral` and uses it for the process-access check. The image and hardening check still
+  iterates `object.spec.ephemeralContainers`, which includes containers added earlier under an older policy. Change
+  that check to iterate `variables.addedEphemeral`. Add a policy test case: a pod that already carries a debug
+  container with a retired image is admitted when a new, compliant container is added, and refused when the new
+  container is non-compliant. Leave the retired digest in the image allow-list; removing it is a later clean-up once
+  no pod carries it.
+- **Done when.** `bash tests/run.sh` passes, including the new cases, and the new cases fail against the old
+  expression. A rendered lab cluster's policy shows the changed expression.
+- **Rollout.** Apron release, then render to the lab clusters by PR.
+- **User steps.** Merge the lab render PRs.
+- **Evidence.**
+
+### SEC-2 · people-dex signing keys over https on the lab clusters
+<!-- pkg status=not-started wave=H2 -->
+
+- **Repos.** `gitops-hangar-dev`, `gitops-hangar-prod`. These are cluster.yaml changes rendered with apron; there is
+  no apron code change.
+- **Depends on.** SEC-3 step 2 (the cluster CA Bundle) on the same cluster. James's approval for each gitops PR. The
+  Clearance architect's answer on whether the core can read the keys over https with a CA file (asked 2026-12-08). If
+  it cannot, `plainHttp.jwks` stays on for the core alone, and this card says so in Evidence.
+- **Build.** Follow step 6 of `hangar/specs/plans/a17-clearance-tls-rollout.md` on hangar-dev, then on hangar-prod:
+  set `autopilot.peopleTls` and `peopleTlsClusterCA`, render, and open the PR. After a sign-in check passes, set
+  `autopilot.plainHttp.jwks: false` in a second PR.
+- **Done when.**
+  - The gateway and the read API log key fetches from the https URL.
+  - A person signs in through the gateway and makes one read API call.
+  - With `jwks` off, the http listener refuses a key fetch from a test pod.
+- **Rollout.** hangar-dev first, a day's soak, then hangar-prod.
+- **User steps.** Approve and merge each PR. Do the sign-in check.
+- **Evidence.**
+
+### SEC-3 · Clearance over https on the lab clusters, then https by default
+<!-- pkg status=not-started wave=H2 -->
+
+- **Repos.** `gitops-hangar-dev` and `gitops-hangar-prod` (steps 1 to 5 and 7 of the A-17 plan), then `apron` for
+  the default change. That makes three pull requests, which the manager tracks as SEC-3a (dev), SEC-3b (prod) and
+  SEC-3c (apron).
+- **Depends on.** James's answers to the A-17 plan's open questions (its section 8). Section 1 records the decisions
+  already made (Y-40). Approval for each gitops PR. Approval of the default change, which changes a public contract.
+- **Build.**
+  - **SEC-3a and SEC-3b.** Run steps 1 to 5 and 7 of the plan on each cluster: trust-manager, the CA Bundle, the
+    8443 listener alongside 8080, clients to https, then wait Jobs, then plain http off.
+  - **SEC-3c.** In `hack/render.py`, make `clearance.tls.enabled` true and `clearance.gate.url` the https URL by
+    default, and stop `hack/check.py` forcing `plainHttp.clearanceApi`. Document the change in the release notes as
+    a default change with the value that restores the old behaviour.
+- **Done when.**
+  - On each cluster, no Clearance client connects to port 8080. Check with the core's connection log or a
+    NetworkPolicy deny log for 8080.
+  - A gated release completes end to end: the wait Job reads the verdict over https.
+  - SEC-3c: `bash tests/run.sh` passes, and a default render has no `http://` Clearance URL.
+- **Rollout.** hangar-dev, then hangar-prod, then the apron default.
+- **User steps.** Answer the plan's open questions. Merge the PRs.
+- **Evidence.**
+
+### SEC-4 · Airframe Dex gRPC admin API requires a client certificate
+<!-- pkg status=not-started wave=H3 -->
+
+- **Repos.** `airframe`.
+- **Depends on.** James's decision on how the client certificate reaches the Crossplane function pod (open question
+  Q1).
+- **Build.** In `functions/function-dex/function/fn.py`, the Dex config's `grpc:` block gets `tlsCert`, `tlsKey` and
+  `tlsClientCA`, issued by cert-manager Certificates that the composition renders. The function's two
+  `grpc.aio.insecure_channel` calls become secure channels that present a client certificate. Narrow the
+  NetworkPolicy on 5557 to the function's pods only. Keep the XRD unchanged if a platform-wide issuer is assumed. If
+  the XRD gains an issuer reference, the field is additive and optional.
+- **Done when.**
+  - Function tests cover the TLS config and the secure channel.
+  - On hangar-dev, a Dex component reconciles. A grpcurl from another pod in Dex's namespace, without a client
+    certificate, is refused.
+- **Rollout.** Airframe release, then the catalog pin in apron, then the lab.
+- **User steps.** Decide Q1.
+- **Evidence.**
+
+## Work packages, OPS-series: operations {#work-packages-ops}
+
+Each card here comes from a failure seen in the lab that stalled something without telling anyone.
+
+### OPS-1 · Retire the bootstrap repo credential, and refuse duplicate prefixes
+<!-- pkg status=not-started wave=H1 -->
+
+- **Repos.** `apron`.
+- **Depends on.** None.
+- **Build.** Closes apron#339.
+  - `apron up` asks for a bootstrap Secret, `argocd/argocd-repo-creds-<owner>`, holding a token. Once
+    `github-app-repo-creds` is Ready, nothing removes the bootstrap Secret, and Argo CD then holds two repo-creds
+    for the same URL prefix with no defined winner.
+  - Add a post-step to `apron up`, and to the after-up document for clusters already running: wait for the
+    ExternalSecret `github-app-repo-creds` to be Ready, check that Argo CD can list a private repository with it,
+    then delete the bootstrap Secret.
+  - Add an install check that fails when two repo-creds Secrets in one Argo CD namespace share a URL.
+- **Done when.**
+  - `bash tests/run.sh` passes. A test fails if the post-step deletes before the App credential is Ready.
+  - The fresh-cluster test ends with one repo-creds Secret per Argo CD namespace.
+  - The install check fails on a cluster given a second Secret with the same URL.
+- **Rollout.** Apron release. The lab clusters already had the bootstrap Secret removed by hand on 2026-12-08.
+- **User steps.** None.
+- **Evidence.**
+
+### OPS-2 · An expired release approval raises an alert
+<!-- pkg status=not-started wave=H2 -->
+
+- **Repos.** `apron`.
+- **Depends on.** Q2: confirm that the alert relay on each lab cluster is running. Prod had observability reduced on
+  2026-12-06 (A-12).
+- **Build.**
+  - When the gate's wait Job ends with "still holding after 24h; nothing was applied", the Argo CD Application keeps
+    a `SyncError` and is never retried.
+  - Add a PrometheusRule next to apron's existing Argo CD sync alerts. It fires when a gated Application has had a
+    failed sync for more than one hour, and its labels carry the Application name and the target revision.
+  - Add a section to apron's operations document: how to see the held change, and how to retry (approve, then
+    sync).
+  - Do not change the gate's behaviour. An expired approval applies nothing, as designed.
+- **Done when.**
+  - `bash tests/run.sh` passes, with a rule unit test (`promtool test rules`) for firing and not firing.
+  - On hangar-dev, a test change left unapproved past its timeout raises the alert in the relay.
+- **Rollout.** Apron release, then the lab clusters.
+- **User steps.** None beyond merging the renders.
+- **Evidence.**
+
+### OPS-3 · Tekton webhook survives a pod restart
+<!-- pkg status=not-started wave=H1 -->
+
+- **Repos.** `apron`.
+- **Depends on.** None.
+- **Build.**
+  - The Tekton Pipelines webhook runs one replica with `failurePolicy: Fail`. While it restarts, every PipelineRun
+    creation is refused, and builds fail (I-7). The Tekton operator ignores probe overrides, so do not try to fix
+    the probes.
+  - In `templates/50-glidepath/tekton-operator/tektonconfig.yaml`, set the webhook's replicas (or its HPA minimum) to
+    2 through the TektonConfig options the operator supports.
+  - Add a PodDisruptionBudget with `minAvailable: 1`.
+  - Check the operator version's documentation for the supported field, and cite it in the PR.
+- **Done when.**
+  - `bash tests/run.sh` passes.
+  - On hangar-dev, two webhook pods run. Deleting one while a PipelineRun is created does not refuse the creation.
+- **Rollout.** Apron release, then the lab clusters.
+- **User steps.** None.
+- **Evidence.**
+
+### OPS-4 · Fresh clusters come up in sync: catalog drift and the broker deadline
+<!-- pkg status=not-started wave=H1 -->
+
+- **Repos.** `apron`, and `glidepath` if the broker cause is in its chart. That could make two PRs; the manager
+  splits the card if it does.
+- **Depends on.** None.
+- **Build.**
+  - I-98: find which fields Tekton defaults on the catalog's objects. Diff the live object against the rendered one
+    on a fresh cluster. Add a narrow `ignoreDifferences` for exactly those fields to
+    `templates/50-glidepath/glidepath-catalog/application.yaml`.
+  - I-99: on a fresh cluster, find why `cdevents-broker-auth` misses its progress deadline (describe and logs). Fix
+    the cause, not the deadline, unless the cause is a slow first start; then raise the deadline with the measured
+    start time in a comment.
+- **Done when.** The fresh-cluster test ends with `glidepath-catalog` Synced and `cdevents-broker-auth` Available,
+  three runs in a row.
+- **Rollout.** Apron or glidepath release.
+- **User steps.** None.
+- **Evidence.**
+
+### OPS-5 · Promote retries a transient broker failure
+<!-- pkg status=not-started wave=H1 -->
+
+- **Repos.** `glidepath`.
+- **Depends on.** None.
+- **Build.** The promote task fails the release when the token broker answers with a connection error or a 5xx, even
+  when the broker recovers seconds later (I-54). Add a bounded retry to the broker call: three attempts, exponential
+  backoff from 2s, retrying only on connection errors and 5xx. A 4xx fails at once.
+- **Done when.** A unit or task test covers three cases: a broker that fails twice then succeeds (promote passes), one
+  that always fails (promote fails after three attempts), and a 4xx (fails at once).
+- **Rollout.** Glidepath release; apps get it with the catalog pin.
+- **User steps.** None.
+- **Evidence.**
+
+## Work packages, CON-series: contracts {#work-packages-con}
+
+Autopilot keeps its own copies of Airframe's rule ids, because Airframe's published contract does not carry them. This
+series makes Airframe publish them, so that autopilot no longer copies them.
+
+### CON-1 · Airframe publishes its rules in the contract
+<!-- pkg status=not-started wave=H1 -->
+
+- **Repos.** `airframe`.
+- **Depends on.** James's approval. This adds a top-level key to a published contract. It is additive, but it is a
+  public contract.
+- **Build.** In `tools/gen_contract.py` (and `tools/contract.py`), emit a `rules` section in
+  `contract/airframe-contract.json`. It maps each rule id to its title and description, taken from where
+  `tools/airframe-validate` and `tools/deadend_rules.py` define them. Update the JSON schema for
+  `airframe-contract/v1` with the new optional key, and regenerate the contract.
+- **Done when.**
+  - CI's contract freshness check passes.
+  - The schema validates the new file.
+  - Every rule id that the validator can emit appears in `rules`, enforced by a test.
+- **Rollout.** Airframe release.
+- **User steps.** Approve the contract change.
+- **Evidence.**
+
+### CON-2 · Autopilot reads Airframe's rules from the contract
+<!-- pkg status=not-started wave=H2 -->
+
+- **Repos.** `autopilot`.
+- **Depends on.** CON-1 released.
+- **Build.** Bump the vendored Airframe contract to the release that carries `rules`. Replace `AF_RULES` in
+  `src/autopilot/airframe_tools.py` and its Go copy in `gateway/internal/airframe/capabilities.go` with reads from the
+  contract. Replace the drift test with one that fails if the contract has no `rules` key.
+- **Done when.** Both test suites pass. Explaining a rule id returns the contract's text, and `grep AF_RULES` finds no
+  table in either language.
+- **Rollout.** Autopilot and gateway release, then the apron pin.
+- **User steps.** None.
+- **Evidence.**
+
+## Work packages, VER-series: verification {#work-packages-ver}
+
+These two cards build nothing. Each runs live checks on merged work and records the result. An item that fails is
+reopened on the board as an issue with what was observed. These cards have no pull request; their evidence is the
+record on the board's log.
+
+### VER-1 · Glidepath trust and chaining, observed on a release
+<!-- pkg status=not-started wave=H1 -->
+
+- **Repos.** None; the lab clusters and the app gitops repositories, read-only, except the resyncs below.
+- **Depends on.** James's approval for the onboarding resync PRs, which are gitops changes.
+- **Build.** On hangar-dev:
+  - I-52: re-run a test pipeline that has a when-skipped task, and see the release pipeline start.
+  - I-62 and W-48: on the next flight-api release, the provenance check counts the app-signed deploy commit and
+    lists the older unsigned commits as not counted.
+  - W-28 and W-79: open the onboarding resync PRs for each app. Then check that a machine-written release-file push
+    skips propose-merge-check, and that a hand PR to a gitops repo runs every gate.
+  - I-64: a cicd-validate run under load passes within the new timeouts.
+  - W-8: check whether step 6 landed (pipeline-runner ConfigMap verbs down to get and list). If not, reopen it as a
+    card.
+- **Done when.** Each item above has a pass or a reopened issue, linked in Evidence.
+- **Rollout.** None.
+- **User steps.** Merge the resync PRs. Re-apply the guardrail ruleset if W-79's check shows it missing.
+- **Evidence.**
+
+### VER-2 · Tower, Autopilot and Airframe fixes, observed live
+<!-- pkg status=not-started wave=H1 -->
+
+- **Repos.** None; read-only against the lab clusters and the repositories' releases.
+- **Depends on.** The gateway release that carries autopilot#117, for I-40.
+- **Build.** Run each of these checks and record the result:
+  - I-5: with the Clearance API scaled to zero on hangar-dev for one minute, the Tower plugin shows the outage
+    message, not a spinner. This is a live change; ask first.
+  - I-21: the next Backstage release PR's image scan passes.
+  - W-61 M-6: Tower's four fleet views list both clusters from the registry.
+  - I-40: the gateway serves OAuth protected-resource metadata at both paths.
+  - W-27: a flight-api test stage gets its check-ride credentials, and a rotation reaches the CI namespace.
+  - I-79: one rollout-order hook run on hangar-dev completes and cleans up.
+  - I-84: the guardrail ruleset is active on the private gitops repositories.
+- **Done when.** Each item has a pass or a reopened issue, linked in Evidence.
+- **Rollout.** None.
+- **User steps.** Approve the I-5 outage minute.
+- **Evidence.**
+
+## Sequencing {#sequencing}
+
+Wave H1 is independent small work plus the verification runs, so a broken assumption shows up early. H2 turns on TLS
+and the alert, which need James's approvals and the lab. H3 is the one card that needs a design decision first.
+
+| Wave | Packages | Starts when | Gate at the end |
+| --- | --- | --- | --- |
+| H1 | SEC-1, OPS-1, OPS-3, OPS-4, OPS-5, CON-1, VER-1, VER-2 | The spec is approved | Apron, glidepath and airframe releases carry H1. The lab renders are merged. VER-1 and VER-2 have every item passed or reopened. |
+| H2 | SEC-3, SEC-2, OPS-2, CON-2 | H1's apron release is in the lab; James has answered the A-17 questions | On both lab clusters, no Clearance or people-dex link uses plain http. A test expiry raised the alert. Autopilot has no rule tables. |
+| H3 | SEC-4 | Q1 decided | On hangar-dev, Dex's admin API refuses a client without a certificate, and Dex components still reconcile. |
+
+**Parallel tracks.** SEC and OPS run side by side in apron, one PR each, so they conflict only in tests. CON runs in
+airframe, then autopilot. VER is read-only and can start on day one.
+
+**Critical path.** SEC-3 on hangar-dev, then SEC-2 on hangar-dev, then the same on hangar-prod, then SEC-3c.
+
+## Cross-cutting rules {#cross-cutting-rules}
+
+- One card, one pull request, branched from `main`, signed off where the repository's CONTRIBUTING.md asks.
+- No cluster names, GitHub owners, account ids, hostnames or IP addresses in code, tests, commits or PR text. They
+  are configuration.
+- A change to a `gitops-*` repository is a PR for James to merge. Never apply to a cluster directly, except the
+  read-only checks the card names.
+- Hangar uses Clearance only through its published chart, images and documented settings at the pinned version. If a
+  card seems to need more, stop and ask the architect on a `needs-architect` issue.
+- A public contract change (chart values, XRD fields, the Airframe contract, API endpoints) is called out in the PR
+  description, with the value that restores the old behaviour.
+- Done means demonstrated. A check that could not be run is named as skipped, with the reason.
+
+## Open questions and risks {#open-questions-and-risks}
+
+| Id | Question or risk | How to settle it |
+| --- | --- | --- |
+| Q1 | SEC-4: how does the Crossplane function pod get its Dex client certificate? A shared Secret mounted through the function's DeploymentRuntimeConfig is simple but long-lived. A per-function cert-manager Certificate needs the runtime config to reference it. | The architect drafts both with costs as an ask on the board once H1 starts. |
+| Q2 | OPS-2 needs an alert relay on each lab cluster. Prod's observability was reduced on 2026-12-06. | Check what runs on prod before OPS-2 starts. If the relay is off on prod, OPS-2 proves itself on dev only and says so. |
+| Q3 | The Clearance core's key fetch over https, and whether every 0.64.0 Clearance client honours `CLEARANCE_CA_FILE`. | Asked of the Clearance architect on 2026-12-08. |
+| R1 | The TLS rollout can break sign-in or the release gate if a client is missed. The A-17 plan's rollback order is the fallback. Each cluster keeps 8080 open until step 7. | Planned rollout per the A-17 plan; no extra build. |
+| R2 | The lab's hangar-prod runs on a laptop and was overloaded on 2026-12-06. Two Tekton webhook replicas and TLS add a little load. | Watch node CPU during H2. |
+
+## Outstanding suggestions and decisions {#outstanding-suggestions-and-decisions}
+
+**Left out of this spec, with where they go:**
+
+| Item | Why it's not here | Where it goes |
+| --- | --- | --- |
+| W-55 CG-7, propose a config change (glidepath-api, pipeline, Tower action) | Feature work, and a public API change | The next feature spec |
+| W-46 slices S3 to S7, handover-window guard | Blocked on I-70 (Clearance) | Next spec, after Clearance answers I-70 |
+| W-44, SLO XRs in the environment namespace (the real fix for I-41) | Changes the gateway's xr.request API | The next feature spec |
+| Runtime probe agents (M-8) | Needs its own design, probably including Clearance | A design note first |
+| Autopilot gateway logs on prod (M-8) | Needs a decision on a log backend for a laptop-sized cluster | An ask to James, then a card |
+| A Dex public client for MCP (I-40 follow-up) | Optional; the token helper is the supported path | Suggestion only |
+| I-26, I-70, I-88 part 2 | Clearance's own changes | Sent to the Clearance architect, 2026-12-08 |
+| W-56 resume note | Stale coordination item | Close on the board |
+| I-11, R-2, R-6, I-80, I-2 | Fixed or stale | Closed on the board |
+| I-60, hostAliases in prod's render | Lab-only setting, rendered on a lab host as designed | Re-check when prod moves off the laptop |
+
+**Proposed changes to this spec:** none yet.
