@@ -115,7 +115,7 @@ These four cards close every open security item from the backlog. SEC-1 is a sma
 on TLS that is already built. SEC-4 is the only new design work.
 
 ### SEC-1 · Break-glass policy judges only the added ephemeral container
-<!-- pkg status=not-started wave=H1 -->
+<!-- pkg status=in-progress wave=H1 -->
 
 - **Repos.** `apron`.
 - **Depends on.** None.
@@ -131,6 +131,9 @@ on TLS that is already built. SEC-4 is the only new design work.
 - **Rollout.** Apron release, then render to the lab clusters by PR.
 - **User steps.** Merge the lab render PRs.
 - **Evidence.**
+- Render merged as gitops-hangar-prod#86 (9a7b0a4).
+  - Live check on hangar-prod, 2026-12-08 21:48Z: the ValidatingAdmissionPolicy `tower-breakglass-debug-container` uses `variables.addedEphemeral.all` in both ephemeral checks and `object.spec.ephemeralContainers.all` in none.
+  - Still to record: the `bash tests/run.sh` result with the new cases, and the render on hangar-dev.
 
 ### SEC-2 · people-dex signing keys over https on the lab clusters
 <!-- pkg status=not-started wave=H2 -->
@@ -211,7 +214,7 @@ Split on 2026-12-08 into SEC-5a and SEC-5b (A-22 a): an app's glidepath-app char
 separately, so a new app chart on an old catalog breaks outcome and rollback runs. The catalog goes first.
 
 ### SEC-5a · The catalog stops needing ConfigMap writes from pipeline-runner
-<!-- pkg status=not-started wave=H1 -->
+<!-- pkg status=in-progress wave=H1 -->
 
 - **Repos.** `glidepath` (catalog chart).
 - **Depends on.** None. Shape decided by James on 2026-12-08 (A-20 a, then A-22 a).
@@ -234,9 +237,11 @@ separately, so a new app chart on an old catalog breaks outcome and rollback run
 - **Rollout.** Check glidepath-api versions, then the Glidepath release and the catalog pin on every cluster.
 - **User steps.** None.
 - **Evidence.**
+- glidepath#317 merged (83b5b0c); the hangar-dev `glidepath-catalog` application is Synced at it.
+  - Pending: one release end to end on hangar-dev with the gate verdict through the API and the gate report in the logs, one outcome notification run with no provider showing `itsm-close` Skipped, and the list of glidepath-api versions per app.
 
 ### SEC-5b · pipeline-runner's Role reads ConfigMaps only
-<!-- pkg status=not-started wave=H1 depends=SEC-5a -->
+<!-- pkg status=in-progress wave=H1 depends=SEC-5a -->
 
 - **Repos.** `glidepath` (glidepath-app chart).
 - **Depends on.** SEC-5a, live on every cluster's catalog. Merge only then: a new app chart on an old catalog fails
@@ -257,6 +262,8 @@ separately, so a new app chart on an old catalog breaks outcome and rollback run
 - **Rollout.** Merge after SEC-5a is live everywhere; the apps pick it up on their onboarding resync.
 - **User steps.** None.
 - **Evidence.**
+- glidepath#320 merged (54c4e75).
+  - Pending (live release check owed): the verdict reaches the ledger through the API, `kubectl auth can-i create configmaps` as `pipeline-runner` answers no, and `itsm-close` shows Skipped. Each cluster's catalog version is still to be listed.
 
 ### SEC-6 · Rulesets on every gitops repository
 <!-- pkg status=not-started wave=H1 -->
@@ -283,6 +290,7 @@ separately, so a new app chart on an old catalog breaks outcome and rollback run
 - **Rollout.** App repositories first, then the cluster and tenant repositories.
 - **User steps.** Run the apply scripts (repository settings are James's), or give the manager a go to run them.
 - **Evidence.**
+- Related fix: glidepath#318 merged (78b8dac). The image-promotion gate now reports n/a on non-release pull requests. The live check on a docs-only pull request is pending. This card's own scope (rulesets) is not started.
 
 ### SEC-7 · The gateway re-encrypts cross-cluster Clearance traffic to 8443
 <!-- pkg status=not-started wave=H2 -->
@@ -328,7 +336,7 @@ separately, so a new app chart on an old catalog breaks outcome and rollback run
 Each card here comes from a failure seen in the lab that stalled something without telling anyone.
 
 ### OPS-1 · Retire the bootstrap repo credential, and refuse duplicate prefixes
-<!-- pkg status=not-started wave=H1 -->
+<!-- pkg status=in-progress wave=H1 -->
 
 - **Repos.** `apron`.
 - **Depends on.** None.
@@ -347,6 +355,8 @@ Each card here comes from a failure seen in the lab that stalled something witho
 - **Rollout.** Apron release. The lab clusters already had the bootstrap Secret removed by hand on 2026-12-08.
 - **User steps.** None.
 - **Evidence.**
+- Live state on both lab clusters, 2026-12-08: exactly one repo-creds Secret (`github-app-repo-creds`) in each of the `argocd` and `argocd-apps` namespaces; the bootstrap Secret is retired.
+  - Still to record: the post-step and the duplicate-URL install check in `apron up` (apron#339), with their tests.
 
 ### OPS-2 · An expired release approval raises an alert
 <!-- pkg status=not-started wave=H2 -->
@@ -370,7 +380,7 @@ Each card here comes from a failure seen in the lab that stalled something witho
 - **Evidence.**
 
 ### OPS-3 · Tekton webhook survives a pod restart
-<!-- pkg status=not-started wave=H1 -->
+<!-- pkg status=in-progress wave=H1 -->
 
 - **Repos.** `apron`.
 - **Depends on.** None.
@@ -388,6 +398,9 @@ Each card here comes from a failure seen in the lab that stalled something witho
 - **Rollout.** Apron release, then the lab clusters.
 - **User steps.** None.
 - **Evidence.**
+- Render merged as gitops-hangar-dev#231 (cbb67e4).
+  - Live check on hangar-dev, 2026-12-08 21:48Z: the `tekton-pipelines-webhook` HPA has minReplicas 2, the PDB has minAvailable 1, and 2 pods are ready. One webhook pod was deleted, and all 20 server-side dry-run PipelineRun creates were admitted while it terminated.
+  - Still to record: the `bash tests/run.sh` result and the operator documentation cited in the PR.
 
 ### OPS-4 · Fresh clusters come up in sync: catalog drift and the broker deadline
 <!-- pkg status=not-started wave=H1 -->
@@ -428,7 +441,7 @@ Autopilot keeps its own copies of Airframe's rule ids, because Airframe's publis
 series makes Airframe publish them, so that autopilot no longer copies them.
 
 ### CON-1 · Airframe publishes its rules in the contract
-<!-- pkg status=not-started wave=H1 -->
+<!-- pkg status=in-progress wave=H1 -->
 
 - **Repos.** `airframe`.
 - **Depends on.** James's approval. This adds a top-level key to a published contract. It is additive, but it is a
@@ -444,9 +457,11 @@ series makes Airframe publish them, so that autopilot no longer copies them.
 - **Rollout.** Airframe release.
 - **User steps.** Approve the contract change.
 - **Evidence.**
+- airframe v0.3.180 is the airframe#159 merge commit (071f961). It is pinned by apron#344, rendered to both lab repos, and Synced and Healthy on hangar-dev (`airframe-service-catalog`) and on hangar-prod (manual sync at 2026-12-08 22:17Z).
+  - Still to record: the contract freshness check, the schema validation, the every-rule-id test, and James's approval of the contract change.
 
 ### CON-2 · Autopilot reads Airframe's rules from the contract
-<!-- pkg status=not-started wave=H2 -->
+<!-- pkg status=in-progress wave=H2 -->
 
 - **Repos.** `autopilot`.
 - **Depends on.** CON-1 released.
@@ -458,6 +473,8 @@ series makes Airframe publish them, so that autopilot no longer copies them.
 - **Rollout.** Autopilot and gateway release, then the apron pin.
 - **User steps.** None.
 - **Evidence.**
+- apron#345 merged (a5bb2e0): gateway-v0.10.0 pin; the gateway image lines are fixed after drifting at v0.9.1.
+  - This is the release pin only. Still to record: the `AF_RULES` tables replaced by contract reads in both languages (this card depends on CON-1 released).
 
 ## Work packages, VER-series: verification {#work-packages-ver}
 
@@ -466,7 +483,7 @@ reopened on the board as an issue with what was observed. These cards have no pu
 record on the board's log.
 
 ### VER-1 · Glidepath trust and chaining, observed on a release
-<!-- pkg status=not-started wave=H1 -->
+<!-- pkg status=in-progress wave=H1 -->
 
 - **Repos.** None; the lab clusters and the app gitops repositories, read-only, except the resyncs below.
 - **Depends on.** James's approval for the onboarding resync PRs, which are gitops changes.
@@ -485,6 +502,9 @@ record on the board's log.
 - **Rollout.** None.
 - **User steps.** Merge the resync PRs. Re-apply the guardrail ruleset if W-79's check shows it missing.
 - **Evidence.**
+- flight-api 2.0.16 released and Healthy on hangar-prod. It needed a second Clearance approval at deploy; the cause is traced in glidepath#319.
+  - H2 follow-up (existing series, no new card): glidepath#319, the second approval needed at deploy, is carried here and is to be closed out in H2.
+  - Still to record: the I-52, W-28, W-79 and I-64 checks and the onboarding resyncs.
 
 ### VER-2 · Tower, Autopilot and Airframe fixes, observed live
 <!-- pkg status=not-started wave=H1 -->
