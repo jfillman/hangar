@@ -268,7 +268,7 @@ separately, so a new app chart on an old catalog breaks outcome and rollback run
 - **Evidence.**
 - glidepath#320 merged (54c4e75).
   - Tests (item 1): `charts/glidepath-app/tests/pipeline_least_privilege_test.py` (30 tests) passes at main; re-run here, exit 0. It includes `test_pipeline_runner_reads_configmaps_and_writes_none` and `test_the_close_tasks_are_mapped_and_not_refused_by_a_catalog_without_a_provider`. app-chart-ci is green on the merge commit: https://github.com/jfillman/glidepath/actions/runs/48171700282.
-  - Order (item 2): SEC-5a (glidepath#317) merged at 2026-12-08T21:16Z and SEC-5b (#320) at 22:01Z. The only cluster repository with a `glidepath-catalog` Application is gitops-hangar-dev (no `50-glidepath` tree in gitops-hangar-prod's main), and it tracks glidepath `main`, so its catalog carries SEC-5a. The catalog revision the cluster is Synced at is a live read, not repeated here.
+  - Catalog before the merge (item 2): glidepath#317 (SEC-5a) merged at 2026-12-08T21:16Z and SEC-5b (#320) at 22:01Z. Before #320 merged, hangar-dev's `glidepath-catalog` Application was read as Synced and Healthy at glidepath revision 83b5b0c (SEC-5a) and gitops revision cbb67e4; its sync operation started 21:23:15Z and finished Succeeded (a live read by the manager). hangar-prod has no glidepath catalog: its gitops repository's main has no `50-glidepath` tree. hangar-dev is therefore the only cluster catalog, and it carried SEC-5a before the merge.
   - Pending (live release check owed): one release end to end on hangar-dev after the apps' onboarding resync, and `kubectl auth can-i create configmaps` as `pipeline-runner` answering no, plus `itsm-close` Skipped.
 
 ### SEC-6 · Rulesets on every gitops repository
