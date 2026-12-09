@@ -115,7 +115,7 @@ These four cards close every open security item from the backlog. SEC-1 is a sma
 on TLS that is already built. SEC-4 is the only new design work.
 
 ### SEC-1 · Break-glass policy judges only the added ephemeral container
-<!-- pkg status=done wave=H1 -->
+<!-- pkg status=in-progress wave=H1 -->
 
 - **Repos.** `apron`.
 - **Depends on.** None.
@@ -135,7 +135,7 @@ on TLS that is already built. SEC-4 is the only new design work.
   - Live check on hangar-prod, 2026-12-08 21:48Z: the ValidatingAdmissionPolicy `tower-breakglass-debug-container` uses `variables.addedEphemeral.all` in both ephemeral checks and `object.spec.ephemeralContainers.all` in none.
   - Tests: apron#342 (f9a086b, merge 8b3a5da) adds `tests/policy/test_breakglass_debug_container.py`, run as case `breakglass-debug-container`, against a real kube-apiserver. The "policy and CEL" job, which requires envtest, passed it 6/6: https://github.com/jfillman/apron/actions/runs/47995932177/job/147239151163. The suite is green on main (a5bb2e0: `test` run https://github.com/jfillman/apron/actions/runs/48163398747).
   - Against the old expression: the PR body records 5/6, with "a new compliant debug container is admitted" failing against the `origin/main` policy of the time. That run was the PR author's; it was not repeated here (no envtest binaries locally).
-  - Follow-up question for the architect, not part of this card's Done when: hangar-dev renders a different file, the Kyverno ValidatingPolicy `templates/30-policy/kyverno-policies/tower-breakglass.yaml`, and on main it still has `object.spec.ephemeralContainers.all` in its image and hardening check (line 155). The apron#342 fix covers only the built-in policy at `templates/30-policy/breakglass/policies.yaml`, which hangar-prod renders. The Kyverno copy needs the same change if hangar-dev's break-glass is to behave the same.
+  - Not done yet: hangar-prod passes (above). hangar-dev's break-glass policy is the Kyverno copy, `templates/30-policy/kyverno-policies/tower-breakglass.yaml` (line 155), and live it still has two old `object.spec.ephemeralContainers.all` checks (its built-in policy has one). The apron#342 fix covers only `templates/30-policy/breakglass/policies.yaml`. A follow-up apron PR is fixing the Kyverno copy; this card closes when that is merged and rendered to hangar-dev.
 
 ### SEC-2 · people-dex signing keys over https on the lab clusters
 <!-- pkg status=not-started wave=H2 -->
