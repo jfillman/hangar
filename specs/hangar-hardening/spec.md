@@ -115,7 +115,7 @@ These four cards close every open security item from the backlog. SEC-1 is a sma
 on TLS that is already built. SEC-4 is the only new design work.
 
 ### SEC-1 · Break-glass policy judges only the added ephemeral container
-<!-- pkg status=in-progress wave=H1 -->
+<!-- pkg status=done wave=H1 -->
 
 - **Repos.** `apron`.
 - **Depends on.** None.
@@ -133,7 +133,9 @@ on TLS that is already built. SEC-4 is the only new design work.
 - **Evidence.**
 - Render merged as gitops-hangar-prod#86 (9a7b0a4).
   - Live check on hangar-prod, 2026-12-08 21:48Z: the ValidatingAdmissionPolicy `tower-breakglass-debug-container` uses `variables.addedEphemeral.all` in both ephemeral checks and `object.spec.ephemeralContainers.all` in none.
-  - Still to record: the `bash tests/run.sh` result with the new cases, and the render on hangar-dev.
+  - Tests: apron#342 (f9a086b, merge 8b3a5da) adds `tests/policy/test_breakglass_debug_container.py`, run as case `breakglass-debug-container`, against a real kube-apiserver. The "policy and CEL" job, which requires envtest, passed it 6/6: https://github.com/jfillman/apron/actions/runs/47995932177/job/147239151163. The suite is green on main (a5bb2e0: `test` run https://github.com/jfillman/apron/actions/runs/48163398747).
+  - Against the old expression: the PR body records 5/6, with "a new compliant debug container is admitted" failing against the `origin/main` policy of the time. That run was the PR author's; it was not repeated here (no envtest binaries locally).
+  - Follow-up question for the architect, not part of this card's Done when: hangar-dev renders a different file, the Kyverno ValidatingPolicy `templates/30-policy/kyverno-policies/tower-breakglass.yaml`, and on main it still has `object.spec.ephemeralContainers.all` in its image and hardening check (line 155). The apron#342 fix covers only the built-in policy at `templates/30-policy/breakglass/policies.yaml`, which hangar-prod renders. The Kyverno copy needs the same change if hangar-dev's break-glass is to behave the same.
 
 ### SEC-2 · people-dex signing keys over https on the lab clusters
 <!-- pkg status=not-started wave=H2 -->
@@ -238,7 +240,9 @@ separately, so a new app chart on an old catalog breaks outcome and rollback run
 - **User steps.** None.
 - **Evidence.**
 - glidepath#317 merged (83b5b0c); the hangar-dev `glidepath-catalog` application is Synced at it.
-  - Pending: one release end to end on hangar-dev with the gate verdict through the API and the gate report in the logs, one outcome notification run with no provider showing `itsm-close` Skipped, and the list of glidepath-api versions per app.
+  - Tests (item 1 of Done when): `charts/glidepath-catalog/tests/sec5a_catalog_defaults_test.py` (7 tests: the two new defaults with and without the keys set, the old behaviour one value away, both pipelines always containing their close task with a provider `when` guard) passes at main; re-run here, exit 0. catalog-ci is green on main (78b8dac): https://github.com/jfillman/glidepath/actions/runs/48189952556. The Tekton cases in `pipeline_least_privilege_test.py` (`test_the_close_tasks_are_mapped_and_not_refused_by_a_catalog_without_a_provider`) also pass.
+  - glidepath-api 0.14.0 (item 3): the route the catalog now calls was added in glidepath#284 (the "Gate verdicts" entry in CHANGELOG). On main, `charts/glidepath-control-plane/values.yaml` pins `apiImage` to sha-71b177a, which is glidepath#310 and so contains #284. hangar-dev's control-plane and catalog Applications both track glidepath `main`. The API image each app's cluster is actually running is not read here.
+  - Pending: one release end to end on hangar-dev with the gate verdict through the API and the gate report in the logs, one outcome notification run with no provider showing `itsm-close` Skipped, and the running glidepath-api version per app.
 
 ### SEC-5b · pipeline-runner's Role reads ConfigMaps only
 <!-- pkg status=in-progress wave=H1 depends=SEC-5a -->
@@ -263,7 +267,9 @@ separately, so a new app chart on an old catalog breaks outcome and rollback run
 - **User steps.** None.
 - **Evidence.**
 - glidepath#320 merged (54c4e75).
-  - Pending (live release check owed): the verdict reaches the ledger through the API, `kubectl auth can-i create configmaps` as `pipeline-runner` answers no, and `itsm-close` shows Skipped. Each cluster's catalog version is still to be listed.
+  - Tests (item 1): `charts/glidepath-app/tests/pipeline_least_privilege_test.py` (30 tests) passes at main; re-run here, exit 0. It includes `test_pipeline_runner_reads_configmaps_and_writes_none` and `test_the_close_tasks_are_mapped_and_not_refused_by_a_catalog_without_a_provider`. app-chart-ci is green on the merge commit: https://github.com/jfillman/glidepath/actions/runs/48171700282.
+  - Order (item 2): SEC-5a (glidepath#317) merged at 2026-12-08T21:16Z and SEC-5b (#320) at 22:01Z. The only cluster repository with a `glidepath-catalog` Application is gitops-hangar-dev (no `50-glidepath` tree in gitops-hangar-prod's main), and it tracks glidepath `main`, so its catalog carries SEC-5a. The catalog revision the cluster is Synced at is a live read, not repeated here.
+  - Pending (live release check owed): one release end to end on hangar-dev after the apps' onboarding resync, and `kubectl auth can-i create configmaps` as `pipeline-runner` answering no, plus `itsm-close` Skipped.
 
 ### SEC-6 · Rulesets on every gitops repository
 <!-- pkg status=in-progress wave=H1 -->
@@ -293,7 +299,10 @@ separately, so a new app chart on an old catalog breaks outcome and rollback run
 - Related fix: glidepath#318 merged (78b8dac). The image-promotion gate now reports n/a on non-release pull requests. The live check on a docs-only pull request is pending. 
   - Guardrail rulesets were applied with the cluster catalog values (`hack/apply-guardrail-ruleset.sh -f`) on every onboarded gitops repository, and verified correct with no drift. The baseline is committed in the architect repository.
   - Known gap: five app repositories (air-traffic-api, flight-attendant, sky-marshall, smoke-ecs, travel-agent-api) are not onboarded on hangar-dev, so their pull requests cannot pass the required gates.
-  - Still to record: the cluster and tenant repository baselines, the weekly collector reporting no drift, and a refused direct push to `main`.
+  - Done-when item 1, checked read-only on 2026-12-09: `gh api repos/<owner>/<repo>/rulesets` lists an active ruleset on all 26 non-archived `gitops-*` repositories: `Glidepath Guardrail Checks` on the 11 app repositories (plus gitops-backstage), `hangar-baseline` on the cluster, tenant and infra repositories, and the existing `clearance-baseline` on gitops-clearance-cloud. The four archived `gitops-cluster-*` repositories have none and cannot take a push.
+  - Item 2: the collector (`tools/weekly-review/collect.py`, at hangar-architect main 205d53f) was run by hand on 2026-12-09. Its "Gitops repository rulesets" section reported all 26 repositories as matching baseline, and every other repository's ruleset line as matching baseline. The Monday 07:17 scheduled run has not happened since the baseline was recorded.
+  - Baselines: the cluster and tenant rows are in `tools/rulesets/repos.tsv` (the `*-tenants` rows carry `nopr`), generated by `tools/rulesets/gitops.sh` from the owner's repositories by name prefix. Tenant baselines hold deletion and non-fast-forward rules only, as decided in A-21.
+  - Pending: a refused direct push to `main` of one cluster repository (item 3). It needs an attempted write, so it was not tried here.
   - glidepath#318 stays here because it fixed a required check that never reported.
 
 ### SEC-7 · The gateway re-encrypts cross-cluster Clearance traffic to 8443
@@ -340,7 +349,7 @@ separately, so a new app chart on an old catalog breaks outcome and rollback run
 Each card here comes from a failure seen in the lab that stalled something without telling anyone.
 
 ### OPS-1 · Retire the bootstrap repo credential, and refuse duplicate prefixes
-<!-- pkg status=in-progress wave=H1 -->
+<!-- pkg status=done wave=H1 -->
 
 - **Repos.** `apron`.
 - **Depends on.** None.
@@ -360,7 +369,9 @@ Each card here comes from a failure seen in the lab that stalled something witho
 - **User steps.** None.
 - **Evidence.**
 - Live state on both lab clusters, 2026-12-08: exactly one repo-creds Secret (`github-app-repo-creds`) in each of the `argocd` and `argocd-apps` namespaces; the bootstrap Secret is retired.
-  - Still to record: the post-step and the duplicate-URL install check in `apron up` (apron#339), with their tests.
+  - Delivered by apron#341 (merge 4db1608), closing apron#339. All checks passed on the PR, including the fresh-cluster job: https://github.com/jfillman/apron/actions/runs/48072262806.
+  - Tests: case `repo-creds-retire` (`tests/cases/67-repo-creds-retire.sh`) re-run here, exit 0: the install check fails on a second Secret with the same URL (9 tests, `tests/repo-creds/test_check_repo_creds.py`), the App-only access check (10 tests), and `tests/cli/test_retire.sh` (10 passed). `test_retire.sh` asserts the order wait for Ready, then the App-only read, then the delete, and that nothing is deleted when the ExternalSecret is not Ready or the repository cannot be read with the App credential alone (the PR body records 3 of 5 scenarios failing when the wait and check are removed).
+  - Fresh-cluster test: step 6c runs `hack/check_repo_creds.py --max-per-namespace 1` and fails the job otherwise. The fresh-cluster workflow is green on main (a5bb2e0): https://github.com/jfillman/apron/actions/runs/48163398963. That cluster has no real secret store, so the App credential never becomes Ready there. It shows one repo-creds Secret per namespace, not the retirement itself. The retirement's real-Argo-CD read was exercised only with a fake `argocd` in tests and is shown live only by the 2026-12-08 hand removal above.
 
 ### OPS-2 · An expired release approval raises an alert
 <!-- pkg status=not-started wave=H2 -->
@@ -384,7 +395,7 @@ Each card here comes from a failure seen in the lab that stalled something witho
 - **Evidence.**
 
 ### OPS-3 · Tekton webhook survives a pod restart
-<!-- pkg status=in-progress wave=H1 -->
+<!-- pkg status=done wave=H1 -->
 
 - **Repos.** `apron`.
 - **Depends on.** None.
@@ -404,7 +415,8 @@ Each card here comes from a failure seen in the lab that stalled something witho
 - **Evidence.**
 - Render merged as gitops-hangar-dev#231 (cbb67e4).
   - Live check on hangar-dev, 2026-12-08 21:48Z: the `tekton-pipelines-webhook` HPA has minReplicas 2, the PDB has minAvailable 1, and 2 pods are ready. One webhook pod was deleted, and all 20 server-side dry-run PipelineRun creates were admitted while it terminated.
-  - Still to record: the `bash tests/run.sh` result and the operator documentation cited in the PR.
+  - Tests: apron#340 (merge 54279b0) adds case `tekton-webhook-ha`, which renders the lab and eks profiles and asserts HPA `minReplicas` 2 and a PDB with `minAvailable` 1. Re-run here, exit 0. The PR's CI is green, including the full `run` job: https://github.com/jfillman/apron/actions/runs/47997647587.
+  - Operator documentation, cited in the PR body: tektoncd/operator v0.81.0 `docs/TektonConfig.md`, "Additional fields as `options`" and "HorizontalPodAutoscalers" (`spec.minReplicas`, `spec.maxReplicas`). Probes are not touched because the operator ignores probe overrides.
 
 ### OPS-4 · Fresh clusters come up in sync: catalog drift and the broker deadline
 <!-- pkg status=not-started wave=H1 -->
@@ -426,7 +438,7 @@ Each card here comes from a failure seen in the lab that stalled something witho
 - **Evidence.**
 
 ### OPS-5 · Promote retries a transient broker failure
-<!-- pkg status=in-progress wave=H1 -->
+<!-- pkg status=done wave=H1 -->
 
 - **Repos.** `glidepath`.
 - **Depends on.** None.
@@ -439,7 +451,7 @@ Each card here comes from a failure seen in the lab that stalled something witho
 - **User steps.** None.
 - **Evidence.**
 - Live check 2026-12-08: PASS. The hangar-dev `glidepath-catalog` application was Synced at a revision containing the fix (e4e37be).
-  - Still to record: the three test cases (fails twice then succeeds, always fails, 4xx fails at once).
+  - Tests: glidepath#314 extends `charts/glidepath-catalog/tests/promote_test.sh` with scripted-broker cases: `broker-flaky` (connection error, 503, then 200: promote passes after 3 calls), `broker-down` (connection error always: fails after 3 attempts, reason says "after 3 attempts"), `broker-5xx` (502 always: fails after 3 attempts), and `broker-4xx` (403: fails after 1 call, reason "refused a dispatch token"). Re-run here at main, prints `ok`, exit 0. The PR body records the cases failing with the attempt limit set to 1. catalog-ci runs the test and is green on main: https://github.com/jfillman/glidepath/actions/runs/48189952556.
 
 ## Work packages, CON-series: contracts {#work-packages-con}
 
@@ -447,7 +459,7 @@ Autopilot keeps its own copies of Airframe's rule ids, because Airframe's publis
 series makes Airframe publish them, so that autopilot no longer copies them.
 
 ### CON-1 · Airframe publishes its rules in the contract
-<!-- pkg status=in-progress wave=H1 -->
+<!-- pkg status=done wave=H1 -->
 
 - **Repos.** `airframe`.
 - **Depends on.** James's approval. This adds a top-level key to a published contract. It is additive, but it is a
@@ -464,7 +476,8 @@ series makes Airframe publish them, so that autopilot no longer copies them.
 - **User steps.** Approve the contract change.
 - **Evidence.**
 - airframe v0.3.180 is the airframe#159 merge commit (071f961). It is pinned by apron#344, rendered to both lab repos, and Synced and Healthy on hangar-dev (`airframe-service-catalog`) and on hangar-prod (manual sync at 2026-12-08 22:17Z).
-  - Still to record: the contract freshness check, the schema validation, the every-rule-id test, and James's approval of the contract change.
+  - Done when, all three: `tools/gen_contract.py --check` (contract freshness) and `tools/test_rule_catalog.py` are steps of airframe-chart-ci, green on the merge commit: https://github.com/jfillman/airframe/actions/runs/48002292163. Re-run here at 071f961: `gen_contract.py --check` ok, and `test_rule_catalog.py` ok with 15 validator rule ids all in the catalog and the contract. That test also validates the contract against the new `contract/airframe-contract.schema.json` (with `rules` and without it, since the key is optional) and collects rule ids from `tools/airframe-validate` and `tools/deadend_rules.py` rather than from a hand list.
+  - Approval: the PR body states that the owner approved the contract change (A-1 option a). That record is on the architect board, which was not read here.
 
 ### CON-2 · Autopilot reads Airframe's rules from the contract
 <!-- pkg status=in-progress wave=H2 -->
@@ -532,7 +545,9 @@ record on the board's log.
 - **User steps.** Approve the I-5 outage minute.
 - **Evidence.**
 - I-5: PASS (2026-12-08).
-  - Pending: I-21, W-27, I-79 and the W-61 M-6 Tower views. I-40 and I-84 are not yet recorded.
+  - I-84: PASS (2026-12-09). `gh api repos/<owner>/<repo>/rulesets` shows an active ruleset on every non-archived `gitops-*` repository (26 of 26); see SEC-6.
+  - I-40, partly: the merged code serves the protected-resource metadata at all three paths (`/.well-known/oauth-protected-resource/mcp`, the root path, and `/mcp/.well-known/oauth-protected-resource`). `TestAllThreeMetadataPathsAnswer` and `TestTheAdvertised401MetadataURLIsServed` in `gateway/internal/mcpserver/metadata_test.go` pass at autopilot tag gateway-v0.10.0 (re-run here, exit 0); autopilot#117 merged 2026-11-19, and apron pins gateway-v0.10.0. This is not the live observation the item asks for, so I-40 stays pending.
+  - Pending: I-21 (no Backstage release PR can be tied to the fix without the fix's date), W-27, I-79, the W-61 M-6 Tower views, and the live half of I-40.
 
 ## Sequencing {#sequencing}
 
