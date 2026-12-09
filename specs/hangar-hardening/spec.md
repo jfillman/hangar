@@ -266,7 +266,7 @@ separately, so a new app chart on an old catalog breaks outcome and rollback run
   - Pending (live release check owed): the verdict reaches the ledger through the API, `kubectl auth can-i create configmaps` as `pipeline-runner` answers no, and `itsm-close` shows Skipped. Each cluster's catalog version is still to be listed.
 
 ### SEC-6 · Rulesets on every gitops repository
-<!-- pkg status=not-started wave=H1 -->
+<!-- pkg status=in-progress wave=H1 -->
 
 - **Repos.** `hangar-architect` (private; `tools/rulesets/`). The app repositories' guardrail comes from glidepath's
   own script.
@@ -290,7 +290,11 @@ separately, so a new app chart on an old catalog breaks outcome and rollback run
 - **Rollout.** App repositories first, then the cluster and tenant repositories.
 - **User steps.** Run the apply scripts (repository settings are James's), or give the manager a go to run them.
 - **Evidence.**
-- Related fix: glidepath#318 merged (78b8dac). The image-promotion gate now reports n/a on non-release pull requests. The live check on a docs-only pull request is pending. This card's own scope (rulesets) is not started.
+- Related fix: glidepath#318 merged (78b8dac). The image-promotion gate now reports n/a on non-release pull requests. The live check on a docs-only pull request is pending. 
+  - Guardrail rulesets were applied with the cluster catalog values (`hack/apply-guardrail-ruleset.sh -f`) on every onboarded gitops repository, and verified correct with no drift. The baseline is committed in the architect repository.
+  - Known gap: five app repositories (air-traffic-api, flight-attendant, sky-marshall, smoke-ecs, travel-agent-api) are not onboarded on hangar-dev, so their pull requests cannot pass the required gates.
+  - Still to record: the cluster and tenant repository baselines, the weekly collector reporting no drift, and a refused direct push to `main`.
+  - glidepath#318 stays here because it fixed a required check that never reported.
 
 ### SEC-7 · The gateway re-encrypts cross-cluster Clearance traffic to 8443
 <!-- pkg status=not-started wave=H2 -->
@@ -422,7 +426,7 @@ Each card here comes from a failure seen in the lab that stalled something witho
 - **Evidence.**
 
 ### OPS-5 · Promote retries a transient broker failure
-<!-- pkg status=not-started wave=H1 -->
+<!-- pkg status=in-progress wave=H1 -->
 
 - **Repos.** `glidepath`.
 - **Depends on.** None.
@@ -434,6 +438,8 @@ Each card here comes from a failure seen in the lab that stalled something witho
 - **Rollout.** Glidepath release; apps get it with the catalog pin.
 - **User steps.** None.
 - **Evidence.**
+- Live check 2026-12-08: PASS. The hangar-dev `glidepath-catalog` application was Synced at a revision containing the fix (e4e37be).
+  - Still to record: the three test cases (fails twice then succeeds, always fails, 4xx fails at once).
 
 ## Work packages, CON-series: contracts {#work-packages-con}
 
@@ -504,10 +510,11 @@ record on the board's log.
 - **Evidence.**
 - flight-api 2.0.16 released and Healthy on hangar-prod. It needed a second Clearance approval at deploy; the cause is traced in glidepath#319.
   - H2 follow-up (existing series, no new card): glidepath#319, the second approval needed at deploy, is carried here and is to be closed out in H2.
-  - Still to record: the I-52, W-28, W-79 and I-64 checks and the onboarding resyncs.
+  - Checked 2026-12-08: I-52 PASS. W-28 and W-79 PASS (probe PRs). I-62 and W-48 PASS on the 2.0.16 release.
+  - Pending: I-64 (a cicd-validate run under load).
 
 ### VER-2 · Tower, Autopilot and Airframe fixes, observed live
-<!-- pkg status=not-started wave=H1 -->
+<!-- pkg status=in-progress wave=H1 -->
 
 - **Repos.** None; read-only against the lab clusters and the repositories' releases.
 - **Depends on.** The gateway release that carries autopilot#117, for I-40.
@@ -524,6 +531,8 @@ record on the board's log.
 - **Rollout.** None.
 - **User steps.** Approve the I-5 outage minute.
 - **Evidence.**
+- I-5: PASS (2026-12-08).
+  - Pending: I-21, W-27, I-79 and the W-61 M-6 Tower views. I-40 and I-84 are not yet recorded.
 
 ## Sequencing {#sequencing}
 
