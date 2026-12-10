@@ -5,7 +5,12 @@ import StageRail from '../components/StageRail.astro';
 import FlightPath from '../components/FlightPath.astro';
 import { principles } from '../data/principles';
 import { products } from '../data/products';
+import { entries } from '../data/log';
+import { shortDate } from '../lib/date';
 import { u } from '../lib/url';
+
+// The "now" line: the newest Log entry, so the home page always says what changed last without anyone editing it.
+const now = entries[0];
 ---
 <Base title="Hangar" description="Platform engineering from James Fillman's point of view, with Hangar, an internal developer platform built in the open, as the working implementation." section="home">
   <div class="wrap">
@@ -17,6 +22,12 @@ import { u } from '../lib/url';
         less friction and fewer surprises. This site is where I share how I think about that work, and Hangar is
         where I put it into practice: an internal developer platform I build in the open, for container apps and
         AI agents alike. It's never finished, and neither are my opinions.
+      </p>
+      <p class="now">
+        <span class="eyebrow">Now</span>
+        <time datetime={now.date}>{shortDate(now.date)}</time>
+        {now.href ? <a href={now.href}>{now.title}</a> : <span>{now.title}</span>}
+        <a class="more" href={u('log/')}>Everything that changed →</a>
       </p>
     </section>
 
@@ -109,6 +120,12 @@ import { u } from '../lib/url';
   </div>
 </Base>
 <style>
+  .now { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0.4rem 0.8rem; margin: 1.4rem 0 0; padding: 0.7rem 1rem;
+    border: 1px solid var(--rule); border-left: 3px solid var(--accent); border-radius: 6px; max-width: 62ch; }
+  .now .eyebrow { margin: 0; }
+  .now time { font-family: var(--font-mono); font-size: 0.8rem; color: var(--muted); }
+  .now a { font-weight: 600; }
+  .now a.more { margin-left: auto; font-weight: 400; font-size: 0.9rem; }
   .principles .card h3 { font-size: 1.25rem; }
   .proof { display: grid; grid-template-columns: 1fr; gap: 1.5rem 2rem; align-items: start; margin: 0 0 3rem; }
   @media (min-width: 900px) { .proof { grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr); } }

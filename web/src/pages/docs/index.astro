@@ -32,6 +32,20 @@ const total = docSets.reduce((n, d) => n + d.pages, 0);
       </p>
     </a>
 
+    <a class="card rules-card" href={u('docs/use-it/')}>
+      <span class="doc-card-head">
+        <img class="mark" src={u('marks/apron-tile.svg')} width="40" height="40" alt="" />
+        <span>
+          <strong>Use it</strong>
+          <span class="muted">Hangar on a cluster of your own</span>
+        </span>
+      </span>
+      <p>
+        Every Hangar repo is open source under the Apache 2.0 license. What you need, the five steps from an empty cluster to
+        your first app, and what stays with a person.
+      </p>
+    </a>
+
     <div class="grid docs-grid">
       {docSets.map((d) => {
         const p = productOf(d.id);

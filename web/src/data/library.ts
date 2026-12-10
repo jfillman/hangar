@@ -28,6 +28,20 @@ export const KIND_BLURBS: Record<Kind, string> = {
 
 export const papers: Paper[] = [
   {
+    id: 'hangar-hardening', kind: 'spec', product: 'hangar', date: '2026-12-08',
+    title: 'Hardening Hangar after the big build',
+    dek: 'The security gaps and silent failures left after the Clearance and Autopilot build, as eighteen small packages: TLS that was built and never switched on, a credential nobody retired, and merged fixes that have never been seen working live.',
+    page: 'papers/2026-12-08-hangar-hardening.html',
+    status: { label: 'Under way · 5 of 18 done', tone: 'open' },
+  },
+  {
+    id: 'change-aware-gates', kind: 'spec', product: 'glidepath', date: '2026-11-24',
+    title: 'Release gates that read the change, not the branch name',
+    dek: 'Every gate runs on every pull request to a GitOps repo, reads the pull request\'s own diff, and says it ran, ran as advisory, or does not apply, with a matrix of gate by kind and locks so an image release never loses a gate.',
+    page: 'papers/2026-11-24-change-aware-gates.html',
+    status: { label: 'Built · 9 of 10 packages', tone: 'done' },
+  },
+  {
     id: 'glidepath-api', kind: 'spec', product: 'glidepath', date: '2026-10-25',
     title: 'A Glidepath API for people, Tower and agents',
     dek: 'Give Glidepath the front end Airframe already has: a generated contract, a validator, a small API for runs and releases, and four tiers of action. Agents edit cicd.yaml through pull requests, limited by field, and Tower moves onto the API side by side, one group of routes at a time.',
