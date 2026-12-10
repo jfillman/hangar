@@ -2,7 +2,7 @@
 title: Hangar Hardening Build Specification
 program: Hangar · platform hardening
 board: https://claude.ai/artifact/T2UG8MVL7uTmv6hX939R33
-updated: 2026-12-08
+updated: 2026-12-10
 ---
 
 Status: approved by James, 2026-12-08 (A-16 on the Hangar Architect Board).
@@ -157,7 +157,7 @@ on TLS that is already built. SEC-4 is the only new design work.
 - **Evidence.**
 
 ### SEC-3 · Clearance over https on the lab clusters, then https by default
-<!-- pkg status=not-started wave=H2 -->
+<!-- pkg status=in-progress wave=H2 -->
 
 - **Repos.** `gitops-hangar-dev` and `gitops-hangar-prod` (steps 1 to 5 and 7 of the A-17 plan), then `apron` for
   the default change. That makes three pull requests, which the manager tracks as SEC-3a (dev), SEC-3b (prod) and
@@ -183,6 +183,7 @@ on TLS that is already built. SEC-4 is the only new design work.
 - **Rollout.** hangar-dev, then hangar-prod, then the apron default.
 - **User steps.** Answer the plan's open questions. Merge the PRs.
 - **Evidence.**
+  - SEC-3a steps 1-3 live on hangar-dev (gitops-hangar-dev#234, https://github.com/jfillman/gitops-hangar-dev/pull/234): CA Bundle in every namespace, core and API on 8443 verified with the CA, 8080 still on. Step 4: apron#357 (https://github.com/jfillman/apron/pull/357) adds the CA and https URL settings for the audit collectors and the agent; gitops-hangar-dev#236 (https://github.com/jfillman/gitops-hangar-dev/pull/236) merged.
 
 ### SEC-4 · Airframe Dex gRPC admin API requires a client certificate
 <!-- pkg status=not-started wave=H3 -->
@@ -306,7 +307,7 @@ separately, so a new app chart on an old catalog breaks outcome and rollback run
   - glidepath#318 stays here because it fixed a required check that never reported.
 
 ### SEC-7 · The gateway re-encrypts cross-cluster Clearance traffic to 8443
-<!-- pkg status=not-started wave=H2 -->
+<!-- pkg status=built wave=H2 -->
 
 - **Repos.** `apron`.
 - **Depends on.** SEC-3a steps 1 to 3 on hangar-dev (the CA Bundle and the 8443 listener). Decided by James on
@@ -326,9 +327,10 @@ separately, so a new app chart on an old catalog breaks outcome and rollback run
 - **Rollout.** Apron release, then hangar-dev's render, then hangar-prod's.
 - **User steps.** Merge the renders.
 - **Evidence.**
+  - apron#354 merged (https://github.com/jfillman/apron/pull/354): https listeners on the gateway, a gateway certificate from the cluster CA, and clusterCA.trustedCAs for the calling cluster. The pinned Traefik v3.7.6 supports BackendTLSPolicy. Live check pending.
 
 ### SEC-8 · Wait Jobs accept the previous Clearance URL for one release
-<!-- pkg status=not-started wave=H2 -->
+<!-- pkg status=built wave=H2 -->
 
 - **Repos.** `apron`.
 - **Depends on.** None. Decided by James on 2026-12-08 (A-17 plan question 4, a).
@@ -343,6 +345,7 @@ separately, so a new app chart on an old catalog breaks outcome and rollback run
 - **Rollout.** Apron release, before SEC-3c and before any enforcing cluster moves to https.
 - **User steps.** None.
 - **Evidence.**
+  - previousURL already existed (A-19). apron#353 (https://github.com/jfillman/apron/pull/353) adds the test that the previous URL is refused once dropped. The Clearance agent's exception scan pins only the current URL; Clearance tracks that change, and the step 5c URL move on an enforcing cluster waits for it.
 
 ## Work packages, OPS-series: operations {#work-packages-ops}
 
@@ -374,7 +377,7 @@ Each card here comes from a failure seen in the lab that stalled something witho
   - Fresh-cluster test: step 6c runs `hack/check_repo_creds.py --max-per-namespace 1` and fails the job otherwise. The fresh-cluster workflow is green on main (a5bb2e0): https://github.com/jfillman/apron/actions/runs/48163398963. That cluster has no real secret store, so the App credential never becomes Ready there. It shows one repo-creds Secret per namespace, not the retirement itself. The retirement's real-Argo-CD read was exercised only with a fake `argocd` in tests and is shown live only by the 2026-12-08 hand removal above.
 
 ### OPS-2 · An expired release approval raises an alert
-<!-- pkg status=not-started wave=H2 -->
+<!-- pkg status=built wave=H2 -->
 
 - **Repos.** `apron`.
 - **Depends on.** Q2: confirm that the alert relay on each lab cluster is running. Prod had observability reduced on
@@ -393,6 +396,7 @@ Each card here comes from a failure seen in the lab that stalled something witho
 - **Rollout.** Apron release, then the lab clusters.
 - **User steps.** None beyond merging the renders.
 - **Evidence.**
+  - apron#356 merged (https://github.com/jfillman/apron/pull/356): ArgoCDSyncFailed fires when an Application's last sync has failed for over an hour; promtool test in CI; 'A held change' section in docs/sync-policies.md. Q2: the alert path runs on hangar-dev; hangar-prod has no Prometheus since 2026-12-06, so the alert cannot fire there. Live check pending.
 
 ### OPS-3 · Tekton webhook survives a pod restart
 <!-- pkg status=done wave=H1 -->
@@ -419,7 +423,7 @@ Each card here comes from a failure seen in the lab that stalled something witho
   - Operator documentation, cited in the PR body: tektoncd/operator v0.81.0 `docs/TektonConfig.md`, "Additional fields as `options`" and "HorizontalPodAutoscalers" (`spec.minReplicas`, `spec.maxReplicas`). Probes are not touched because the operator ignores probe overrides.
 
 ### OPS-4 · Fresh clusters come up in sync: catalog drift and the broker deadline
-<!-- pkg status=not-started wave=H1 -->
+<!-- pkg status=done wave=H1 -->
 
 - **Repos.** `apron`, and `glidepath` if the broker cause is in its chart. That could make two PRs; the manager
   splits the card if it does.
@@ -436,6 +440,7 @@ Each card here comes from a failure seen in the lab that stalled something witho
 - **Rollout.** Apron or glidepath release.
 - **User steps.** None.
 - **Evidence.**
+  - 2026-12-10: apron#343 merged (https://github.com/jfillman/apron/pull/343). The fresh-cluster test's step 6b passed in three runs: https://github.com/jfillman/apron/actions/runs/48017855851, https://github.com/jfillman/apron/actions/runs/48030347274, https://github.com/jfillman/apron/actions/runs/48042859774.
 
 ### OPS-5 · Promote retries a transient broker failure
 <!-- pkg status=done wave=H1 -->
@@ -502,7 +507,7 @@ reopened on the board as an issue with what was observed. These cards have no pu
 record on the board's log.
 
 ### VER-1 · Glidepath trust and chaining, observed on a release
-<!-- pkg status=in-progress wave=H1 -->
+<!-- pkg status=done wave=H1 -->
 
 - **Repos.** None; the lab clusters and the app gitops repositories, read-only, except the resyncs below.
 - **Depends on.** James's approval for the onboarding resync PRs, which are gitops changes.
@@ -524,7 +529,7 @@ record on the board's log.
 - flight-api 2.0.16 released and Healthy on hangar-prod. It needed a second Clearance approval at deploy; the cause is traced in glidepath#319.
   - H2 follow-up (existing series, no new card): glidepath#319, the second approval needed at deploy, is carried here and is to be closed out in H2.
   - Checked 2026-12-08: I-52 PASS. W-28 and W-79 PASS (probe PRs). I-62 and W-48 PASS on the 2.0.16 release.
-  - Pending: I-64 (a cicd-validate run under load).
+  - I-64: PASS (2026-12-10). Six cicd-validate-check runs started together on hangar-dev across two apps all completed; the slowest took 108 s against the 13-minute pipeline and 9-minute task timeouts, with node CPU at 90%.
 
 ### VER-2 · Tower, Autopilot and Airframe fixes, observed live
 <!-- pkg status=in-progress wave=H1 -->
@@ -547,7 +552,9 @@ record on the board's log.
 - I-5: PASS (2026-12-08).
   - I-84: PASS (2026-12-09). `gh api repos/<owner>/<repo>/rulesets` shows an active ruleset on every non-archived `gitops-*` repository (26 of 26); see SEC-6.
   - I-40, partly: the merged code serves the protected-resource metadata at all three paths (`/.well-known/oauth-protected-resource/mcp`, the root path, and `/mcp/.well-known/oauth-protected-resource`). `TestAllThreeMetadataPathsAnswer` and `TestTheAdvertised401MetadataURLIsServed` in `gateway/internal/mcpserver/metadata_test.go` pass at autopilot tag gateway-v0.10.0 (re-run here, exit 0); autopilot#117 merged 2026-11-19, and apron pins gateway-v0.10.0. This is not the live observation the item asks for, so I-40 stays pending.
-  - Pending: I-21 (no Backstage release PR can be tied to the fix without the fix's date), W-27, I-79, the W-61 M-6 Tower views, and the live half of I-40.
+  - I-40: PASS live (2026-12-10). All three protected-resource metadata paths return 200 with JSON on the gateway's http listener.
+  - I-79: the rollout-order hook ran on 2026-12-10 but hit its deadline because the Clearance agent was crash-looping under node load; to re-check.
+  - Pending: I-21 (no Backstage release PR yet), W-27 (no test stage or credential rotation yet; the CI-namespace Secret is kept by a Crossplane Object), I-79 re-check, and the W-61 M-6 Tower views.
 
 ## Sequencing {#sequencing}
 
