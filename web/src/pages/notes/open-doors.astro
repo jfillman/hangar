@@ -1,0 +1,73 @@
+---
+import Base from '../../layouts/Base.astro';
+import { notes } from '../../data/notes';
+import { gh, u } from '../../lib/url';
+
+const note = notes.find((n) => n.slug === 'open-doors')!;
+---
+<Base title={note.title} description={note.dek} section="notes">
+  <div class="wrap">
+    <article>
+    <header class="hero">
+      <p class="eyebrow"><a href={u('notes/')}>Field notes</a> · {note.minutes} min read</p>
+      <h1>Opening the hangar doors</h1>
+      <p class="lede">{note.dek}</p>
+    </header>
+
+    <div class="prose">
+      <p>
+        Since the first day of this site I've said Hangar is built in the open. That was true in one sense: every
+        repository was public, every commit and every mistake was there to read. It wasn't true in the sense that
+        matters to anyone who wants to use the work. Code with no license is all rights reserved, whatever the repo's
+        visibility says. You could look, but you couldn't take.
+      </p>
+      <p>
+        Between November 12 and November 25, that changed. Tower, Airframe and Autopilot went first, then Hangar,
+        Glidepath and Apron. Each one now has the Apache 2.0 license, a NOTICE file, and a contributing guide.
+      </p>
+
+      <h2>Why Apache 2.0</h2>
+      <p>
+        It's the license most of what Hangar stands on already uses: Kubernetes, Argo CD, Tekton, Crossplane. Picking the
+        same one means anyone who already runs those can read mine without a second legal question. It also carries an
+        explicit patent grant, which is the kind of thing nobody thinks about until it's the only thing anyone thinks
+        about.
+      </p>
+      <p>
+        Contributions are signed off under the Developer Certificate of Origin, one line at the end of each commit that
+        says you have the right to send it. No form to sign, no account to create.
+      </p>
+
+      <h2>What I hope people take</h2>
+      <p>
+        Honestly, I don't expect anyone to run all of Hangar. It's a whole platform, and I'm most of its users. What I'd
+        love is for people to take pieces. One <code>cicd.yaml</code> per app, with the platform owning everything behind
+        it. Release gates that say "this doesn't apply" instead of passing a check they never ran. A release record that
+        starts as a draft the moment the last release ships. A break-glass flow that never hands out exec. Those ideas
+        took a long time to get right, and they're more useful in other people's platforms than sitting in mine.
+      </p>
+      <p>
+        If you do want to run it, I wrote down the shortest honest path, with the parts that stay with a person, on a new
+        <a href={u('docs/use-it/')}>Use it</a> page in the Docs.
+      </p>
+
+      <h2>What doesn't change</h2>
+      <p>
+        I still work from approved specs, every change is still a reviewed pull request, and I'll still write down what
+        broke. Open source doesn't make Hangar more finished. It just means that when something here is useful to you,
+        it's yours to use. If you build on it, I'd really like to hear about it:
+        <a href="mailto:james@hangarplatform.dev">james@hangarplatform.dev</a>.
+      </p>
+      <p>
+        The repositories:
+        <a href={gh('hangar')}>Hangar</a>,
+        <a href={gh('airframe')}>Airframe</a>,
+        <a href={gh('glidepath')}>Glidepath</a>,
+        <a href={gh('tower')}>Tower</a>,
+        <a href={gh('apron')}>Apron</a> and
+        <a href={gh('autopilot')}>Autopilot</a>.
+      </p>
+    </div>
+    </article>
+  </div>
+</Base>

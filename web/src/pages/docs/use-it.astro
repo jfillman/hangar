@@ -1,0 +1,103 @@
+---
+import Base from '../../layouts/Base.astro';
+import { gh, u } from '../../lib/url';
+
+// How someone else would run Hangar. Every command here is from Apron's own docs (README, docs/cli.md,
+// docs/after-up.md); keep it in step with them rather than adding steps of its own.
+const apron = (path: string) => gh('apron', path);
+---
+<Base title="Use it" description="Hangar is open source under the Apache 2.0 license. How to run it on a cluster of your own, honestly: what you need, the commands, and what stays with a person." section="docs">
+  <div class="wrap">
+    <section class="hero">
+      <p class="eyebrow">Docs · Use it</p>
+      <h1>Run Hangar on a cluster of your own</h1>
+      <p class="lede">
+        Every Hangar repository is open source under the Apache 2.0 license, so you're welcome to take it apart, run it
+        or build on it. This page is the shortest honest path to a running Hangar. It's a real platform, not a demo,
+        so it asks for a real cluster, a GitHub owner and a few secrets that only a person should plant.
+      </p>
+    </section>
+
+    <div class="prose">
+      <h2>What you need</h2>
+      <ul>
+        <li><strong>A Kubernetes cluster.</strong> Any existing cluster is the main path. For a local one, Apron can create a
+          <code>kind</code> cluster first and then onboard it the same way.</li>
+        <li><strong>A GitHub owner</strong> (a user or an organization) where Apron creates two private repos for the
+          cluster: its GitOps repo and its tenants repo. Apron has no default owner and no default cluster name; you
+          pass both.</li>
+        <li><strong>The usual tools:</strong> <code>git</code>, <code>kubectl</code>, <code>jq</code>, <code>yq</code>,
+          Python 3, the <code>gh</code> CLI signed in to that owner, and <code>kind</code> for a local cluster. The
+          <code>apron</code> CLI is bash and runs on the bash that ships with macOS.</li>
+        <li><strong>A few secrets.</strong> A GitHub token so Argo CD can read your private repos before anything else
+          exists, and the keys and first admin for the Infisical server that holds every other secret. Later, a GitHub
+          App replaces that token. <code>apron up</code> lists exactly which Secrets it expects and why.</li>
+      </ul>
+
+      <h2>Five steps</h2>
+      <ol class="steps">
+        <li>
+          <h3>Get Apron</h3>
+          <pre><code>git clone https://github.com/jfillman/apron && cd apron</code></pre>
+          <p>Apron is the installer. It pins which Airframe, Glidepath and Autopilot versions it installs in
+            <a href={apron('versions.yaml')}>one file</a>.</p>
+        </li>
+        <li>
+          <h3>Describe the cluster, and render its GitOps repo</h3>
+          <pre><code>./apron init dev --name my-hangar --runtime kind \
+  --out ../my-hangar --repo-url https://github.com/YOU/my-hangar \
+  --scm-owner YOU --tower-cluster my-hangar --create-repos --push</code></pre>
+          <p>This writes one small <code>cluster.yaml</code>, checks it, renders the cluster's whole GitOps repo from it
+            and pushes that to the new private repo. The <code>dev</code> profile is the lower zone: CI/CD, the service
+            catalog, workloads and observability. <code>--tower-cluster</code> names the cluster Tower will run on, here
+            the same one. Add <code>--dry-run</code> first to see what it would create.</p>
+        </li>
+        <li>
+          <h3>Bring the cluster up</h3>
+          <pre><code>./apron up --out ../my-hangar</code></pre>
+          <p>It creates the kind cluster, installs Argo CD, and stops at the Secrets a person must plant, printing a
+            <code>kubectl create secret</code> template for each with the values left blank. Plant them, then run the same
+            command again. It's safe to re-run after any stop. Once it finishes, Argo CD is applying the platform from
+            your repo, not from your laptop.</p>
+        </li>
+        <li>
+          <h3>The few steps that stay with a person</h3>
+          <p>Some Applications sync by hand on purpose, in a known order, and the cluster's identity and readiness flags
+            are set once you've checked it live. They're listed, in order, in
+            <a href={apron('docs/after-up.md')}>After apron up</a>. <code>./apron verify --out ../my-hangar</code> gives a
+            health summary when you're done.</p>
+        </li>
+        <li>
+          <h3>Ship your first app</h3>
+          <p>From here you're a Hangar user rather than its operator. The
+            <a href={u('docs/airframe/user/quickstart/')}>Airframe quickstart</a> gives an app its environments, and the
+            <a href={u('docs/glidepath/user/quickstart/')}>Glidepath quickstart</a> gives it a pipeline with one
+            <code>cicd.yaml</code>. The Skyport demo apps, such as
+            <a href={u('docs/airframe/user/quickstart-flight-api/')}>flight-api</a>, are worked examples end to end.</p>
+        </li>
+      </ol>
+
+      <h2>Before you start, honestly</h2>
+      <ul>
+        <li><strong>It's built and run by one person.</strong> Hangar runs every day on three managed clusters, but I'm
+          most of its users. Expect rough edges, and expect the docs to know more than this page does.</li>
+        <li><strong>The renderer is interim.</strong> Apron renders cluster repos from its own templates today, and the
+          plan is to move to the kubara catalog, so don't build on the template format
+          (<a href={apron('README.md')}>Apron's README</a> says so too).</li>
+        <li><strong>A second cluster is the real test.</strong> The <code>prod</code> profile is the upper zone, joined to
+          the first as a fleet. The <a href={apron('docs/cli.md')}>apron command reference</a> covers
+          <code>--fleet-hub</code> and the rest.</li>
+        <li><strong>Contributions are welcome.</strong> Each repo has a contributing guide, and commits are signed off
+          under the Developer Certificate of Origin. Questions to
+          <a href="mailto:james@hangarplatform.dev">james@hangarplatform.dev</a>.</li>
+      </ul>
+    </div>
+  </div>
+</Base>
+<style>
+  .steps { padding-left: 1.2rem; }
+  .steps li { margin: 1.4rem 0; }
+  .steps h3 { margin: 0 0 0.4rem; }
+  .steps pre code { background: none; padding: 0; border: 0; }
+  .steps pre { overflow-x: auto; padding: 0.8rem 1rem; border: 1px solid var(--rule); border-radius: 6px; background: var(--raised); }
+</style>

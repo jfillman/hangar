@@ -15,9 +15,9 @@ const evidence = [
   { text: 'cicd.yaml validation as an API call and as a pull-request check on every app repo', status: 'built' as const, href: api },
   { text: 'Metrics, two SLOs, alerts, traces joined from Tower, and the Glidepath API dashboard', status: 'built' as const, href: api },
   { text: 'People sign in with people-dex over the Gateway route (November 1)', status: 'built' as const, href: api },
-  { text: 'Tower over the Gateway route: merged, not switched on in prod', status: 'draft' as const },
+  { text: 'Tower over the Gateway route, from its own cluster, since the move to managed clusters in late November', status: 'built' as const, href: api },
   { text: 'Durable event fan-out over AMQP (known gap 44)', status: 'proposal' as const, href: gaps },
-  { text: 'TLS on the lab Gateway', status: 'proposal' as const },
+  { text: 'TLS on the Gateway: every route is https on the managed clusters', status: 'built' as const },
   { text: 'Ground promotions and cloud pins through the API, which need a GitHub write identity', status: 'proposal' as const },
 ];
 ---
@@ -354,6 +354,8 @@ const evidence = [
           every call. That's merged, and switched off until I turn it on for prod. One thing to say plainly: the lab's
           Gateway is plain HTTP, so a token on that route crosses my home network unencrypted. It's the same for
           Clearance and Dex today. On a real network, TLS on the Gateway comes first.
+          <em>(Update: since the move to managed clusters in late November 2026, Tower uses the route, and every route
+          there is https.)</em>
         </p>
 
         <h2>And for agents</h2>

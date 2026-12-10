@@ -59,6 +59,9 @@ async function route(input: string, init?: RequestInit): Promise<Response> {
     return miss(input);
   }
 
+  // Agent requests (Tower v0.11x): the demo has no agents asking for anything.
+  if (p.startsWith('/api/agent-requests')) return json({ requests: [] });
+
   if (p === '/api/pull-requests/pull-requests') {
     const app = q.get('appName') ?? '';
     return json(app === FL.PROVISIONING_APP ? FL.provisioningPrs() : F.demoPullRequests(app));
@@ -77,6 +80,36 @@ async function route(input: string, init?: RequestInit): Promise<Response> {
 
   if (p.startsWith('/api/glidepath')) {
     const sub = p.slice('/api/glidepath'.length);
+    // Since Tower v0.105 (Oct 30, 2026) Tekton is read through glidepath-api, not the Kubernetes proxy: the same
+    // fixtures, served on the backend's live and fleet routes.
+    if (sub === '/live-runs') {
+      const ns = `/apis/tekton.dev/v1/namespaces/app-${q.get('app')}-cicd`;
+      return json({ pipelineRuns: F.tektonFor(`${ns}/pipelineruns`)?.items ?? [], taskRuns: F.tektonFor(`${ns}/taskruns`)?.items ?? [] });
+    }
+    if (sub === '/live-log') return text(F.taskLog(`?container=${q.get('container') ?? ''}`));
+    if (sub === '/live-stream' || sub === '/fleet/live/stream') return json({ error: 'no stream in the demo' }, 404);
+    if (sub === '/fleet/releases') return json({ releases: FL.fleetReleaseRecords().items.map((r: any) => ({ name: r.metadata.name, namespace: r.metadata.namespace, labels: r.metadata.labels, data: r.data })) });
+    if (sub === '/fleet/release-events') return json({ events: [] });
+    if (sub === '/previews') return json({ previews: [] });
+    if (sub === '/fleet/live') return json({ pipelineRuns: FL.fleetPipelineRuns().items });
+    if (sub === '/fleet/live/taskruns') {
+      const names = (q.get('pipelineRuns') ?? '').split(',').filter(Boolean);
+      return json({ taskRuns: FL.fleetTaskRuns(`tekton.dev/pipelineRun in (${names.join(',')})`).items });
+    }
+    if (sub === '/fleet/history') {
+      const since = Date.now() - Number(q.get('sinceHours') ?? 24) * 3600_000;
+      const st: Record<string, string> = { SUCCESS: 'succeeded', FAILURE: 'failed', CANCELLED: 'cancelled' };
+      const runs = FL.fleetResults().results
+        .filter((r: any) => Date.parse(r.summary.start_time) >= since)
+        .slice(0, Number(q.get('limit') ?? 500))
+        .map((r: any) => {
+          const ns = r.name.split('/')[0];
+          return { result: r.name, name: r.annotations['object.metadata.name'], namespace: ns, app: ns.replace(/^app-|-cicd$/g, ''),
+            pipeline: r.annotations['tekton.dev/pipeline'], status: st[r.summary.status] ?? 'unknown', startTime: r.summary.start_time,
+            endTime: r.summary.end_time, commit: r.summary.annotations.commit, eventType: r.summary.annotations.eventType };
+        });
+      return json({ runs });
+    }
     switch (sub) {
       case '/head': return json(F.repoHead(q.get('repo')!, q.get('ref') ?? undefined));
       case '/images': return json(F.imagesFor(q.get('repo')!));

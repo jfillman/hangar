@@ -23,7 +23,7 @@ const evidence = [
   { text: 'Crossplane writing files to GitHub: the rate-limit incidents and the patched provider fork', status: 'built' as const, href: gh('airframe') },
   { text: 'Four bugs from one refactor, found only by running the whole path end to end', status: 'built' as const, href: u('run/') },
   { text: 'Scaffold repository files once, then stop reconciling them (built inside Crossplane as a scaffold ledger, not as a separate onboarding task)', status: 'built' as const, href: gh('airframe', 'compositions/_shared/README.md') },
-  { text: 'Each cluster repo rendered from one cluster.yaml by the Apron CLI, and re-rendered on day 2, instead of copied by hand', status: 'draft' as const, href: gh('apron', 'README.md') },
+  { text: 'Each cluster repo rendered from one cluster.yaml by the Apron CLI, and re-rendered on day 2, instead of copied by hand (how the three managed clusters were stood up in November)', status: 'built' as const, href: gh('apron', 'README.md') },
 ];
 ---
 <Base title={essay.title} description={essay.dek} section="architecture">
@@ -50,8 +50,8 @@ const evidence = [
         <h2>The bill</h2>
         <p>
           Count the tools on the stack page and you get forty-seven. Each cluster runs two ArgoCD instances, Crossplane
-          with several providers, Tekton and Pipelines-as-Code, an event broker, External Secrets, Kyverno, Argo
-          Rollouts, a gateway, a full observability stack and an AI triage function. Every app gets a source repo, a
+          with several providers, External Secrets, Kyverno, Argo Rollouts and a gateway. The control-plane cluster
+          adds Tekton and Pipelines-as-Code, an event broker, a full observability stack and an AI triage function. Every app gets a source repo, a
           GitOps repo and an entry in each cluster's tenants repo. And there's custom code that needs an owner: the
           broker and its interceptor, the DORA exporter, the Tekton Results relay, the rollout watcher, a Crossplane
           provider for Infisical, Tower itself and Clearance.

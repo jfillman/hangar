@@ -327,9 +327,9 @@ export const tools: Tool[] = [
   },
   {
     "layer": "ground",
-    "name": "Calico and Cilium",
+    "name": "The cloud's CNI, and Calico on kind",
     "role": "Networking and network policy.",
-    "why": "A kind cluster gets Calico before anything else and a kiac cluster brings Cilium, because a NetworkPolicy is only as real as the CNI enforcing it.",
+    "why": "The managed clusters use their cloud's own CNI, and the throwaway kind cluster CI builds gets Calico before anything else. Each runtime says which CNI it has, and Apron renders every NetworkPolicy for that CNI, because a policy is only as real as the CNI enforcing it.",
     "status": "built",
     "src": "https://github.com/jfillman/apron"
   },
