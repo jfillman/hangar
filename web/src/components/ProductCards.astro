@@ -1,0 +1,29 @@
+---
+// The six product cards. Each card leads to where the product is shown on this site; its code is one link below.
+import { products } from '../data/products';
+import { u } from '../lib/url';
+
+// On the page a card would lead to (the Hangar card on /platform/), it leads to the code instead.
+const here = (page: string) => u(page) === Astro.url.pathname;
+---
+<div class="grid">
+  {products.map((p) => (
+    <div class="product">
+      <a class="card" href={here(p.page) ? p.repo : u(p.page)}>
+        <span class="eyebrow"><img class="mark" src={u(`marks/${p.key}-tile.svg`)} alt="" width="28" height="28" />{p.name}<span class={`chip ${p.status} state`}>{p.state}</span></span>
+        <h3>{p.tag}</h3>
+        <p>{p.role}</p>
+        <span class="more">{here(p.page) ? 'The code' : p.more} →</span>
+      </a>
+      {!here(p.page) && <a class="code" href={p.repo}>{p.name} on GitHub</a>}
+    </div>
+  ))}
+</div>
+<style>
+  .product { display: flex; flex-direction: column; gap: 0.45rem; }
+  .product .card { flex: 1; display: flex; flex-direction: column; }
+  .product .card p { flex: 1; }
+  .more { margin-top: 0.8rem; color: var(--accent); font-size: 0.92rem; }
+  .code { font-size: 0.85rem; color: var(--muted); padding-left: 0.2rem; }
+  .code:hover { color: var(--accent); }
+</style>

@@ -1,6 +1,7 @@
 ---
 import Base from '../layouts/Base.astro';
 import Diagram from '../components/Diagram.astro';
+import Related from '../components/Related.astro';
 import { gh } from '../lib/url';
 
 type Practice = { title: string; body: string; adr: string; file: string };
@@ -108,5 +109,9 @@ const groups: { name: string; practices: Practice[]; diagrams?: string[] }[] = [
         Those are the next things to fix, and they are listed in public on purpose.
       </p>
     </div>
+    <Related
+      essays={['cicd-you-can-call', 'why-testkube', 'paving-the-cloud']}
+      papers={['change-aware-gates', 'glidepath-api', 'glidepath-test-contract', 'glidepath-pipeline-performance', 'kaniko-to-buildkit', 'keyless-cloud-deploys', 'glidepath-sdlc-review', 'glidepath-production-roadmap']}
+    />
   </div>
 </Base>

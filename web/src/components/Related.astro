@@ -1,0 +1,50 @@
+---
+// "Further reading": essays, field notes and Library papers that belong next to a page, so they are reachable from
+// the page a reader is already on and not only from the Architecture index, the Library list or the Log.
+// Titles come from the data files, so a renamed essay or paper never leaves a stale link here.
+import { essays } from '../data/essays';
+import { notes } from '../data/notes';
+import { papers, type Paper } from '../data/library';
+import { u } from '../lib/url';
+
+type Extra = { href: string; title: string; kind: string };
+interface Props {
+  heading?: string;
+  essays?: string[];
+  notes?: string[];
+  papers?: string[];
+  product?: Paper['product'];
+  links?: Extra[];
+}
+const { heading = 'Further reading', essays: es = [], notes: ns = [], papers: ps = [], product, links = [] } = Astro.props;
+
+const PAPER_KIND: Record<Paper['kind'], string> = { review: 'Review', report: 'Report', spec: 'Spec', architecture: 'Architecture' };
+const paperHref = (p: Paper) => (p.page && !p.href ? u(`library/${p.id}/`) : u(p.href!));
+const find = <T extends { slug?: string; id?: string }>(list: T[], key: string, what: string) => {
+  const hit = list.find((x) => (x.slug ?? x.id) === key);
+  if (!hit) throw new Error(`Related: no ${what} named "${key}"`);
+  return hit;
+};
+
+const chosen = [...ps.map((id) => find(papers, id, 'paper'))];
+if (product) for (const p of papers) if (p.product === product && !chosen.includes(p)) chosen.push(p);
+
+const items: Extra[] = [
+  ...es.map((s) => ({ href: u(`architecture/${s}/`), title: find(essays, s, 'essay').title, kind: 'Essay' })),
+  ...ns.map((s) => ({ href: u(`notes/${s}/`), title: find(notes, s, 'field note').title, kind: 'Field note' })),
+  ...links,
+  ...chosen.map((p) => ({ href: paperHref(p), title: p.title, kind: `Library · ${PAPER_KIND[p.kind]}` })),
+];
+---
+<section class="related">
+  <h2>{heading}</h2>
+  <div class="grid">
+    {items.map((i) => (
+      <a class="card" href={i.href}><span class="eyebrow">{i.kind}</span><h3>{i.title}</h3></a>
+    ))}
+  </div>
+</section>
+<style>
+  .related { margin-top: 3rem; }
+  .related .card h3 { font-size: 1.05rem; line-height: 1.35; margin-bottom: 0; }
+</style>

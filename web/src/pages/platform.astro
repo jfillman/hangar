@@ -1,7 +1,8 @@
 ---
 import Base from '../layouts/Base.astro';
 import Diagram from '../components/Diagram.astro';
-import { products } from '../data/products';
+import Related from '../components/Related.astro';
+import ProductCards from '../components/ProductCards.astro';
 import { u } from '../lib/url';
 
 const rows = [
@@ -61,15 +62,11 @@ const rows = [
     <Diagram id="reference/05-multicloud-gitops" />
 
     <h2>The products</h2>
-    <div class="grid">
-      {products.map((p) => (
-        <a class="card" href={p.repo}>
-          <span class="eyebrow"><img class="mark" src={u(`marks/${p.key}-tile.svg`)} alt="" width="28" height="28" />{p.name}<span class={`chip ${p.status} state`}>{p.state}</span></span>
-          <h3>{p.tag}</h3>
-          <p>{p.role}</p>
-        </a>
-      ))}
-    </div>
+    <ProductCards />
     <p><a href={u('sdlc/')}>Follow a change through the whole lifecycle →</a></p>
+    <Related
+      essays={['why-airframe', 'catalog-that-grows', 'moving-house', 'crew-not-copilot', 'cost-of-the-platform']}
+      papers={['hangar-hardening', 'airframe-service-catalog', 'airframe-crossplane-agent-api', 'crossplane-v2-vocabulary', 'autopilot-architecture-map', 'apron-next-shape', 'forge-registry-portability']}
+    />
   </div>
 </Base>

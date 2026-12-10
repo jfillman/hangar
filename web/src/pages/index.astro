@@ -4,7 +4,7 @@ import Diagram from '../components/Diagram.astro';
 import StageRail from '../components/StageRail.astro';
 import FlightPath from '../components/FlightPath.astro';
 import { principles } from '../data/principles';
-import { products } from '../data/products';
+import ProductCards from '../components/ProductCards.astro';
 import { entries } from '../data/log';
 import { shortDate } from '../lib/date';
 import { u } from '../lib/url';
@@ -85,15 +85,7 @@ const now = entries[0];
     <FlightPath />
 
     <h2>Six products, one Hangar</h2>
-    <div class="grid">
-      {products.map((p) => (
-        <a class="card" href={p.repo}>
-          <span class="eyebrow"><img class="mark" src={u(`marks/${p.key}-tile.svg`)} alt="" width="28" height="28" />{p.name}<span class={`chip ${p.status} state`}>{p.state}</span></span>
-          <h3>{p.tag}</h3>
-          <p>{p.role}</p>
-        </a>
-      ))}
-    </div>
+    <ProductCards />
 
     <h2>Start here</h2>
     <div class="grid">
@@ -103,6 +95,7 @@ const now = entries[0];
       <a class="card" href={u('run/')}><span class="eyebrow">Hangar, running</span><h3>From nothing to production, for real</h3><p>Two recorded runs: a new service from its first request to a canary in prod, bugs and all.</p></a>
       <a class="card" href={u('stack/')}><span class="eyebrow">The stack</span><h3>Every tool, as a decision</h3><p>What I chose, what I chose it over, and why, layer by layer.</p></a>
       <a class="card" href={u('platform/')}><span class="eyebrow">Architecture</span><h3>How the platform fits together</h3><p>The control plane, the delivery path and the pane of glass, for containers and agents.</p></a>
+      <a class="card" href={u('docs/use-it/')}><span class="eyebrow">Use it</span><h3>Run Hangar on a cluster of your own</h3><p>It's open source. What you need, the commands, and what stays with a person.</p></a>
       <a class="card" href={u('log/')}><span class="eyebrow">Log</span><h3>What changed, and why</h3><p>Hangar is never finished. This is its history, one dated entry at a time.</p></a>
     </div>
 

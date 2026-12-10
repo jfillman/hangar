@@ -3,9 +3,21 @@ import Base from '../../layouts/Base.astro';
 import Diagram from '../../components/Diagram.astro';
 import Evidence from '../../components/Evidence.astro';
 import StageRail from '../../components/StageRail.astro';
+import Related from '../../components/Related.astro';
 import { stages, type Stage } from '../../data/sdlc';
 import { principles } from '../../data/principles';
 import { u } from '../../lib/url';
+
+// Essays, notes and Library papers that go deeper on each stage.
+const READING: Record<string, { essays?: string[]; notes?: string[]; papers?: string[]; links?: { href: string; title: string; kind: string }[] }> = {
+  design: { essays: ['crew-not-copilot', 'catalog-that-grows'], papers: ['forge-registry-portability'] },
+  onboard: { essays: ['why-airframe', 'talking-to-hangar'], links: [{ href: u('docs/use-it/'), title: 'Run Hangar on a cluster of your own', kind: 'Docs' }] },
+  build: { essays: ['why-testkube', 'cicd-you-can-call'], papers: ['kaniko-to-buildkit', 'glidepath-pipeline-performance'] },
+  secure: { essays: ['breaking-the-glass'], papers: ['hangar-hardening', 'change-aware-gates', 'keyless-cloud-deploys', 'tower-cluster-credentials'] },
+  release: { essays: ['release-record'], papers: ['change-aware-gates', 'tower-release-record-lifecycle', 'tower-airspace'] },
+  operate: { essays: ['breaking-the-glass', 'moving-house'], papers: ['tower-field-report-2'] },
+  improve: { essays: ['cost-of-the-platform'], notes: ['origin'], papers: ['scorecard'] },
+};
 
 export function getStaticPaths() {
   return stages.map((stage, i) => ({ params: { slug: stage.slug }, props: { stage, prev: stages[i - 1], next: stages[i + 1] } }));
@@ -36,6 +48,8 @@ const themes = principles.filter((p) => stage.themes.includes(p.slug));
       {stage.agents.diagrams.map((id) => <Diagram id={id} />)}
       <p><a href={u('autopilot/')}>The full Autopilot walkthrough →</a></p>
     </section>
+
+    {READING[stage.slug] && <Related {...READING[stage.slug]} />}
 
     <StageRail current={stage.slug} />
     <div class="pager">
