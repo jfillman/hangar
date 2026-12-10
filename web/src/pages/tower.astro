@@ -5,18 +5,18 @@ import { u, gh } from '../lib/url';
 // Chapters of the walkthrough video (seconds, label), from tools/tower-demo/tower-chapters.json.
 const chapters: [number, string][] = [
   [0, 'Provisioning a new service'],
-  [21, 'The Ops Wall'],
+  [22, 'The Ops Wall'],
   [46, 'One app at a glance'],
   [59, 'Pull requests'],
   [63, 'Pipelines'],
   [74, 'Deployments and the canary'],
   [94, 'Release matrix'],
-  [103, 'Promoting a release'],
-  [119, 'Release record'],
-  [143, 'Environments'],
-  [159, 'Topology'],
-  [170, 'SLOs'],
-  [174, 'Config as a pull request'],
+  [106, 'Promoting a release'],
+  [122, 'Release record'],
+  [145, 'Environments'],
+  [160, 'Topology'],
+  [172, 'SLOs'],
+  [176, 'Config as a pull request'],
 ]
 const stamp = (s: number) => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
 ---
