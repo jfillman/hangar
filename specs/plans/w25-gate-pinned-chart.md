@@ -84,7 +84,7 @@ control-plane cluster on its ConfigMap path, as today.
 |---|---|---|
 | B1 the same as head (today) | no cost | glidepath#322 |
 | B2 Git at base: `/work/base/cicd.yaml`, plus the broker's pin | cheap; covers source 1 | the broker's pin is not versioned with the PR, so for sources 2 and 3 base and head are still equal: a pin bump made outside the PR is never in a diff |
-| B3 the **live** render inputs of the destination Application | the base tree is what actually runs, so the diff is "deployed → proposed": a bump done in the cluster repo, or a frozen switch, shows up in the diff and is tiered | needs a live read (3.3); unreadable means falling back to B2 |
+| B3 the **live** render inputs of the destination Application: chart, injected values **and the revision of the value files** it renders | the base tree is what actually runs, so the diff is "deployed → proposed": a bump done in the cluster repo, or a frozen switch, shows up in the diff and is tiered | needs a live read (3.3); unreadable means falling back to B2. Holds only if base value files are read at the live values revision too (4.2), not always from `/work/base` |
 | B4 the previous cleared record's inputs (Clearance stores `gateChart` per registration) | no cluster read | it is what was *cleared*, not what *runs*, so the frozen case is missed again; needs a Clearance record change |
 
 **Base = B3 when the live inputs are readable, else B2**, and the PR says which was used.
@@ -107,8 +107,9 @@ stays `unknown`.
 
 ### 3.4 Warn or fail on a live mismatch
 
-`differs` = the live effective inputs (chart coordinates, or the observability block) are not those the gate rendered head
-with.
+`differs` = any live effective render input other than the value files is not what the gate rendered head with: the chart
+coordinates, the observability block, or `serviceNamespacePattern` (each compared on its own; one mismatch is enough).
+The value files are excluded because head's are, by design, not deployed yet.
 
 - **Fail.** No reviewer clears a tree that will never deploy. But it blocks every PR of the app over a platform fault
   (stale switch, unapplied cluster-defaults change) the author cannot fix.
@@ -128,19 +129,33 @@ failure: an unprotected Application is not rendered by the CMP, so its parity sa
      disagreement is logged and summarised as a warning.
    - `base_pin` = the live effective chart from Clearance (B3) when it answers `ok`, else H2's pin with
      `/work/base/cicd.yaml` applied where `cicd.yaml` is the source (B2).
-   - `pin_source` ∈ `live | git` per side, recorded in `<cluster>__<env>.inputs.json`.
+   - `base_values_rev` = the live `valuesRevision` (section 6) when B3 answers. If it is not `base_sha`, the fetch step
+     checks out the PR's own repository at that commit (one more depth-1 fetch, same token) and the base side reads its
+     value files there. If that commit cannot be fetched (force-pushed away), base uses `/work/base` and the summary says
+     the diff does not cover value changes deployed outside this PR. Without B3, base value files come from `/work/base`, as today.
+   - `pin_source` ∈ `live | git` per side and `base_values_rev`, recorded in `<cluster>__<env>.inputs.json`.
 3. **Fetch at most one extra chart, and share fetches.** Key fetched charts by normalised coordinates
    (`repoURL|path|chart|targetRevision`), not by a counter `n`. Environments that share a pin share a directory. The
    baked default is used for either side when its coordinates equal `DEFAULT_CHART_*`. The extra cost is one depth-1
    `git fetch` or `oras pull` per *distinct* changed pin: a few seconds, and nothing in the normal case (base pin ==
    head pin). `valid_chart_source` applies to both pins.
-4. **`plan.txt` gains a fifth column**: `cluster|env|head_chart|register|base_chart`. `render-manifests.yaml` treats a
-   missing fifth column as equal to the third, so a newer fetch and an older render task interoperate during a catalog
-   roll. `policy-validation-gate.yaml` and `validate-values.yaml` write three columns and are untouched.
-5. **Inject per side.** `render()` takes the side's chart and decides `serviceNamespacePattern` and observability
-   injection from *that side's* coordinates. It uses the same predicate as `glidepath-app.isDefaultChart` and the
-   ApplicationSet ("exactly the cluster's default chart"), not `chart == default`. For base with `pin_source=live`,
-   inject the **live** observability block Clearance reports (in the incident: the old block on the base side, `{}` on head).
+4. **`plan.txt` gains a fifth column**: `cluster|env|head_chart|register|base_chart`. Only one direction is compatible.
+   A newer render task reading a four-column plan (an older fetch) uses the third column for both sides, which is today's
+   behaviour. An older render task reading a five-column plan is **not** safe: its `read -r cluster env chart protected`
+   folds the fifth column into `protected`, which is then not `true`, so the environment is silently not rendered. So:
+   the fetch also writes `/work/plan.version` (`2`); the new render task refuses a version it does not know; and the
+   render change merges and ships in a catalog release **before** the fetch change that writes column 5 (rollout step
+   2a then 2b). Both tasks come from the same `glidepath-catalog` version, so in steady state they move together; the
+   order matters only for a catalog canary that pins them apart. `policy-validation-gate.yaml` and `validate-values.yaml`
+   write three columns and are untouched.
+5. **Inject per side, by two rules.** `render()` takes the side's chart and an injected-values file per side.
+   - A side with `pin_source=git` (head always; base without B3): `serviceNamespacePattern` and the observability block
+     are injected when that side's coordinates pass the `glidepath-app.isDefaultChart` predicate against the cluster's
+     **current** `defaultChart` (what the ApplicationSet does), not `chart == default`.
+   - Base with `pin_source=live`: no predicate. Inject exactly the `valuesObject.observability` and
+     `valuesObject.serviceNamespacePattern` Clearance reports, and omit each key the report leaves out. The live chart
+     may no longer be the current default (in the incident, v0.3.173 against a v0.3.180 default), but it is what renders.
+     So in the incident, base gets the old observability block and head gets `{}`.
 6. **Parity becomes two fields.** `chartParity` (head pin vs `cicd.yaml`, Git-only, as today) and `liveParity`
    (`match | differs | unknown`: head inputs vs live effective inputs). The register step's warning text names which
    one differs and says a second clearance will be needed at deploy until the Application catches up. The
@@ -183,6 +198,7 @@ A read-only endpoint on the core, authorised for the token glidepath already use
  "chart": {"repoURL": "", "path": "", "chart": "", "targetRevision": "", "resolvedCommit": ""},
  "valuesObject": {"observability": {"namespace": "", "instrumentation": "", "runtime": ""}, "serviceNamespacePattern": ""},
  "valueFiles": ["<cluster>/base.yaml", "<cluster>/<env>/values.yaml", "<cluster>/<env>/release.yaml"],
+ "valuesRevision": "<full commit of the value-file repository the render used>",
  "declaredDiffers": false}
 ```
 
@@ -199,8 +215,9 @@ A read-only endpoint on the core, authorised for the token glidepath already use
 ## 7. Rollout
 
 1. Clearance ships the endpoint (any order; glidepath treats 404 as `unknown`).
-2. Glidepath PR 1: reorder fetch, H2 head pin, two-pin plan with column 5, per-side injection, `chartParity` reversed. Base
-   falls back to B2 until step 3. Catalog roll: the render task accepts both plan shapes.
+2. Glidepath PR 1a: the render task reads `plan.version`, accepts four- and five-column plans, and injects per side.
+   Released in a catalog version first. PR 1b, in a later catalog version: reorder fetch, H2 head pin, write column 5
+   and `plan.version`, `chartParity` reversed. Base falls back to B2 until step 3.
 3. Glidepath PR 2: B3 base from Clearance, `liveParity`, `clearanceGate.liveParity: warn`.
 4. After M-68 is live and a week of runs shows no `differs`: the owner flips `liveParity: fail` per cluster in the
    control-plane values (an apron change; prod needs the owner's OK).
