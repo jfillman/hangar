@@ -104,6 +104,9 @@ const evidence = [
           Backstage can't write to a cluster at all; its templates open pull requests. Glidepath's pipelines commit.
           And when Autopilot's runtime is built, an agent will go through the same door too, with narrower authority
           and every action on the record.
+          <em>(Update, December 2026: Airframe now has twenty-six APIs, and Autopilot's runtime is built. Agents go
+          through that door today; the story is in <a href="/architecture/talking-to-hangar/">The platform you can talk
+          to</a>.)</em>
         </p>
         <p>
           That's the part I care about most. If people, pipelines and agents each had their own way in, I'd have three
@@ -222,7 +225,7 @@ const evidence = [
           <strong>Then one slice, for one team.</strong> Take the most painful journey and make it self-service end to
           end with a pilot team, with git as the only way in from day one. One API that one team loves beats fifteen
           that nobody asked for. Airframe has fifteen because Hangar is my lab and I'm its only customer; at a company
-          I'd grow into that number, not start there.
+          I'd grow into that number, not start there. <em>(It's twenty-six now. The point stands.)</em>
         </p>
         <p>
           <strong>Then make it readable.</strong> Before anything else can build on the API, give it outputs, honest
