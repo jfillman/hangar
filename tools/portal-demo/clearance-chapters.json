@@ -1,0 +1,37 @@
+{
+  "video": "/media/clearance-walkthrough.mp4",
+  "duration": "2:40",
+  "durationSeconds": 160.9,
+  "chapters": [
+    {
+      "start": "0:00",
+      "seconds": 0,
+      "title": "A change held for people"
+    },
+    {
+      "start": "0:50",
+      "seconds": 50.8,
+      "title": "Signed and logged"
+    },
+    {
+      "start": "1:08",
+      "seconds": 68.4,
+      "title": "Agents on the record"
+    },
+    {
+      "start": "1:31",
+      "seconds": 91.9,
+      "title": "Ask the policy"
+    },
+    {
+      "start": "1:48",
+      "seconds": 108.4,
+      "title": "What the gates did not see"
+    },
+    {
+      "start": "2:17",
+      "seconds": 137.3,
+      "title": "The map"
+    }
+  ]
+}

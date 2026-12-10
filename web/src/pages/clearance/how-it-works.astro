@@ -7,6 +7,17 @@ import Verify from '../../components/clearance/Verify.astro';
 import ChatApproval from '../../components/clearance/ChatApproval.astro';
 import UiShot from '../../components/clearance/UiShot.astro';
 import Closer from '../../components/clearance/Closer.astro';
+import Walkthrough from '../../components/Walkthrough.astro';
+
+// The walkthrough's chapters (seconds, label), from tools/portal-demo/clearance-chapters.json.
+const walkthrough: [number, string][] = [
+  [0, 'A change held for people'],
+  [51, 'Signed and logged'],
+  [68, 'Agents on the record'],
+  [92, 'Ask the policy'],
+  [108, 'What the gates did not see'],
+  [137, 'The map'],
+];
 
 const tiers = [
   { t: 'T0', n: 'Routine', w: 'Docs, tests, dev and preview', who: 'Policy, at once', c: 'var(--clr)' },
@@ -32,7 +43,7 @@ const tour = [
   { id: 'evidence', label: 'Evidence', alt: 'Evidence: every decision as a record with its tier, rule and checkpoint state', text: 'One record per decision, each checkpointed into the witnessed log. Nothing on this page can edit them.' },
 ];
 ---
-<Layout title="How it works" description="The gate, the doors it guards, the record it writes and the people it goes to. Plus a tour of the real Clearance web UI." page="how">
+<Layout title="How it works" description="The gate, the doors it guards, the record it writes and the people it goes to. Plus a walkthrough and a tour of the real Clearance web UI." page="how">
   <section class="page-hero">
     <div class="clr-wrap">
       <p class="kicker">How it works</p>
@@ -111,6 +122,14 @@ const tour = [
       <div class="sec-head center" data-reveal>
         <p class="kicker">Tour</p>
         <h2 class="h2">The real UI, with sample <em>Skyport</em> data.</h2>
+        <p class="sub">A two-and-a-half-minute walkthrough in the portal first, then the pages one at a time.</p>
+      </div>
+      <div class="walk" data-reveal>
+        <Walkthrough name="clearance" chapters={walkthrough} accent="var(--cp-green)" label="Walkthrough chapters">
+          Clearance as it runs in Backstage, from the portal's left nav: a held tier 3 change cleared by an outside
+          approver, its signed attestation, Autopilot's agents on the evidence chain, a policy dry run, a change made
+          around the gate, and the coverage map. The UI is real; the Skyport data behind it is made up.
+        </Walkthrough>
       </div>
       <div class="tour" data-tour>
         <div class="tour-tabs" role="tablist" aria-label="Clearance web UI pages">
