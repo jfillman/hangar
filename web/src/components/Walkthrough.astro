@@ -1,0 +1,72 @@
+---
+// A recorded walkthrough: the video (WebM, then MP4), its poster, and chapter buttons that seek it. The files are
+// public/media/<name>-walkthrough.{webm,mp4} and <name>-walkthrough-poster.jpg, made by tools/portal-demo (encode.sh
+// also writes the chapter times, which are copied here by hand as for the Tower tour). The figcaption is the slot.
+import { u } from '../lib/url';
+
+interface Props {
+  name: string;
+  chapters: [number, string][];
+  width?: number;
+  height?: number;
+  accent?: string;
+  label?: string;
+}
+const { name, chapters, width = 1600, height = 1000, accent = 'var(--accent)', label = 'Chapters' } = Astro.props;
+const stamp = (s: number) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
+---
+<div class="walkthrough" data-walkthrough style={`--wt-accent:${accent}`}>
+  <figure class="wt-video">
+    <video controls playsinline muted preload="metadata" poster={u(`media/${name}-walkthrough-poster.jpg`)} width={width} height={height}>
+      <source src={u(`media/${name}-walkthrough.webm`)} type="video/webm" />
+      <source src={u(`media/${name}-walkthrough.mp4`)} type="video/mp4" />
+      Your browser can't play this video. <a href={u(`media/${name}-walkthrough.mp4`)}>Download it instead</a>.
+    </video>
+    <figcaption><slot /></figcaption>
+  </figure>
+  <nav class="wt-chapters" aria-label={label}>
+    {chapters.map(([t, text]) => (
+      <button type="button" data-t={t}><span class="t">{stamp(t)}</span>{text}</button>
+    ))}
+  </nav>
+</div>
+
+<script>
+  document.querySelectorAll<HTMLElement>('[data-walkthrough]').forEach((root) => {
+    const video = root.querySelector('video');
+    root.querySelectorAll<HTMLButtonElement>('.wt-chapters button').forEach((b) => {
+      b.addEventListener('click', () => {
+        if (!video) return;
+        video.currentTime = Number(b.dataset.t);
+        video.play();
+      });
+    });
+  });
+</script>
+
+<style>
+  .wt-video { margin: 0 0 1rem; }
+  .wt-video video {
+    display: block;
+    width: 100%;
+    height: auto;
+    border-radius: 10px;
+    border: 1px solid var(--rule-strong);
+    background: #0b0d10;
+    box-shadow: 0 12px 40px rgba(0, 0, 0, 0.18);
+  }
+  .wt-video figcaption { margin-top: 0.7rem; color: var(--muted); font-size: 0.92rem; max-width: 70ch; }
+  .wt-chapters { display: flex; flex-wrap: wrap; gap: 0.5rem; margin: 1.2rem 0 1rem; }
+  .wt-chapters button {
+    font: inherit;
+    font-size: 0.88rem;
+    color: var(--ink);
+    background: var(--raised);
+    border: 1px solid var(--rule);
+    border-radius: 999px;
+    padding: 0.35rem 0.8rem;
+    cursor: pointer;
+  }
+  .wt-chapters button:hover { border-color: var(--wt-accent); }
+  .wt-chapters .t { font-family: var(--font-mono); color: var(--wt-accent); margin-right: 0.45rem; font-size: 0.8rem; }
+</style>

@@ -2,7 +2,18 @@
 import Base from '../layouts/Base.astro';
 import Diagram from '../components/Diagram.astro';
 import Evidence from '../components/Evidence.astro';
+import Walkthrough from '../components/Walkthrough.astro';
 import { gh, u } from '../lib/url';
+
+// The walkthrough's chapters (seconds, label), from tools/portal-demo/autopilot-chapters.json.
+const walkthrough: [number, string][] = [
+  [0, 'The fleet'],
+  [11, 'A run that needs you'],
+  [34, 'The parachute test'],
+  [54, 'Triggered by an event'],
+  [68, 'Agents are definitions'],
+  [94, 'A new agent'],
+];
 
 const chapters = [
   {
@@ -86,6 +97,21 @@ const chapters = [
       ]}
     />
 
+    <section class="watch" id="watch">
+      <h2>Watch it run</h2>
+      <p class="prose">
+        Autopilot has its own app in the portal's left nav, beside Tower and Clearance. Here are two minutes in it: the
+        fleet's runs, one the budget breaker froze, the parachute test as Clearance recorded it, a run a failed build
+        started, and the agent definitions that bound them all.
+      </p>
+      <Walkthrough name="autopilot" chapters={walkthrough} label="Walkthrough chapters">
+        Everything you see is the real Autopilot plugin in Backstage. The agents and their limits come from the
+        <a href={gh('autopilot', 'agents')}>definitions in the repo</a>; the runs and the
+        <a href={gh('airframe', 'docs/user/skyport-demo.md')}>Skyport</a> data behind them
+        are made up, so nothing here comes from a real cluster.
+      </Walkthrough>
+    </section>
+
     <nav class="chapters" aria-label="Chapters">
       {chapters.map((c, i) => <a href={`#ch-${i + 1}`}><span>{String(i + 1).padStart(2, '0')}</span>{c.name}</a>)}
     </nav>
@@ -117,6 +143,8 @@ const chapters = [
   .chapters a { display: block; padding: 0.7rem 0.8rem; border: 1px solid var(--rule); border-radius: 6px; background: var(--raised); color: var(--ink); text-decoration: none; font-size: 0.92rem; line-height: 1.3; }
   .chapters a:hover { border-color: var(--accent); }
   .chapters span { display: block; font-family: var(--font-mono); font-size: 0.66rem; letter-spacing: 0.14em; color: var(--accent); }
-  .chapter { scroll-margin-top: 70px; }
+  .chapter, .watch { scroll-margin-top: 70px; }
+  .watch { margin: 2.5rem 0 1rem; }
+  .watch > p.prose { font-size: 1.05rem; margin-bottom: 1.2rem; }
   .chapter > p.prose { font-size: 1.05rem; }
 </style>

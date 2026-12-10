@@ -549,6 +549,9 @@
 @media (max-width: 960px) { .doors { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 @media (max-width: 600px) { .doors { grid-template-columns: minmax(0, 1fr); } }
 
+/* The walkthrough video above the tabbed tour */
+.walk { max-width: 1100px; margin: 0 auto clamp(2.4rem, 5vw, 4rem); }
+
 /* Tabbed tour of the real UI (works without JS: every panel shows stacked) */
 .tour-tabs { display: flex; gap: 0.3rem; flex-wrap: wrap; justify-content: center; margin-bottom: 1.4rem; }
 .tour-tabs button { font: 500 0.9rem var(--font-sans); padding: 0.5rem 0.95rem; border-radius: 999px; border: 1px solid var(--rule-strong); background: var(--raised); color: var(--muted); cursor: pointer; }
