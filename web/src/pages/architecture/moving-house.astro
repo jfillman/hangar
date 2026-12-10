@@ -1,0 +1,242 @@
+---
+import Base from '../../layouts/Base.astro';
+import Diagram from '../../components/Diagram.astro';
+import Evidence from '../../components/Evidence.astro';
+import { essays } from '../../data/essays';
+import { gh, u } from '../../lib/url';
+const essay = essays.find((e) => e.slug === 'moving-house')!;
+const evidence = [
+  { text: 'Hangar on three managed Kubernetes clusters (hub, portal, workloads), each rendered by Apron from its own cluster.yaml; the home lab retired in late November', status: 'built' as const, href: gh('apron') },
+  { text: 'A runtime file per kind of home (kind, kiac, an existing cluster, a managed one), and apron check refusing a runtime-owned key set by hand', status: 'built' as const, href: gh('apron', 'runtimes') },
+  { text: 'Every image Apron pins checked for amd64 and arm64 in CI and nightly; duplicate keys in cluster.yaml refused; the CLI tested under bash 3.2', status: 'built' as const, href: gh('apron') },
+  { text: 'One JWKS helper derived from the issuer, read by Clearance, the Autopilot gateway and Backstage', status: 'built' as const, href: gh('apron') },
+  { text: "Clearance's trusted clusters and Tower's read-only RBAC rendered from the fleet, one list each", status: 'built' as const, href: gh('apron') },
+  { text: 'The Airframe scorecard prints a count for every input and fails when one reads nothing', status: 'built' as const, href: gh('hangar', 'tools/airframe-scorecard') },
+  { text: 'A fresh-cluster test that installs the dev profile on an empty cluster every night; it found six ordering bugs and is still red most nights, so it does not gate pull requests yet', status: 'draft' as const, href: gh('apron', 'docs/fresh-cluster.md') },
+  { text: 'Every difference a managed cluster needs owned by the runtime file, with none left in a cluster.yaml (AW-1)', status: 'draft' as const },
+  { text: 'Profiles re-sized for real nodes, cross-cluster tokens minted once, two approvers set up at install, and CI on the GitOps repos', status: 'proposal' as const },
+  { text: 'A second managed cloud, and a forge other than GitHub', status: 'proposal' as const, href: u('library/') },
+];
+---
+<Base title={essay.title} description={essay.dek} section="architecture">
+  <div class="wrap">
+    <article class="essay">
+      <header class="hero">
+        <p class="eyebrow"><a href={u('architecture/')}>Architecture</a> · {essay.minutes} min read</p>
+        <h1>Moving <em>house</em></h1>
+        <p class="lede">{essay.dek}</p>
+      </header>
+
+      <div class="prose">
+        <p>
+          You never really know what you own until you pack it into boxes. The drawer you never open, the thing behind
+          the sofa, the shelf that only stays up because it leans on the wall next to it. A house hides a lot, and most
+          of it is fine until you try to take it somewhere else.
+        </p>
+        <p>
+          Hangar moved house in late November. Since August it had lived on a home lab of two small clusters, and it now
+          runs on three managed Kubernetes clusters: a hub, a portal and a workloads cluster. Packing it up taught me
+          more about the platform than three months of living in it.
+        </p>
+        <p>This is what I found in the boxes.</p>
+
+        <h2>Why move at all</h2>
+        <p>
+          The lab was good to Hangar. It was two clusters with one node each: a dev cluster in a VM on my desk, running
+          Cilium, and a prod cluster on kind with Calico, which also ran Backstage. I could rebuild either one in an
+          evening, and in October I did exactly that, from scratch, with Apron.
+        </p>
+        <p>
+          But a platform that has only ever run where it was born hasn't proved much. I'd been saying Hangar was
+          portable, that Apron could render it onto any cluster from one small file. Every one of those claims had been
+          tested on the same two machines, by the same person, on the same home network. I wanted Hangar somewhere I
+          don't own the hardware, with real nodes, real zones and a load balancer in front, the way a company would run
+          it. If the claims were true, the move would be boring. If they weren't, I'd rather find out myself.
+        </p>
+        <p>It wasn't boring.</p>
+      </div>
+
+      <Diagram id="moving/01-two-homes" />
+
+      <div class="prose">
+        <h2>What the lab was hiding</h2>
+        <p>
+          None of the things I found were bugs in the lab. They were habits. Each one only became a bug when Hangar
+          tried to live somewhere else.
+        </p>
+        <p>
+          <strong>The webhook tunnel.</strong> When you push to an app's repo, GitHub sends a webhook, and that's what
+          starts a build. In the lab, those webhooks came through a tunnel running on my own machine, pointed at a port on
+          the dev cluster's node. Every lab rebuild had a step to re-point it. Once, a port-forward behind it quietly
+          died, and for about 19 hours every push triggered nothing, with no alert. I'd written it down as a known gap
+          and moved on, because it worked most days. On the new clusters there's no machine of mine in the path. GitHub
+          calls a route on the hub's gateway, like any other request, and the runtime file renders that route.
+        </p>
+        <p>
+          <strong>Storage that attaches to one node at a time.</strong> The lab's volumes were folders on a single node.
+          Every pod could write to them, and since there was only one node, every pod in a pipeline run could share
+          them. On the new clusters a volume is a real block device. It mounts owned by root, so the pipeline's steps
+          couldn't write to it. And it attaches to one node, in one zone, at a time, so the moment two steps of the same
+          run landed on different nodes, one of them couldn't start. Neither had ever come up, because the lab never
+          gave them the chance.
+        </p>
+        <p>
+          <strong>Cilium, everywhere.</strong> The lab's dev cluster ran Cilium, so some of Hangar's network policies
+          used Cilium's own way of naming the API server and the host. The new clusters use the cloud's own network
+          plugin, which has never heard of those names. Clearance simply never synced, and nothing said why.
+        </p>
+        <p>
+          <strong>A token issuer that only the lab had.</strong> Hangar's products trust each other's tokens by fetching
+          the issuer's public keys. In the lab those keys lived at <code>/jwks.json</code>. The new clusters' issuer
+          serves them at <code>/keys</code>. The wrong URL didn't fail as a wrong URL. It failed as "token not accepted",
+          which sent me looking at the token for longer than I'd like to admit.
+        </p>
+        <p>
+          <strong>Sizes, and a single approver.</strong> Hangar's defaults were sized for the lab's one 11-CPU node.
+          And I was the only person who could approve anything. Tier-3 releases need a second person, and one from an
+          outside group, so the very first release on the new clusters could only go through by break-glass. That's
+          what break-glass is for, and it's on the record, but it shouldn't be the plan on day one.
+        </p>
+      </div>
+
+      <Diagram id="moving/02-what-the-lab-hid" />
+
+      <div class="prose">
+        <h2>The scorecard that kept measuring the old house</h2>
+        <p>
+          My favourite find wasn't in the install at all. Hangar keeps a <a href={u('scorecard/')}>scorecard</a> for
+          Airframe: fourteen checks on how well the service catalog serves people and agents. After the move I ran it
+          again, and it gave me a number, the way it always does.
+        </p>
+        <p>
+          It was measuring a house I'd moved out of. It was still reading the lab's GitOps repos, and counting seven
+          values files for clusters that no longer existed. Some of the code it looked for had moved to Autopilot, so a
+          few checks matched nothing at all and scored low, without a single warning. A tool I'd built to keep me honest
+          had been quietly reporting on a platform that was no longer there.
+        </p>
+        <p>
+          The fix was small and it's the one I'd recommend to anyone with a scorecard: every input now prints how many
+          things it read, an input that reads nothing fails the run, and a baseline fails if an input shrinks. Re-measured
+          on the new clusters on November 29, Airframe scored 97.5, with all fourteen checks passing. I trust that
+          number more than the old ones, because now I can see what it's made of.
+        </p>
+
+        <h2>What broke</h2>
+        <p>
+          The install ran from 7:27 PM on November 25 to 9:02 PM the next night, my time. That's about 26 hours and
+          about 25 pull requests across Apron, Glidepath, Backstage, the GitOps repos and the infrastructure code. Every
+          fix went in as a pull request, reviewed and gated like any other change, so the platform moved in through its
+          own front door.
+        </p>
+        <p>
+          Fourteen bugs turned up. Only one was a regression: the Glidepath Task that runs the Clearance gate had grown
+          past Tekton's 128 KiB limit for a Task's scripts, and every gated pull request on every cluster went red at
+          once, the old lab included. That one was the longest stall of the night. Splitting the Task in two fixed it, and
+          a test now fails the build well before the limit.
+        </p>
+        <p>
+          The other thirteen were assumptions. A namespace nobody had ever created, because the lab had always had it.
+          Two images built for amd64 only, while the new nodes are arm64. The CLI's init failing on the Mac's old bash.
+          Tower feeling slow, not broken, because the load balancer only spoke HTTP/1.1 and the browser's six connections
+          filled up with Tower's live views. Most of them took far longer to find than to fix, which is usually how it goes.
+        </p>
+        <p>
+          At 5:25 PM on November 26, Backstage released to the portal cluster through every gate. By 9:02 PM its last
+          config change had merged and the release was healthy. Hangar had a new home.
+        </p>
+      </div>
+
+      <Diagram id="moving/03-a-day-and-a-bit" />
+
+      <div class="prose">
+        <h2>What Apron proved</h2>
+        <p>
+          <a href={gh('apron')}>Apron</a> is how Hangar gets onto a cluster. You write a small <code>cluster.yaml</code>,
+          pick a profile and a runtime, and Apron renders that cluster's own GitOps repo, which Argo CD then syncs. The
+          lab had been rebuilt with it in October. This was its first real test: three clusters it had never seen, on a
+          runtime it had never run on.
+        </p>
+        <p>
+          The good news is that the shape held. Three <code>cluster.yaml</code> files became three working clusters. The
+          renders had no lab names and no LAN addresses in them, because <code>apron check</code> already refused both.
+          The products moved at the same pinned versions, from the same templates. Nothing had to be forked.
+        </p>
+        <p>
+          The less flattering news is that most of the fourteen bugs were in Apron's territory: values that should have
+          come from the runtime but were baked into a template, or values that two clusters had to agree on and that I'd
+          set by hand on each side. So the day after the move I wrote every bug, gotcha and recommendation down, and they
+          became thirteen work packages under three rules:
+        </p>
+        <ul>
+          <li><strong>A value that differs between homes comes from the runtime.</strong> Never from a template default, and never typed into one cluster's file. A <code>cluster.yaml</code> that tries is refused, by name.</li>
+          <li><strong>A value that must match on two clusters is minted once and planted on both sides.</strong> The tokens two clusters share, the issuers they trust, the permissions Tower needs on each one.</li>
+          <li><strong>A mistake found by hand once is caught by a check next time.</strong> Duplicate keys, single-architecture images, an app left silently OutOfSync, an install step with no guard.</li>
+        </ul>
+        <p>
+          Seven of the thirteen are live, done or built. Six are still written down and not finished, and I've marked
+          them that way below. The rules matter more than the fixes, because the fixes already happened on the night.
+          The rules are what make the next install, whether that's a rebuild, a second region or someone else's
+          account, learn none of this again.
+        </p>
+      </div>
+
+      <Diagram id="moving/04-three-rules" />
+
+      <div class="prose">
+        <p>
+          One of those packages deserves its own paragraph. The fresh-cluster test builds an empty cluster in CI, installs
+          the dev profile from nothing, and waits for every Argo CD app to be Synced and Healthy. It exists because no
+          offline test could have caught the namespace nobody made. Since then it has found six more ordering bugs of its
+          own. As I write this, it's still red most nights, so it doesn't gate pull requests yet. I'd rather have a
+          test that tells me the truth every night than a green one that tells me what I want to hear.
+        </p>
+
+        <h2>What "portable" means now</h2>
+        <p>
+          Before the move, I'd have said Hangar was portable because its templates had no lab names in them. That was
+          true, and it turned out to be the easy part. Portable is not a property you can read off your own code. It's a
+          test that has to pass on a cluster you've never met.
+        </p>
+        <p>
+          Here's where I'd put it today. Everything that differs between two Hangar clusters lives in one of four files:
+          the cluster's <code>cluster.yaml</code>, a runtime file, a profile, and the one <code>versions.yaml</code> that
+          pins every product. Nothing differs because someone typed it into a cluster. A new kind of home is a new runtime
+          file, not a fork.
+        </p>
+        <p>
+          And here's what isn't true yet. There's one managed cloud's runtime, not two. GitHub is still the only forge;
+          the <a href={u('library/')}>plan for any forge and any registry</a> is written but not started. The tokens two
+          clusters share are still planted by hand. The profiles are still shaped like the lab. And the fresh-cluster
+          test still fails more nights than it passes.
+        </p>
+      </div>
+
+      <Diagram id="moving/05-portable-now" />
+
+      <div class="prose">
+        <h2>Pack light, label everything</h2>
+        <p>
+          If you're running a platform on a cluster you know by heart, my advice is to move it before you need to. Not
+          because your cluster is wrong, but because it's been answering questions for you that you never knew you were
+          asking. A second home asks them all on the first day.
+        </p>
+        <p>
+          The lab retired a couple of days after the move. I don't miss the tunnel. I do miss how forgiving it was,
+          a little, the way you miss an old apartment where everything was within reach. But Hangar is better for having
+          had to pack, and the next time it moves, I'd like the boxes to be labelled before anyone has to lift them.
+        </p>
+        <p class="sign">James</p>
+        <p class="more"><a href={u('architecture/')}>← All architecture essays</a></p>
+      </div>
+
+      <Evidence items={evidence} heading="Where Hangar does this, and where it doesn't yet" />
+    </article>
+  </div>
+</Base>
+<style>
+  .essay .hero .eyebrow a { color: inherit; }
+  .essay .hero h1 { max-width: 22ch; }
+  .prose h2 { margin-top: 3rem; }
+  .sign { font-family: var(--font-serif); font-size: 1.4rem; margin-top: 2rem; }
+  .more { margin-top: 2rem; }
+</style>
