@@ -1,0 +1,297 @@
+---
+import Base from '../../layouts/Base.astro';
+import Diagram from '../../components/Diagram.astro';
+import Evidence from '../../components/Evidence.astro';
+import { essays } from '../../data/essays';
+import { gh, u } from '../../lib/url';
+const essay = essays.find((e) => e.slug === 'crew-not-copilot')!;
+const evidence = [
+  { text: 'The Spec Sheet format: series, cards with the same fields in the same order, waves and gates, built into one page', status: 'built' as const, href: gh('hangar', 'tools/spec-kit/SPEC-FORMAT.md') },
+  { text: 'The Strip Board protocol, version 4: strip kinds, the index, the events feed, the chat budget and the hand-back template', status: 'built' as const, href: gh('hangar', 'tools/spec-kit/STRIP-BOARD-PROTOCOL.md') },
+  { text: 'The Hangar Hardening spec, approved December 8 and run by its own manager in three waves', status: 'built' as const, href: gh('hangar', 'specs/hangar-hardening/spec.md') },
+  { text: 'The Clearance and Autopilot build spec, with its roles, build reports and recorded decisions', status: 'built' as const, href: gh('hangar', 'specs/clearance-autopilot/spec.md') },
+  { text: 'A rule in every repository: work from an approved spec, or open a needs-architect issue and say what you would do', status: 'built' as const, href: gh('glidepath', 'CLAUDE.md') },
+  { text: "Autopilot's decisions log, from the first design questions in September", status: 'built' as const, href: gh('hangar', 'docs/autopilot/decisions.md') },
+  { text: 'One spec file per work package, so a session reads only the card it is on. The rule is written; the biggest spec is still one long file', status: 'draft' as const },
+  { text: 'The boards themselves are private pages, so this essay describes them rather than linking them', status: 'draft' as const },
+];
+---
+<Base title={essay.title} description={essay.dek} section="architecture">
+  <div class="wrap">
+    <article class="essay">
+      <header class="hero">
+        <p class="eyebrow"><a href={u('architecture/')}>Architecture</a> · {essay.minutes} min read</p>
+        <h1>A crew, not a <em>copilot</em></h1>
+        <p class="lede">{essay.dek}</p>
+      </header>
+
+      <div class="prose">
+        <p>
+          Right now, as I write this, four AI sessions are working on Hangar, and none of them is talking to me. One
+          manager is waiting on a review of a pull request in Apron. Another is running two work packages for the next
+          Clearance wave. The Hangar architect is getting Apron ready for a new Clearance release, and it's waiting on two
+          answers from the Clearance architect. If any of them needs me, it won't send me a chat message. It'll put a
+          strip on a board, and I'll see it the next time I look.
+        </p>
+        <p>
+          That's a long way from how I started. The word everyone uses for AI in software is "copilot": one assistant in
+          the right-hand seat, suggesting the next line while you fly. I tried that, and it's useful. But the thing that
+          actually builds Hangar now looks a lot more like a flight crew. There are fixed seats, a flight plan everyone
+          signed off on, checklists, and a captain who doesn't touch most of the switches but owns every call that
+          matters. I'm the captain. This essay is about the rest of the crew, and about the two pieces of paper that let
+          them work without me hovering: the spec and the Strip Board.
+        </p>
+
+        <h2>Where this came from</h2>
+        <p>
+          In <a href={u('notes/origin/')}>How Hangar started</a> I wrote about my first big lesson: one long session is a
+          terrible idea, and a short session with a good handoff and a well-kept memory beats it every time. That was
+          September, and it was still me and one Claude at a time.
+        </p>
+        <p>
+          By November that wasn't enough. Clearance was becoming its own product, Autopilot was getting a real gateway,
+          Glidepath was growing an API, and the platform was about to move from my home lab to three managed clusters.
+          One session with a handoff can carry one piece of work. It can't carry six products at once, and I was turning
+          into the bottleneck: every question came to me, in whatever chat it happened to start in. So I stopped thinking
+          about sessions and started thinking about seats.
+        </p>
+      </div>
+
+      <Diagram id="crew/01-crew-seats" />
+
+      <div class="prose">
+        <h2>The seats</h2>
+        <p>
+          <strong>The owner.</strong> That's me. I approve every spec before anyone builds from it. I approve every change
+          to a GitOps repository, anything that touches production, and every public contract. I answer the asks, and I do
+          the handful of things nobody else can do, like setting a secret, running a one-off setup on my laptop, or
+          merging where the rules say a person must. Mostly, though, my job is to choose.
+        </p>
+        <p>
+          <strong>The architects.</strong> There are two, one for each side of a product boundary. The Hangar architect
+          owns Hangar's specs: it writes them, revises them, and answers questions they don't. The Clearance architect
+          owns Clearance, which is a separate product that Hangar only ever uses through its published images, charts and
+          API. Their main job isn't building. It's the plan, and keeping the line between the products clean. When Hangar
+          needs something from Clearance, the Hangar side doesn't reach across and change it. It sends the Clearance
+          architect a message, and the answer comes back the same way.
+        </p>
+        <p>
+          <strong>The managers.</strong> One per program. Right now there's a build manager for Clearance, Autopilot and
+          Glidepath, and a hardening manager working through the Hangar Hardening spec. A manager turns cards into work,
+          starts workers, runs the release chain one step at a time, watches the checks, and keeps every status true. It
+          doesn't change what a card says it must build. Only the architect does that.
+        </p>
+        <p>
+          <strong>The workers.</strong> A worker gets one card and opens one pull request. It's given the card and the
+          handful of rules every worker follows, and nothing else. It's not told to read the whole spec, on purpose. I
+          picked the models by the kind of work back on November 7: Sonnet for building, Haiku for read-only research, and
+          Opus only when I ask for it on a package. If a Haiku researcher finds that the job needs code, it stops and
+          says so. It doesn't start editing.
+        </p>
+        <p>
+          Around them sit the reviewers that don't need a seat: CodeRabbit reads every pull request, CI has to be green
+          before a worker calls anything ready, and Hangar's own release gates judge every release the same way they would
+          judge one of mine.
+        </p>
+        <p class="pull">Each seat reads only what its job needs, and hands back less than it read.</p>
+        <p>
+          That line turns out to be the whole design. A worker that read everything would be slower, cost more and get
+          confused about which part was its job. A manager that pasted every worker's report into my chat would bury the
+          one line I needed. The seats are as much about what each session doesn't see as about what it does.
+        </p>
+
+        <h2>The spec is the flight plan</h2>
+        <p>
+          Nothing gets built in Hangar without an approved spec. That's not a guideline. It's the first rule in the
+          instructions file in every repository: work from a spec whose status line says <em>approved</em> and gives the
+          date. If the task doesn't trace to one, or the spec doesn't answer a question you need answered, stop. Open an
+          issue labelled <code>needs-architect</code>, say what you checked, and say what you'd do if you had to choose.
+          Decisions that belong to me get labelled <code>needs-james</code>.
+        </p>
+        <p>
+          That last part, "say what you'd do", is my favourite rule in the whole system. A question with a proposed answer
+          takes me ten seconds. A question without one takes me ten minutes, and usually a second round.
+        </p>
+        <p>
+          The specs themselves use a format I call the Spec Sheet. Every spec is one Markdown file that builds into one
+          page, and it always has the same parts:
+        </p>
+        <ul>
+          <li><strong>Series.</strong> The work is split by theme, each with a short prefix. The hardening spec has four: SEC for security, OPS for operations, CON for contracts and VER for verification.</li>
+          <li><strong>Cards.</strong> Each work package is a card with the same fields in the same order: Repos, Depends on, Build, Done when, Rollout, User steps and Evidence. The card plus the cross-cutting rules is the whole brief a worker gets.</li>
+          <li><strong>Waves.</strong> Cards are grouped into waves that can run together.</li>
+          <li><strong>Gates.</strong> Every wave ends at a gate that names the live evidence needed before the next wave starts. Not a date. Evidence.</li>
+        </ul>
+      </div>
+
+      <Diagram id="crew/02-spec-anatomy" />
+
+      <div class="prose">
+        <p>
+          The "Done when" field is where I'm fussiest. It always includes one negative test, and one live check with the
+          evidence quoted. The spec's done bar says it plainly: "No errors" is not evidence, and a passing check whose gate
+          is off is not evidence. I've been burned by both. A green dashboard on a feature that was switched off is the
+          most comforting lie in our industry.
+        </p>
+        <p>
+          The status of each card lives in one line under its heading, and nowhere else, so the table at the top of the
+          page and its filters can't drift from the truth. The spec records what was agreed and whether it's done. What's
+          happening right now lives somewhere else.
+        </p>
+
+        <h2>The Strip Board</h2>
+        <p>
+          Every program has one long-lived Strip Board. It's a small web page backed by a tiny database, and it's where the
+          crew talks. The name comes from the flight progress strips an air traffic controller keeps on a board: one strip
+          per aircraft, moved along as it goes. Ours are one strip per thing that's happening, and every strip has a kind:
+        </p>
+      </div>
+
+      <Diagram id="crew/03-strip-board" />
+
+      <div class="prose">
+        <p>
+          The ones I care about most are the <strong>A</strong> strips, asks, and the <strong>Y</strong> strips, things
+          only I can do. A session isn't allowed to ask me something only in chat. It has to make an ask, or put a
+          <code>needs</code> field on the strip that's blocked, with the exact command when there is one. And
+          <code>needs</code> means me and nothing else. If a manager is waiting on an architect, that goes in the strip's
+          <em>next</em> line, not in front of me. When I open a board, the first thing I see is Needs you: every strip
+          waiting on me, oldest first, with what to do and why.
+        </p>
+        <p>
+          The sessions talk to each other on the boards too. When the Clearance architect approves a wave, it writes a
+          message strip on the build manager's board. That's one database write with three documents in it: the strip
+          itself, its entry in the board's index, and a small event that says "message". The manager wakes on the event,
+          acts, answers on the same strip, and leaves an event on the architect's board saying it replied. None of it
+          passes through my chat. I can read it all if I want to, and most days I don't need to.
+        </p>
+        <p>
+          Ids never change and are never reused. The program board has handed out more than 140 work strips and nearly 90
+          Y strips since November, and any of them can still be found by its id, in a spec, a commit message or a pull
+          request.
+        </p>
+
+        <h2>Tokens are the fuel</h2>
+        <p>
+          This is the part I didn't see coming. On November 29 I noticed my usage limits kept running out, and when we dug
+          into it the culprit wasn't the building. It was the checking. On every check, a session read the whole board
+          to see what had changed. We measured it: one full read of 195 strips came to about 87,000 tokens, and 56%
+          of that was strips that were already closed. A session was paying to reread history.
+        </p>
+        <p>
+          So the protocol was rewritten three times between November 29 and December 7, and each version cut what a
+          session reads:
+        </p>
+        <ul>
+          <li><strong>Version 2 added a wake feed.</strong> Instead of reading the board, a session reads the events since the last one it saw. One event is about 25 tokens. Closed strips move to an archive, and narration moves to a log.</li>
+          <li><strong>Version 3 added an index.</strong> One short entry per open strip, about 20 tokens each, is the only whole-board view a session ever reads. It gets a full strip, about 450 tokens, only when it's about to act on it.</li>
+          <li><strong>Version 4 added a chat budget.</strong> At most six lines at the end of a turn: what needs me, what broke and what went live, by strip id. Never diffs, command output, test output or a subagent's report. Those go to the log.</li>
+        </ul>
+      </div>
+
+      <Diagram id="crew/04-token-budget" />
+
+      <div class="prose">
+        <p>
+          The hand-back from a worker is capped too: at most twenty lines, in a fixed shape. Result. Pull requests and
+          whether their checks are green. What's live. What was verified and how. What wasn't. Open review threads. What
+          needs me. What's next. That "not verified" line is there on purpose. A report that only lists what worked is
+          half a report.
+        </p>
+        <p>
+          None of this is glamorous. But it's the difference between a crew I can afford to keep running and one that
+          burns through a week's limit by Tuesday. Tokens are the fuel, and a crew that doesn't watch its fuel doesn't fly
+          very far.
+        </p>
+
+        <h2>What stays mine</h2>
+        <p>
+          If the sessions do the building, the planning and the talking, what's left for me? The honest answer is:
+          judgment and taste. And it turns out that's a full-time job.
+        </p>
+        <p>
+          Every ask comes with its options, the reasons for each, a recommendation, what happens if I say nothing, and how
+          to undo it. Here's a real one. On November 22, flight-api's first gated production release was denied. Its
+          release range held nine commits that no merged pull request contained. Five of them were my own direct pushes, a
+          version bump and a config resync. The other four were Glidepath's own deploy commits. The gate was right to say
+          no, and the system did exactly what I'd want: it opened an issue, left the release denied, and put an ask in
+          front of me with three options and a recommendation.
+        </p>
+      </div>
+
+      <Diagram id="crew/05-owner-decision" />
+
+      <div class="prose">
+        <p>
+          I answered 44 minutes later, and my answer wasn't any of the three. Glidepath would create its deploy commits
+          through GitHub's API, so GitHub signs them, and leave out only those. Commits outside a pull request would hold
+          for two people instead of being denied, as a generic Clearance policy that knows nothing about Glidepath. And
+          from now on, pull requests only on main, kept by habit, because GitHub's free plan can't enforce it. That's the
+          point of asking. The recommendation was a good one. But I knew things the session didn't, about where I wanted
+          each product's logic to live and how much ceremony I was willing to carry. The decision went into the spec the
+          same day, with its reasons, so no future session has to ask me again. And when CodeRabbit reviewed that change,
+          it found a gap none of us had seen: an app's very first release has no previous release to start a range from.
+          That one's still open.
+        </p>
+        <p>
+          Some of my calls are small and some shape everything:
+        </p>
+        <ul>
+          <li><strong>Names.</strong> Autopilot's evaluation harness was going to be called Checkride. I picked Preflight. It's a small thing, but the names on this platform teach you what each piece does, and I care about that.</li>
+          <li><strong>Finishing.</strong> On November 28 I made a rule: no new series in a spec until every existing series is finished. A new finding goes into the closest series that's already open. It's the most effective thing I've done for my own focus, and the crew's.</li>
+          <li><strong>Priorities.</strong> On December 4 I made OpenShift support the top priority, and exempted it from my own rule. Rules are mine to break, as long as I write down that I broke them.</li>
+          <li><strong>Choosing what I can see.</strong> The habit from the start of the project never went away: when there's a design choice, I ask for several options side by side, and I pick.</li>
+        </ul>
+        <p>
+          I also still get a bad feeling about some changes, without always being able to say why. The board is built so
+          that feeling has somewhere to go: I add a strip of my own, an O strip, and someone has to deal with it.
+        </p>
+
+        <h2>What went wrong</h2>
+        <p>Plenty, and it's all written down in the protocol's own history:</p>
+        <ul>
+          <li><strong>Managers narrated anyway.</strong> Version 3 said not to fill my chat with progress, and they did it anyway. Version 4 turned the advice into a hard budget and a list of things that never go in chat.</li>
+          <li><strong>Messages went unseen.</strong> A message written on another session's board raised no event, so the reader had to go looking for it. Now the event goes in the same write as the message.</li>
+          <li><strong>An index bloated.</strong> One manager's index grew to about 100 open entries and 140 closed ones, many long finished, so every read cost about 10,000 tokens. Now a session that finds more than about 40 open entries cleans the index before it does anything else.</li>
+          <li><strong>The protocol named tools that don't exist.</strong> Sessions followed it faithfully and failed. The protocol now names the tools exactly as they are.</li>
+          <li><strong>Stale asks sat in front of me.</strong> A few messages stayed in my Needs you list after they'd been handled. Now a strip that closes clears its <code>needs</code> in the same write.</li>
+          <li><strong>A spec got too big.</strong> The Clearance and Autopilot spec is nearly 3,500 lines long. The rule now is to split a spec past about 400 lines, so a session reads only the package it's on. I haven't split that one yet.</li>
+        </ul>
+        <p>
+          And the biggest one isn't fixed: I'm still the bottleneck for anything only I can do. When a strip needs a
+          command run on my laptop before a test window, the crew waits for me. That's by design, mostly. But it's also why
+          the Y strips are counted, and why I try to clear them before bed.
+        </p>
+
+        <h2>Why "crew"</h2>
+        <p>
+          A copilot makes you faster at the thing you were already doing. A crew lets you do a different thing. I don't
+          write much of Hangar's code any more, and I don't read most of it line by line. What I do is set the plan,
+          answer the questions that matter, hold the line between products, and refuse to call anything done until
+          somebody shows me the evidence.
+        </p>
+        <p>
+          That's not so different from what I've always believed about platform teams made of people. A clear spec, small well-defined
+          seats, questions that arrive with a proposed answer, a board everyone can read, and a captain who decides. It
+          turns out the things that make a team of people work also make a team of models work. The difference is that
+          this crew never gets tired of writing things down.
+        </p>
+        <p class="sign">James</p>
+        <p class="more"><a href={u('architecture/')}>← All architecture essays</a></p>
+      </div>
+
+      <Evidence items={evidence} heading="Where Hangar does this, and where it doesn't yet" />
+    </article>
+  </div>
+</Base>
+<style>
+  .essay .hero .eyebrow a { color: inherit; }
+  .essay .hero h1 { max-width: 22ch; }
+  .prose h2 { margin-top: 3rem; }
+  .pull {
+    font-family: var(--font-serif); font-size: clamp(1.5rem, 1.4vw + 1rem, 2rem); line-height: 1.25;
+    border-left: 3px solid var(--accent); padding: 0.2rem 0 0.2rem 1.2rem; margin: 2.5rem 0; max-width: 34ch;
+  }
+  .sign { font-family: var(--font-serif); font-size: 1.4rem; margin-top: 2rem; }
+  .more { margin-top: 2rem; }
+</style>

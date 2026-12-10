@@ -7,7 +7,7 @@ Three sets: plan (8), autopilot (19), reference (10); plus Glidepath (7), Crossp
 import sys, os, re, glob
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import lib
-import e_a, e_b, e_c, e_d, e_e, e_f, e_g, e_h, e_i, e_j, e_k, e_l, e_m, e_n, e_o, e_p, e_q, e_r, e_s, e_t, e_mh, d123, d456, d789, d1011
+import e_a, e_b, e_c, e_d, e_e, e_f, e_g, e_h, e_i, e_j, e_k, e_l, e_m, e_n, e_o, e_p, e_q, e_r, e_s, e_t, e_u, e_mh, d123, d456, d789, d1011
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 OUT = sys.argv[1] if len(sys.argv) > 1 else os.path.join(HERE, '../../docs/autopilot/diagrams')
@@ -37,6 +37,8 @@ OUT_OVERVIEW = os.path.join(OUT, '../../overview/diagrams')
 # The API set (pictures for the essay "A CI/CD engine you can call") lives in docs/api/diagrams.
 OUT_API = os.path.join(OUT, '../../api/diagrams')
 OUT_AGENTS = os.path.join(OUT, '../../agents/diagrams')
+# The Crew set (the essay "A crew, not a copilot") lives in docs/crew/diagrams.
+OUT_CREW = os.path.join(OUT, '../../crew/diagrams')
 # The Moving house set (the essay "Moving house") lives in docs/moving/diagrams.
 OUT_MOVING = os.path.join(OUT, '../../moving/diagrams')
 
@@ -60,6 +62,7 @@ EXPANSION = [e_n.g_many_targets, e_n.g_where_policy_lives, e_n.g_today_and_next]
 PAVING = [e_q.q_two_roads, e_q.q_road_parts, e_q.q_since_october]
 API = [e_s.s_front_door, e_s.s_decided, e_s.s_one_call]
 AGENTS = [e_t.t_chat_to_pr, e_t.t_tiers, e_t.t_before_after, e_t.t_parachute, e_t.t_where]
+CREW = [e_u.u_seats, e_u.u_spec, e_u.u_board, e_u.u_tokens, e_u.u_decision]
 MOVING = [e_mh.m_two_homes, e_mh.m_what_the_lab_hid, e_mh.m_day_and_a_bit, e_mh.m_three_rules, e_mh.m_portable]
 PORTABILITY = [e_p.q_coupling, e_p.q_contracts, e_p.q_tokens, e_p.q_release_on_gitlab, e_p.q_migration, e_p.q_roadmap]
 BREAKGLASS = [e_o.b_exec_vs_debug, e_o.b_how_it_works, e_o.b_two_people, e_o.b_layers, e_o.b_policies,
@@ -102,6 +105,7 @@ bg = build('breakglass', BREAKGLASS, '.', 'Hangar · Tower · Break-glass', root
 rel = build('releases', RELEASES, '.', 'Hangar · Tower · Release record', root=OUT_RELEASES)
 api = build('api', API, '.', 'Hangar · Glidepath · API', root=OUT_API)
 agents = build('agents', AGENTS, '.', 'Hangar · Autopilot · Talking to Hangar', root=OUT_AGENTS)
+crew = build('crew', CREW, '.', 'Hangar · A crew, not a copilot', root=OUT_CREW)
 moving = build('moving', MOVING, '.', 'Hangar · Apron · Moving house', root=OUT_MOVING)
 
 os.makedirs(OUT_OVERVIEW, exist_ok=True)
