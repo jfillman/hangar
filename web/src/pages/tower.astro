@@ -1,5 +1,6 @@
 ---
 import Base from '../layouts/Base.astro';
+import Related from '../components/Related.astro';
 import { u, gh } from '../lib/url';
 
 // Chapters of the walkthrough video (seconds, label), from tools/tower-demo/tower-chapters.json.
@@ -121,6 +122,11 @@ const stamp = (s: number) => `${Math.floor(s / 60)}:${String(s % 60).padStart(2,
         on the <a href={u('platform/')}>platform page</a>, and the code is in the <a href={gh('tower')}>tower repo</a>.
       </p>
     </div>
+    <Related
+      essays={['release-record', 'breaking-the-glass', 'cicd-you-can-call']}
+      product="tower"
+      links={[{ href: u('docs/tower/'), title: "Tower's user and admin docs", kind: 'Docs' }]}
+    />
   </div>
 </Base>
 

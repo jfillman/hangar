@@ -1,4 +1,5 @@
 ---
+import Related from '../../components/Related.astro';
 import Base from '../../layouts/Base.astro';
 import { gh, u } from '../../lib/url';
 
@@ -92,6 +93,7 @@ const apron = (path: string) => gh('apron', path);
           <a href="mailto:james@hangarplatform.dev">james@hangarplatform.dev</a>.</li>
       </ul>
     </div>
+    <Related heading="Why it's open, and what it's made of" notes={['open-doors']} essays={['moving-house']} papers={['apron-next-shape']} />
   </div>
 </Base>
 <style>
