@@ -83,7 +83,7 @@ control-plane cluster on its ConfigMap path, as today.
 |---|---|---|
 | B1 the same as head (today) | no cost | glidepath#322 |
 | B2 Git at base: `/work/base/cicd.yaml`, plus the broker's pin | cheap; covers source 1 | the broker's pin is not versioned with the PR, so for sources 2 and 3 base and head are still equal: a pin bump made outside the PR is never in a diff |
-| B3 the **live** render inputs of the destination Application: chart, injected values **and the revision of the value files** it renders | the base tree is what actually runs, so the diff is "deployed → proposed": a bump done in the cluster repo, or a frozen switch, shows up in the diff and is tiered | needs a live read (3.3); unreadable means falling back to B2. Holds only if base value files are read at the live values revision too (4.2), not always from `/work/base` |
+| B3 the **live** render inputs of the destination Application: chart, injected values **and the revision of the value files** it renders | the base tree is what the Application *renders now*, so the diff is "deployed → proposed": a bump done in the cluster repo, or a frozen switch, shows up in the diff and is tiered | needs a live read (3.3); unreadable means falling back to B2. The endpoint reports the rendered state, not the last *successfully synced* revision: with auto-sync off or after a failed sync the base can already contain an unapplied change, and the diff then omits it. The claim is "rendered state"; a last-applied revision field is a possible later extension, not part of this design. Holds only if base value files are read at the live values revision too (4.2), not always from `/work/base` |
 | B4 the previous cleared record's inputs (Clearance stores `gateChart` per registration) | no cluster read | it is what was *cleared*, not what *runs*, so the frozen case is missed again; needs a Clearance record change |
 
 **Base = B3 when the live inputs are readable, else B2**, and the PR says which was used.
@@ -130,7 +130,8 @@ failure: an unprotected Application is not rendered by the CMP, so its parity sa
      `/work/base/cicd.yaml` applied where `cicd.yaml` is the source (B2).
    - `base_values_rev` = the live `valuesRevision` (section 6) when B3 answers. If it is not `base_sha`, the fetch step
      checks out the PR's own repository at that commit (one more depth-1 fetch, same token) and the base side reads its
-     value files there. If that commit cannot be fetched (force-pushed away), base uses `/work/base` and the summary says
+     value files there, using the reported `valueFiles` list in the reported order (not a fixed list and not the
+     `/work/base` list), so the base tree matches what the live render used. If that commit cannot be fetched (force-pushed away), base uses `/work/base` and the summary says
      the diff does not cover value changes deployed outside this PR. Without B3, base value files come from `/work/base`, as today.
    - `pin_source` ∈ `live | git` per side and `base_values_rev`, recorded in `<cluster>__<env>.inputs.json`.
 3. **Fetch at most one extra chart, and share fetches.** Key fetched charts by normalised coordinates
