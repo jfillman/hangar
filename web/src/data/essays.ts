@@ -3,6 +3,13 @@ export type Essay = { slug: string; title: string; dek: string; date: string; mi
 
 export const essays: Essay[] = [
   {
+    slug: 'moving-house',
+    title: 'Moving house',
+    dek: "In late November Hangar left the home lab for three managed Kubernetes clusters. The move took a day and a bit and found fourteen bugs, and only one of them was new. The rest were things the lab had been quietly doing for me. What it was hiding, what broke, what Apron proved, and what \"portable\" means now.",
+    date: '2026-12-10',
+    minutes: 12,
+  },
+  {
     slug: 'crew-not-copilot',
     title: 'A crew, not a copilot',
     dek: "Hangar isn't built by one AI assistant in the right-hand seat. It's built by a crew of Claude sessions in fixed seats: two architects, a manager per program and workers that each get one card. How they work from approved specs, how they talk on the Strip Board without going through my chat, what we did when checking the board ate my usage limits, and the calls that stay mine.",
