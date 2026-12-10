@@ -1,0 +1,205 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Release gates that read the change, not the branch name</title>
+<meta name="description" content="Every Glidepath release gate now runs on every pull request to a GitOps repo, decides from that pull request&#x27;s own diff what kind of change it is judging, and says it ran, ran as advisory, or does not apply. A gate that does not apply is never shown as a pass.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Geist:wght@400;500;600&family=Geist+Mono:wght@400;500&display=swap">
+<style>
+/* The Hangar diagram profile (web/src/styles/global.css, tools/diagrams/lib.py): warm paper,
+   ink, amber accent, sky links; Instrument Serif, Geist, Geist Mono. Semantic colours mark
+   severity only. Theme follows the system unless <html data-theme> is set (the site sets it
+   when this page is embedded). */
+:root{
+  color-scheme:light;
+  --ground:#f2efe9; --paper:#fbfaf7; --ink:#1b1f24; --ink-2:#5b6570; --rule:rgba(27,31,36,.14);
+  --accent:#2e7ba6; --accent-soft:#dcebf4; --amber:#b9791f;
+  --ok:#2e7d4f; --ok-bg:#e1efe5; --warn:#9a6212; --warn-bg:#f4e6c9; --bad:#a3352b; --bad-bg:#f5e1dd; --info:#5b6570; --info-bg:#e8e3da;
+  --code-bg:#e8e3da;
+  --serif:"Instrument Serif",Georgia,"Times New Roman",serif;
+  --sans:"Geist",system-ui,-apple-system,"Segoe UI",sans-serif;
+  --mono:"Geist Mono",ui-monospace,Menlo,Consolas,monospace;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    color-scheme:dark;
+    --ground:#131619; --paper:#1a1e23; --ink:#e8e4dc; --ink-2:#a1aab3; --rule:rgba(232,228,220,.14);
+    --accent:#6fb2d9; --accent-soft:#16262f; --amber:#e8a33d;
+    --ok:#5fae84; --ok-bg:#15291e; --warn:#e8a33d; --warn-bg:#3a2c15; --bad:#ec8d82; --bad-bg:#3a1c19; --info:#a1aab3; --info-bg:#1b1f24;
+    --code-bg:#1b1f24;
+  }
+}
+:root[data-theme="dark"]{
+  color-scheme:dark;
+  --ground:#131619; --paper:#1a1e23; --ink:#e8e4dc; --ink-2:#a1aab3; --rule:rgba(232,228,220,.14);
+  --accent:#6fb2d9; --accent-soft:#16262f; --amber:#e8a33d;
+  --ok:#5fae84; --ok-bg:#15291e; --warn:#e8a33d; --warn-bg:#3a2c15; --bad:#ec8d82; --bad-bg:#3a1c19; --info:#a1aab3; --info-bg:#1b1f24;
+  --code-bg:#1b1f24;
+}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--ground);color:var(--ink);font-family:var(--sans);font-size:16px;line-height:1.6;padding-inline:16px;padding-block:32px 64px}
+.wrap{max-width:860px;margin:0 auto;display:flex;flex-direction:column;gap:40px}
+h1,h2,h3{font-family:var(--serif);font-weight:400;letter-spacing:-.01em;line-height:1.15;text-wrap:balance;margin:0}
+h1{font-size:clamp(2rem,5vw,2.75rem)}
+h2{font-size:1.9rem;padding-bottom:8px;border-bottom:1px solid var(--rule)}
+h3{font-size:1.3rem}
+p{margin:0}
+section{display:flex;flex-direction:column;gap:16px}
+.prose{max-width:68ch;display:flex;flex-direction:column;gap:12px}
+.eyebrow{font-family:var(--mono);font-size:.75rem;letter-spacing:.08em;text-transform:uppercase;color:var(--amber)}
+code{font-family:var(--mono);font-size:.85em;background:var(--code-bg);padding:1px 5px;border-radius:3px;overflow-wrap:anywhere}
+a{color:var(--accent)}
+a:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+header{display:flex;flex-direction:column;gap:12px}
+.meta{display:flex;flex-wrap:wrap;gap:6px 20px;font-size:.85rem;color:var(--ink-2)}
+.meta b{color:var(--ink);font-weight:500}
+
+.verdict{background:var(--paper);border:1px solid var(--rule);border-top:4px solid var(--warn);border-radius:6px;padding:24px;display:flex;flex-direction:column;gap:14px}
+.verdict .stamp{display:inline-flex;align-self:flex-start;font-family:var(--mono);font-size:.8rem;font-weight:500;letter-spacing:.06em;text-transform:uppercase;color:var(--warn);background:var(--warn-bg);padding:4px 10px;border-radius:3px}
+.verdict h2{border:0;padding:0;font-size:1.8rem}
+.verdict ul{margin:0;padding-left:20px;display:flex;flex-direction:column;gap:6px}
+
+.tbl{overflow-x:auto;background:var(--paper);border:1px solid var(--rule);border-radius:6px}
+table{border-collapse:collapse;width:100%;font-size:.9rem;min-width:560px}
+th,td{text-align:left;vertical-align:top;padding:10px 14px;border-bottom:1px solid var(--rule)}
+th{font-family:var(--mono);font-size:.72rem;letter-spacing:.06em;text-transform:uppercase;color:var(--ink-2);font-weight:500;background:var(--ground)}
+tr:last-child td{border-bottom:0}
+td.area{font-weight:600;white-space:nowrap}
+.chip{display:inline-block;font-family:var(--mono);font-size:.72rem;font-weight:500;letter-spacing:.04em;padding:2px 8px;border-radius:3px;white-space:nowrap}
+.c-ok{color:var(--ok);background:var(--ok-bg)} .c-warn{color:var(--warn);background:var(--warn-bg)} .c-bad{color:var(--bad);background:var(--bad-bg)} .c-info{color:var(--info);background:var(--info-bg)}
+
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:12px}
+.card{background:var(--paper);border:1px solid var(--rule);border-radius:6px;padding:16px;display:flex;flex-direction:column;gap:6px}
+.card h3{font-size:1rem;font-family:var(--sans);font-weight:600}
+.card p{font-size:.92rem;color:var(--ink-2)}
+
+.finding{background:var(--paper);border:1px solid var(--rule);border-left:4px solid var(--rule);border-radius:4px;padding:16px 18px;display:flex;flex-direction:column;gap:8px}
+.finding.sev-high{border-left-color:var(--bad)} .finding.sev-med{border-left-color:var(--warn)} .finding.sev-low{border-left-color:var(--info)}
+.finding .top{display:flex;flex-wrap:wrap;align-items:baseline;gap:8px 12px}
+.finding .id{font-family:var(--mono);font-size:.8rem;color:var(--ink-2)}
+.finding h3{font-family:var(--sans);font-size:1.02rem;font-weight:600;flex:1 1 300px}
+.finding p{font-size:.94rem}
+.ev{font-size:.84rem;color:var(--ink-2)}
+.ev b{font-family:var(--mono);font-size:.72rem;letter-spacing:.06em;text-transform:uppercase;font-weight:500;margin-right:6px}
+.flist{display:flex;flex-direction:column;gap:10px}
+
+.recs{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:12px}
+.rec{background:var(--paper);border:1px solid var(--rule);border-radius:6px;padding:18px;display:flex;flex-direction:column;gap:10px}
+.rec h3{display:flex;align-items:center;gap:8px}
+.rec ol{margin:0;padding-left:20px;display:flex;flex-direction:column;gap:8px;font-size:.92rem}
+.rec li b{font-weight:600}
+
+.gates{counter-reset:g;display:flex;flex-direction:column;gap:0;background:var(--paper);border:1px solid var(--rule);border-radius:6px}
+.gate{display:grid;grid-template-columns:44px 1fr;gap:12px;padding:14px 16px;border-bottom:1px solid var(--rule)}
+.gate:last-child{border-bottom:0}
+.gate .n{font-family:var(--mono);font-size:.85rem;color:var(--accent);background:var(--accent-soft);border-radius:4px;height:28px;display:flex;align-items:center;justify-content:center}
+.gate p{font-size:.94rem}
+.gate .when{font-size:.82rem;color:var(--ink-2)}
+
+.phase{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px}
+.note{font-size:.85rem;color:var(--ink-2)}
+ul.plain{margin:0;padding-left:20px;display:flex;flex-direction:column;gap:6px;max-width:72ch}
+footer{font-size:.82rem;color:var(--ink-2);border-top:1px solid var(--rule);padding-top:16px}
+
+.fig{background:var(--paper);border:1px solid var(--rule);border-radius:6px;padding:16px;display:flex;flex-direction:column;gap:10px}
+.fig .scroll{overflow-x:auto}
+.fig svg{display:block;width:100%;min-width:600px;max-width:760px;height:auto;margin:0 auto}
+.fig figcaption{font-size:.85rem;color:var(--ink-2)}
+.fig figcaption b{font-family:var(--mono);font-size:.72rem;letter-spacing:.06em;text-transform:uppercase;font-weight:500;color:var(--amber);margin-right:6px}
+.stamp{display:inline-flex;align-self:flex-start;font-family:var(--mono);font-size:.8rem;font-weight:500;letter-spacing:.06em;text-transform:uppercase;padding:4px 10px;border-radius:3px}
+.verdict.ok{border-top-color:var(--ok)} .verdict.ok .stamp{color:var(--ok);background:var(--ok-bg)}
+.verdict.info{border-top-color:var(--accent)} .verdict.info .stamp{color:var(--accent);background:var(--accent-soft)}
+.verdict.bad{border-top-color:var(--bad)} .verdict.bad .stamp{color:var(--bad);background:var(--bad-bg)}
+.track{display:flex;flex-direction:column;background:var(--paper);border:1px solid var(--rule);border-radius:6px}
+.track .row{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px 16px;padding:14px 16px;border-bottom:1px solid var(--rule);align-items:baseline}
+.track .row:last-child{border-bottom:0}
+.track .row h3{font-family:var(--sans);font-size:1rem;font-weight:600}
+.track .row p{grid-column:1/-1;font-size:.92rem;color:var(--ink-2)}
+.track .row .chip{justify-self:end}
+.quote{border-left:3px solid var(--amber);padding:4px 0 4px 16px;font-family:var(--serif);font-size:1.35rem;line-height:1.3}
+p.prose{display:block}
+@media (max-width:560px){.track .row{grid-template-columns:1fr}.track .row .chip{justify-self:start}}
+
+svg rect[fill="#f2efe9"]{fill:var(--paper)}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]) svg [fill="#1b1f24"]{fill:#e8e4dc}:root:not([data-theme=light]) svg [fill="#2e7ba6"]{fill:#6fb2d9}:root:not([data-theme=light]) svg [fill="#5b6570"]{fill:#a1aab3}:root:not([data-theme=light]) svg [fill="#838b93"]{fill:#7f8891}:root:not([data-theme=light]) svg [fill="#b9791f"]{fill:#e8a33d}:root:not([data-theme=light]) svg [fill="#ffffff"]{fill:#1c2127}:root:not([data-theme=light]) svg [stroke="#1b1f24"]{stroke:#e8e4dc}:root:not([data-theme=light]) svg [stroke="#2e7ba6"]{stroke:#6fb2d9}:root:not([data-theme=light]) svg [stroke="#5b6570"]{stroke:#a1aab3}:root:not([data-theme=light]) svg [stroke="#838b93"]{stroke:#7f8891}:root:not([data-theme=light]) svg [stroke="#b9791f"]{stroke:#e8a33d}}
+:root[data-theme=dark] svg [fill="#1b1f24"]{fill:#e8e4dc}:root[data-theme=dark] svg [fill="#2e7ba6"]{fill:#6fb2d9}:root[data-theme=dark] svg [fill="#5b6570"]{fill:#a1aab3}:root[data-theme=dark] svg [fill="#838b93"]{fill:#7f8891}:root[data-theme=dark] svg [fill="#b9791f"]{fill:#e8a33d}:root[data-theme=dark] svg [fill="#ffffff"]{fill:#1c2127}:root[data-theme=dark] svg [stroke="#1b1f24"]{stroke:#e8e4dc}:root[data-theme=dark] svg [stroke="#2e7ba6"]{stroke:#6fb2d9}:root[data-theme=dark] svg [stroke="#5b6570"]{stroke:#a1aab3}:root[data-theme=dark] svg [stroke="#838b93"]{stroke:#7f8891}:root[data-theme=dark] svg [stroke="#b9791f"]{stroke:#e8a33d}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<header>
+  <span class="eyebrow">Glidepath · Release gates · Change-aware</span>
+  <h1>Release gates that read the change, not the branch name</h1>
+  <p class="prose" style="color:var(--ink-2)">A one-line change, staging replicas from one to two, went to a GitOps repo on a branch whose name happened to start with <code>release-</code>. Seven gates failed. Not because the change was wrong, but because they went looking for a new image and a signed app commit that a config change was never going to have. And the same change on any other branch would have run almost none of them. The branch name was deciding which gates judged a change. This plan made the change decide.</p>
+  <div class="meta"><span><b>Spec</b> November 24, 2026</span><span><b>Status</b> approved November 24, 2026 · 9 of 10 packages built by November 28</span><span><b>Repos</b> glidepath (glidepath-api, the catalog, the onboarding templates)</span></div>
+</header>
+
+
+<div class="verdict ok">
+  <span class="stamp">Built · November 23 to 28, 2026</span>
+  <h2>A gate either judged the change, or it says it didn't</h2>
+  <p>Every gate now runs on every pull request to a GitOps repo's main branch. It reads the classification of that
+  pull request's head commit and reports one of three things: it ran, it ran as advisory, or it does not apply to this
+  kind of change. A config-only change can merge under a ruleset that requires every gate, and an image release loses
+  nothing: no gate may be n/a for an image release, and the chart refuses to render one that is.</p>
+</div>
+
+<section>
+  <h2>The problem, in one pull request</h2>
+  <div class="tbl"><table>
+    <thead><tr><th>Checks</th><th>Result</th><th>Why</th></tr></thead>
+    <tbody>
+      <tr><td>values, policy-validation</td><td><span class="chip c-ok">passed</span></td><td>They judge the rendered manifests, which is what changed.</td></tr>
+      <tr><td>clearance-gate</td><td><span class="chip c-ok">passed</span></td><td>Held for an owner who was not the author, then cleared. Correct.</td></tr>
+      <tr><td>sast, sbom, image-scan, api-compat, qa</td><td><span class="chip c-bad">failed</span></td><td>Each went looking for a new image in the changed file and found none.</td></tr>
+      <tr><td>provenance</td><td><span class="chip c-bad">failed</span></td><td>No commit named the app commit it came from, because there wasn't one.</td></tr>
+      <tr><td>itsm</td><td><span class="chip c-bad">failed</span></td><td>No release record, so no change request to find.</td></tr>
+    </tbody>
+  </table></div>
+  <p class="note">Two of the failures were advisory gates, which should never go red. And on a branch with any other
+  name, most of these gates would not have run at all, which on an enforced ruleset blocks the merge forever: a required
+  check that never reports never passes.</p>
+</section>
+
+<section>
+  <h2>How it works</h2>
+  <figure class="fig"><div class="scroll"><svg viewBox="0 0 760 250" xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="change-aware-gates-f1-t change-aware-gates-f1-d"><title id="change-aware-gates-f1-t">How a gate decides whether it applies</title><desc id="change-aware-gates-f1-d">The pull request diff goes to a classifier in glidepath-api, which names one of four kinds: image-release, rollback, config or no-op. A matrix of gate by kind turns that into run, advisory or not applicable.</desc><defs><marker id="arrow-open" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polyline points="0 0, 8 3, 0 6" fill="none" stroke="#5b6570" stroke-width="1.2"/></marker><marker id="arrow" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#5b6570"/></marker><marker id="arrow-accent" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#b9791f"/></marker><marker id="arrow-link" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#2e7ba6"/></marker></defs><rect width="100%" height="100%" fill="#f2efe9"/><rect x="20" y="30" width="130" height="60" rx="6" fill="#f2efe9" stroke="#1b1f24" stroke-width="1.2"/><text x="85.0" y="54" fill="#1b1f24" font-size="13" font-weight="600" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">The PR's diff</text><text x="85.0" y="72" fill="#5b6570" font-size="10" font-weight="400" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">every deployable file</text><path d="M150,60 L188,60" stroke="#5b6570" stroke-width="1.3" fill="none" marker-end="url(#arrow)"/><rect x="190" y="30" width="150" height="60" rx="6" fill="#f2efe9" stroke="#1b1f24" stroke-width="1.2"/><text x="265.0" y="54" fill="#1b1f24" font-size="13" font-weight="600" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">Classifier</text><text x="265.0" y="72" fill="#5b6570" font-size="10" font-weight="400" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">glidepath-api, once</text><path d="M340,60 L378,60" stroke="#5b6570" stroke-width="1.3" fill="none" marker-end="url(#arrow)"/><rect x="380" y="18" width="110" height="18" rx="9" fill="none" stroke="#b9791f" stroke-width="1.2"/><text x="435" y="31" fill="#b9791f" font-size="10" font-weight="500" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">image-release</text><rect x="380" y="40" width="110" height="18" rx="9" fill="none" stroke="#2e7ba6" stroke-width="1.2"/><text x="435" y="53" fill="#2e7ba6" font-size="10" font-weight="500" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">rollback</text><rect x="380" y="62" width="110" height="18" rx="9" fill="none" stroke="#2e7ba6" stroke-width="1.2"/><text x="435" y="75" fill="#2e7ba6" font-size="10" font-weight="500" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">config</text><rect x="380" y="84" width="110" height="18" rx="9" fill="none" stroke="#838b93" stroke-width="1.2"/><text x="435" y="97" fill="#838b93" font-size="10" font-weight="500" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">no-op</text><path d="M490,60 L528,60" stroke="#5b6570" stroke-width="1.3" fill="none" marker-end="url(#arrow)"/><rect x="530" y="30" width="110" height="60" rx="6" fill="#f2efe9" stroke="#1b1f24" stroke-width="1.2"/><text x="585.0" y="54" fill="#1b1f24" font-size="13" font-weight="600" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">Matrix</text><text x="585.0" y="72" fill="#5b6570" font-size="10" font-weight="400" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">gate × kind</text><path d="M640,60 L668,60" stroke="#5b6570" stroke-width="1.3" fill="none" marker-end="url(#arrow)"/><rect x="670" y="28" width="72" height="18" rx="3" fill="#b9791f" opacity="0.9"/><text x="706" y="41" fill="#ffffff" font-size="10" font-weight="600" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">run</text><rect x="670" y="50" width="72" height="18" rx="3" fill="#2e7ba6" opacity="0.9"/><text x="706" y="63" fill="#ffffff" font-size="10" font-weight="600" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">advisory</text><rect x="670" y="72" width="72" height="18" rx="3" fill="#838b93" opacity="0.9"/><text x="706" y="85" fill="#ffffff" font-size="10" font-weight="600" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">n/a</text><text x="20" y="140" fill="#5b6570" font-size="11" font-weight="400" font-family="'Geist', system-ui, sans-serif" text-anchor="start">Computed once per head commit and stored write-once, so every gate and every reader sees the same answer.</text><text x="20" y="162" fill="#5b6570" font-size="11" font-weight="400" font-family="'Geist', system-ui, sans-serif" text-anchor="start">A PR that mixes an image change with a config change is an image release: the highest kind wins.</text><text x="20" y="184" fill="#5b6570" font-size="11" font-weight="400" font-family="'Geist', system-ui, sans-serif" text-anchor="start">If the API can't answer, a gate falls back to image-release and runs everything. It fails closed.</text><text x="20" y="206" fill="#5b6570" font-size="11" font-weight="400" font-family="'Geist', system-ui, sans-serif" text-anchor="start">The ledger checks an n/a against its own stored classification, so a run can't claim n/a for a gate that applies.</text></svg></div><figcaption><b>Figure 1</b>One classification per head commit, one table of rules, three possible answers.</figcaption></figure>
+</section>
+
+<section>
+  <h2>The matrix</h2>
+  <p class="note">Content gates judge the image, so they don't apply when the image hasn't changed. Integrity gates
+  judge what is being deployed and who wrote it, so most of them always run. Process gates follow the change's risk.
+  A rollback to one of an app's last five healthy releases runs the content gates as advisory.</p>
+  <div class="tbl"><table>
+    <thead><tr><th>Gate</th><th>Class</th><th>image-release</th><th>rollback</th><th>config</th><th>no-op</th></tr></thead>
+    <tbody><tr><td><code>sast</code></td><td>content</td><td><span class="chip c-ok">run</span></td><td><span class="chip c-info">advisory</span></td><td><span class="chip c-warn">n/a</span></td><td><span class="chip c-warn">n/a</span></td></tr><tr><td><code>image-scan</code></td><td>content</td><td><span class="chip c-ok">run</span></td><td><span class="chip c-info">advisory</span></td><td><span class="chip c-warn">n/a</span></td><td><span class="chip c-warn">n/a</span></td></tr><tr><td><code>sbom</code></td><td>content</td><td><span class="chip c-ok">run</span></td><td><span class="chip c-info">advisory</span></td><td><span class="chip c-warn">n/a</span></td><td><span class="chip c-warn">n/a</span></td></tr><tr><td><code>api-compat, qa</code></td><td>content</td><td>run (advisory)</td><td><span class="chip c-info">advisory</span></td><td><span class="chip c-warn">n/a</span></td><td><span class="chip c-warn">n/a</span></td></tr><tr><td><code>provenance</code></td><td>integrity</td><td><span class="chip c-ok">run</span></td><td><span class="chip c-ok">run</span></td><td>run (config variant)</td><td><span class="chip c-warn">n/a</span></td></tr><tr><td><code>values</code></td><td>integrity</td><td><span class="chip c-ok">run</span></td><td><span class="chip c-ok">run</span></td><td>run if a values file changed</td><td><span class="chip c-warn">n/a</span></td></tr><tr><td><code>policy-validation</code></td><td>integrity</td><td><span class="chip c-ok">run</span></td><td><span class="chip c-ok">run</span></td><td><span class="chip c-ok">run</span></td><td><span class="chip c-warn">n/a</span></td></tr><tr><td><code>agent-gates</code></td><td>integrity</td><td><span class="chip c-ok">run</span></td><td><span class="chip c-ok">run</span></td><td><span class="chip c-ok">run</span></td><td><span class="chip c-ok">run</span></td></tr><tr><td><code>clearance-gate</code></td><td>process</td><td><span class="chip c-ok">run</span></td><td><span class="chip c-ok">run</span></td><td><span class="chip c-ok">run</span></td><td><span class="chip c-warn">n/a</span></td></tr><tr><td><code>itsm</code></td><td>process</td><td><span class="chip c-ok">run</span></td><td><span class="chip c-ok">run</span></td><td>run for a protected environment</td><td><span class="chip c-warn">n/a</span></td></tr><tr><td><code>image-promotion</code></td><td>integrity</td><td><span class="chip c-ok">run</span></td><td>as before</td><td><span class="chip c-warn">n/a</span></td><td><span class="chip c-warn">n/a</span></td></tr></tbody>
+  </table></div>
+</section>
+
+<section>
+  <h2>What n/a looks like</h2>
+  <div class="prose"><p>The check on GitHub stays green, because Pipelines-as-Code owns its title, but the only task in
+  it is named <code>not-applicable</code>. One shared "Change classification" comment on the pull request names the kind
+  and the reason once and lists every gate that didn't apply. The ledger records <code>n/a</code> beside
+  <code>success</code> and <code>failure</code>, and every reader (promote, the bypass-merge detector, the release
+  log) shows n/a as n/a. Counting it as a pass would be the quiet lie this whole design exists to avoid.</p></div>
+</section>
+
+<section>
+  <h2>The packages</h2>
+  <p class="note">From the plan's work packages, checked against Glidepath's merged commits on December 10, 2026.</p>
+  <div class="track"><div class="row"><h3>CG-1 · Classifier and its store in glidepath-api</h3><span class="chip c-ok">Built</span><p>One classification per pull request head: computed from the diff, stored write-once, served to every gate and reader.</p></div><div class="row"><h3>CG-2 · Registry kinds, the matrix and its locks</h3><span class="chip c-ok">Built</span><p>The gate × kind matrix as data, rendered from the gate registry, with locks enforced when the chart renders.</p></div><div class="row"><h3>CG-3 · Gate Pipelines: classify, then run, advise or n/a</h3><span class="chip c-ok">Built</span><p>Each gate reads the classification first and does only what the matrix says.</p></div><div class="row"><h3>CG-4 · Ledger, fan-in and readers show n/a</h3><span class="chip c-ok">Built</span><p>Everything that reads a gate result shows n/a as n/a, never as a pass.</p></div><div class="row"><h3>CG-5 · Provenance for a config change</h3><span class="chip c-ok">Built</span><p>A config change has no app commit to verify, so provenance judges the config change&#x27;s own GitOps pull request instead.</p></div><div class="row"><h3>CG-6 · Change management for a config change</h3><span class="chip c-ok">Built</span><p>A config change to a protected environment needs a change request. Anywhere else it is n/a.</p></div><div class="row"><h3>CG-7 · Propose a config change from the API and Tower</h3><span class="chip c-warn">Not built yet</span><p>A reviewed path for a config change that starts in glidepath-api or Tower rather than a hand edit.</p></div><div class="row"><h3>CG-8 · Triggers and rollout</h3><span class="chip c-ok">Built</span><p>Every gate fires on every pull request to main, whatever the branch is called.</p></div><div class="row"><h3>CG-9 · Tests</h3><span class="chip c-ok">Built</span><p>Fixtures for every kind, and the readers&#x27; n/a cases.</p></div><div class="row"><h3>CG-10 · Resync through a pull request, not a push to main</h3><span class="chip c-ok">Built</span><p>A follow-on: the onboarding resync opens a pull request like every other change.</p></div></div>
+</section>
+
+
+<footer>Release gates that read the change, not the branch name · November 24, 2026 · Part of the Hangar library at hangarplatform.dev/library/</footer>
+
+</div>
+</body>
+</html>

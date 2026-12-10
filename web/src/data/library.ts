@@ -28,6 +28,20 @@ export const KIND_BLURBS: Record<Kind, string> = {
 
 export const papers: Paper[] = [
   {
+    id: 'hangar-hardening', kind: 'spec', product: 'hangar', date: '2026-12-08',
+    title: 'Hardening Hangar after the big build',
+    dek: 'The security gaps and silent failures left after the Clearance and Autopilot build, as eighteen small packages: TLS that was built and never switched on, a credential nobody retired, and merged fixes that have never been seen working live.',
+    page: 'papers/2026-12-08-hangar-hardening.html',
+    status: { label: 'Under way · 5 of 18 done', tone: 'open' },
+  },
+  {
+    id: 'change-aware-gates', kind: 'spec', product: 'glidepath', date: '2026-11-24',
+    title: 'Release gates that read the change, not the branch name',
+    dek: 'Every gate runs on every pull request to a GitOps repo, reads the pull request\'s own diff, and says it ran, ran as advisory, or does not apply, with a matrix of gate by kind and locks so an image release never loses a gate.',
+    page: 'papers/2026-11-24-change-aware-gates.html',
+    status: { label: 'Built · 9 of 10 packages', tone: 'done' },
+  },
+  {
     id: 'glidepath-api', kind: 'spec', product: 'glidepath', date: '2026-10-25',
     title: 'A Glidepath API for people, Tower and agents',
     dek: 'Give Glidepath the front end Airframe already has: a generated contract, a validator, a small API for runs and releases, and four tiers of action. Agents edit cicd.yaml through pull requests, limited by field, and Tower moves onto the API side by side, one group of routes at a time.',
@@ -102,7 +116,7 @@ export const papers: Paper[] = [
     title: 'Glidepath, from the lab to production',
     dek: 'The companion to the SDLC review: every weakness sorted by cause, and nine items in three lanes so a production install never waits on a feature it doesn\'t need.',
     page: 'papers/2026-10-12-glidepath-production-roadmap.html',
-    status: { label: 'Under way · T2 and P3 started', tone: 'open' },
+    status: { label: 'Under way · every gate real', tone: 'open' },
   },
   {
     id: 'tower-field-report-2', kind: 'report', product: 'tower', date: '2026-10-11',
@@ -172,7 +186,7 @@ export const papers: Paper[] = [
     title: 'The Airframe A+ scorecard',
     dek: 'How ready Airframe is for agents to operate, scored by a tool against fourteen checks. Every committed run on one chart.',
     href: 'scorecard/',
-    status: { label: '89.5 · past the M3 target score', tone: 'done' },
+    status: { label: '97.5 · A+, all 14 checks', tone: 'done' },
   },
   {
     id: 'architecture-review', kind: 'review', product: 'hangar', date: '2026-09-27',
@@ -207,14 +221,14 @@ export const papers: Paper[] = [
     title: 'Autopilot design',
     dek: 'How Hangar runs any AI agent workload, bounded and audited: the planes, the Clearance gateway and the AgentRun XR.',
     href: 'docs/hangar/autopilot/design/',
-    status: { label: 'Core built · runtime proposed', tone: 'open' },
+    status: { label: 'Built · gateway running, more ahead', tone: 'done' },
   },
   {
     id: 'airframe-a-plus', kind: 'spec', product: 'airframe', date: '2026-09-26',
     title: 'The Airframe A+ program',
     dek: 'What it would take for agents to operate Airframe safely, as milestones the scorecard measures.',
     href: 'docs/hangar/autopilot/airframe-ai-friendly/',
-    status: { label: 'M2 closed · 89.5 of 100', tone: 'done' },
+    status: { label: 'A+ reached · 97.5 of 100', tone: 'done' },
   },
   {
     id: 'envs-overhaul', kind: 'spec', product: 'glidepath', date: '2026-10-04',

@@ -23,13 +23,13 @@ const buildBuy = [
 ];
 
 const evidence = [
-  { text: 'Fifteen Airframe APIs, with one GitOps write path and nothing applied with kubectl', status: 'built' as const, href: gh('airframe', 'llms.txt') },
+  { text: 'Twenty-six Airframe APIs (fifteen when I wrote this), with one GitOps write path and nothing applied with kubectl', status: 'built' as const, href: gh('airframe', 'llms.txt') },
   { text: "PostgreSQL's contract: outputs, closed ComponentReady reasons and verify checks", status: 'built' as const, href: gh('airframe', 'xrds/postgresql.meta.yaml') },
   { text: 'A generated contract bundle, checked in CI, and a CLI that answers from it', status: 'built' as const, href: gh('airframe', 'contract/airframe-contract.json') },
   { text: "Backstage entities and templates generated from Airframe's live XRDs", status: 'built' as const, href: gh('hangar', 'docs/backstage-design.md') },
   { text: 'The AppSpec planner: one sentence of intent to an ordered, validated change set', status: 'built' as const, href: gh('autopilot', 'README.md') },
-  { text: 'The Airframe A+ program: a service catalog an agent can operate, measured by the scorecard', status: 'draft' as const, href: u('scorecard/') },
-  { text: "Autopilot's runtime: agents reach the catalog through Clearance, with bounded, audited authority", status: 'proposal' as const, href: gh('autopilot', 'README.md') },
+  { text: 'The Airframe A+ program: a service catalog an agent can operate, measured by the scorecard (A+ since October 29, 2026)', status: 'built' as const, href: u('scorecard/') },
+  { text: "Autopilot's runtime: agents reach the catalog through Clearance, with bounded, audited authority", status: 'built' as const, href: u('architecture/talking-to-hangar/') },
   { text: 'Measuring developer outcomes (time to first deploy, adoption per API), not only API quality', status: 'proposal' as const },
 ];
 ---
@@ -104,6 +104,9 @@ const evidence = [
           Backstage can't write to a cluster at all; its templates open pull requests. Glidepath's pipelines commit.
           And when Autopilot's runtime is built, an agent will go through the same door too, with narrower authority
           and every action on the record.
+          <em>(Update, December 2026: Airframe now has twenty-six APIs, and Autopilot's runtime is built. Agents go
+          through that door today; the story is in <a href="/architecture/talking-to-hangar/">The platform you can talk
+          to</a>.)</em>
         </p>
         <p>
           That's the part I care about most. If people, pipelines and agents each had their own way in, I'd have three
@@ -222,7 +225,7 @@ const evidence = [
           <strong>Then one slice, for one team.</strong> Take the most painful journey and make it self-service end to
           end with a pilot team, with git as the only way in from day one. One API that one team loves beats fifteen
           that nobody asked for. Airframe has fifteen because Hangar is my lab and I'm its only customer; at a company
-          I'd grow into that number, not start there.
+          I'd grow into that number, not start there. <em>(It's twenty-six now. The point stands.)</em>
         </p>
         <p>
           <strong>Then make it readable.</strong> Before anything else can build on the API, give it outputs, honest

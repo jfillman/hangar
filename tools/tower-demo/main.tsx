@@ -12,6 +12,7 @@ import { translationApiRef } from '@backstage/core-plugin-api/alpha';
 import { createRoot } from 'react-dom/client';
 import { BrowserRouter } from 'react-router-dom';
 import { ApiProvider } from '@backstage/core-app-api';
+import { ConfigReader } from '@backstage/config';
 import { discoveryApiRef, fetchApiRef, errorApiRef, alertApiRef, identityApiRef, configApiRef } from '@backstage/core-plugin-api';
 import { catalogApiRef, starredEntitiesApiRef } from '@backstage/plugin-catalog-react';
 import { notificationsApiRef } from '@backstage/plugin-notifications';
@@ -51,12 +52,9 @@ const registry = new Registry(new Map<string, unknown>([
   })()],
   [errorApiRef.id, { post: () => {}, error$: () => ({ subscribe: () => ({ unsubscribe() {} }) }) }],
   [alertApiRef.id, { post: () => {}, alert$: () => ({ subscribe: () => ({ unsubscribe() {} }) }) }],
-  // Tower now reads app-config for the DORA source (tower.dora.metrics); the demo has none, so the defaults apply.
-  [configApiRef.id, {
-    getOptionalConfig: () => undefined, getOptionalString: () => undefined, getOptionalNumber: () => undefined,
-    getOptionalBoolean: () => undefined, getOptional: () => undefined, has: () => false, keys: () => [],
-    getString: (k: string) => { throw new Error(`no config ${k}`); }, getConfig: (k: string) => { throw new Error(`no config ${k}`); },
-  }],
+  // Tower reads app-config: since v0.11x the control-plane cluster (tower.controlPlaneCluster) is required for the views
+  // that read Tekton and the release records, so the demo names its dev cluster. Everything else keeps its default.
+  [configApiRef.id, new ConfigReader({ tower: { controlPlaneCluster: 'dev' } })],
   [identityApiRef.id, {
     getCredentials: async () => ({ token: `demo-token-${demoUser}` }),
     getBackstageIdentity: async () => ({ type: 'user', userEntityRef: `user:default/${demoUser}`, ownershipEntityRefs: [`user:default/${demoUser}`, 'group:default/team-skyport'] }),

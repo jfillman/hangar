@@ -1,6 +1,7 @@
 // The seven principles the site is organised around, in order of how much they shape the work.
 // Each one says what I believe, why, and where Hangar does it today, with an honest status.
 import { gh, ghTree, u } from '../lib/url';
+import { diagrams } from './diagrams';
 
 export type Status = 'built' | 'draft' | 'proposal';
 export type Evidence = { text: string; status: Status; href?: string };
@@ -140,6 +141,6 @@ export const principles: Principle[] = [
       { text: 'Glidepath\'s notification design language', status: 'built', href: gh('glidepath', 'docs/admin/design-language.md') },
     ],
     diagrams: [],
-    link: { href: 'diagrams/', label: 'All 44 diagrams' },
+    link: { href: 'diagrams/', label: `All ${diagrams.length} diagrams` },
   },
 ];

@@ -8,10 +8,10 @@ def c_one_api():
           zone(24, 420, 952, 120, 'what runs')]
     b += [path([(184, 192), (184, 240), (420, 240), (420, 296)]),
           path([(500, 192), (500, 296)]),
-          path([(816, 192), (816, 240), (580, 240), (580, 296)], 'link', dashed=True)]
+          path([(816, 192), (816, 240), (580, 240), (580, 296)], 'link')]
     b += [node(64, 136, 240, 56, 'Developer', 'Tower · Backstage templates', 'input'),
           node(380, 136, 240, 56, 'Pipeline', 'Glidepath · a git commit', 'input'),
-          node(696, 136, 240, 56, 'AI agent', 'Autopilot · through Clearance', 'propose')]
+          node(696, 136, 240, 56, 'AI agent', 'Autopilot · through Clearance', 'input')]
     b += [path([(500, 360), (500, 456)], 'accent'), vlab(500, 372, 404, 'CROSSPLANE COMPOSES', ACC),
           path([(420, 360), (420, 408), (184, 408), (184, 456)], 'accent'),
           path([(580, 360), (580, 408), (816, 408), (816, 456)], 'accent'),
@@ -24,14 +24,14 @@ def c_one_api():
           node(380, 456, 240, 64, 'Components', 'PostgreSQL · Redis · RabbitMQ'),
           node(696, 456, 240, 64, 'Secrets and identity', 'SecretStore · Dex')]
     b.append(callout(24, 584, 'Three kinds of caller, one front door. The catalog is the API they all agree on.'))
-    b.append(legend(616, [('input', 'People and pipelines'), ('propose', 'Agents, runtime proposed'), ('focal', 'The contract'), ('store', 'Generated or observed'), ('accent', 'Creates'), ('open', 'Reads')]))
+    b.append(legend(616, [('input', 'People, pipelines and agents'), ('focal', 'The contract'), ('store', 'Generated or observed'), ('accent', 'Creates'), ('open', 'Reads')]))
     return dict(slug='one-api-many-callers', eyebrow='Service catalog · 01 of 05 · The front door',
       title='One API, three kinds of caller',
-      desc='Three rows. Who asks: a developer through Tower and Backstage templates, a pipeline through Glidepath as a git commit, and an AI agent through Autopilot and its Clearance gateway, drawn dashed because the agent runtime is proposed. All three converge on one contract, Airframe, with its XRDs, contract bundle and llms.txt, and every write is a git commit. Airframe feeds the Backstage catalog, an inventory generated from its CRDs. Crossplane composes what runs: apps and environments (NodeJS, Python, Go, Spring Boot), components (PostgreSQL, Redis, RabbitMQ) and secrets and identity (SecretStore, Dex). What runs reports back as status and reasons: ComponentReady and verify checks.',
+      desc='Three rows. Who asks: a developer through Tower and Backstage templates, a pipeline through Glidepath as a git commit, and an AI agent through Autopilot and its Clearance gateway, through the same door with narrower authority. All three converge on one contract, Airframe, with its XRDs, contract bundle and llms.txt, and every write is a git commit. Airframe feeds the Backstage catalog, an inventory generated from its CRDs. Crossplane composes what runs: apps and environments (NodeJS, Python, Go, Spring Boot), components (PostgreSQL, Redis, RabbitMQ) and secrets and identity (SecretStore, Dex). What runs reports back as status and reasons: ComponentReady and verify checks.',
       lede='A developer at a portal, a pipeline making a commit, and an agent acting on someone\'s behalf all ask for the same things. If they each had their own way in, you\'d have three platforms to keep honest.',
       body=''.join(b), W=1000, H=644, y0=76,
-      cards=[('Built', '', UL(['Fifteen APIs in Airframe, reconciled by Crossplane.', 'Backstage holds no Kubernetes credentials; its templates make git commits.', 'A generated contract bundle and llms.txt, checked in CI.'])),
-             ('Proposed', 'link', P('Autopilot\'s runtime: agents reach the same APIs through Clearance, with narrow, audited authority. The Clearance core is built and tested; the real backends are not.')),
+      cards=[('Built', '', UL(['Twenty-six APIs in Airframe, reconciled by Crossplane.', 'Backstage holds no Kubernetes credentials; its templates make git commits.', 'A generated contract bundle and llms.txt, checked in CI.'])),
+             ('Built', 'link', P('Autopilot\'s runtime: agents reach the same APIs through the gateway and Clearance, with narrow, audited authority. Running since November 2026.')),
              ('Why one door', 'accent', P('Policy, audit and naming live in one place. A new kind of caller, even one we haven\'t thought of yet, inherits all of it for free.'))])
 
 

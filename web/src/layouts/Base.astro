@@ -34,6 +34,7 @@ const canonical = new URL(Astro.url.pathname, Astro.site);
     <title>{fullTitle}</title>
     <meta name="description" content={description} />
     <link rel="canonical" href={canonical} />
+    <link rel="alternate" type="application/rss+xml" title="Hangar: essays, field notes and the Log" href={u('rss.xml')} />
     <link rel="icon" type="image/svg+xml" href={u('marks/hangar-tile.svg')} />
     <link rel="mask-icon" href={u('marks/hangar-mask-icon.svg')} color="#E8A33D" />
     <meta name="theme-color" content="#f2efe9" media="(prefers-color-scheme: light)" />
@@ -95,8 +96,9 @@ const canonical = new URL(Astro.url.pathname, Astro.site);
       <div class="wrap foot">
         <p>
           Thanks for stopping by. <strong>Hangar</strong> is my platform, built in the open, and all of its code is on
-          <a href="https://github.com/jfillman/hangar">GitHub</a>. Questions and ideas are always welcome at
-          <a href="mailto:james@hangarplatform.dev">james@hangarplatform.dev</a>.
+          <a href="https://github.com/jfillman/hangar">GitHub</a> under the Apache 2.0 license. Questions and ideas are
+          always welcome at <a href="mailto:james@hangarplatform.dev">james@hangarplatform.dev</a>, and new essays, field
+          notes and Log entries come by <a href={u('rss.xml')}>RSS</a>.
         </p>
         <p class="muted small">
           Claims are labelled <span class="chip built">Built</span>, <span class="chip draft">Draft</span> or
