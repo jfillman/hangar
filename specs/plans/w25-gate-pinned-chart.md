@@ -8,8 +8,7 @@ Read at: glidepath `origin/main` `708501c` (glidepath#323 merged). The Clearance
 Clearance's published `docs/gate.md` (the opt-in switch and `clearance.hangar.io/switched`). File references below
 are glidepath paths unless stated otherwise.
 
-**I-56:** not found. No glidepath issue, PR, commit message or file on `main` mentions I-56, and nor does the hangar
-repo. Nothing from it is folded in here; if it exists on a board, link it to this note by hand.
+**I-56:** this is the architect board's id for glidepath#322 itself, so this note already covers it.
 
 ## 1. The two problems
 
