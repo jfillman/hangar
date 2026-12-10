@@ -189,7 +189,7 @@ def m_portable():
         b.append(node(48, 416 + i * 42, 416, 34, n, None, 'focal'))
     for i, n in enumerate(no):
         b.append(node(536, 416 + i * 42, 416, 34, n, None, 'optional'))
-    b.append(callout(24, 680, 'Portable is not a property you claim. It is a test that has to pass on a stranger\'s cluster.'))
+    b.append(callout(24, 680, 'Portable is not something you declare. It is a test that has to pass on a stranger\'s cluster.'))
     b.append(legend(712, [('input', 'Per cluster'), ('focal', 'Per runtime, or true today'), ('backend', 'Per profile'),
                           ('store', 'Pinned once'), ('optional', 'Not yet')]))
     return dict(slug='portable-now', eyebrow='Moving house · 05 of 05 · Portable',
