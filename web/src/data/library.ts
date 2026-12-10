@@ -102,7 +102,7 @@ export const papers: Paper[] = [
     title: 'Glidepath, from the lab to production',
     dek: 'The companion to the SDLC review: every weakness sorted by cause, and nine items in three lanes so a production install never waits on a feature it doesn\'t need.',
     page: 'papers/2026-10-12-glidepath-production-roadmap.html',
-    status: { label: 'Under way · T2 and P3 started', tone: 'open' },
+    status: { label: 'Under way · every gate real', tone: 'open' },
   },
   {
     id: 'tower-field-report-2', kind: 'report', product: 'tower', date: '2026-10-11',
@@ -172,7 +172,7 @@ export const papers: Paper[] = [
     title: 'The Airframe A+ scorecard',
     dek: 'How ready Airframe is for agents to operate, scored by a tool against fourteen checks. Every committed run on one chart.',
     href: 'scorecard/',
-    status: { label: '89.5 · past the M3 target score', tone: 'done' },
+    status: { label: '97.5 · A+, all 14 checks', tone: 'done' },
   },
   {
     id: 'architecture-review', kind: 'review', product: 'hangar', date: '2026-09-27',
@@ -207,14 +207,14 @@ export const papers: Paper[] = [
     title: 'Autopilot design',
     dek: 'How Hangar runs any AI agent workload, bounded and audited: the planes, the Clearance gateway and the AgentRun XR.',
     href: 'docs/hangar/autopilot/design/',
-    status: { label: 'Core built · runtime proposed', tone: 'open' },
+    status: { label: 'Built · gateway running, more ahead', tone: 'done' },
   },
   {
     id: 'airframe-a-plus', kind: 'spec', product: 'airframe', date: '2026-09-26',
     title: 'The Airframe A+ program',
     dek: 'What it would take for agents to operate Airframe safely, as milestones the scorecard measures.',
     href: 'docs/hangar/autopilot/airframe-ai-friendly/',
-    status: { label: 'M2 closed · 89.5 of 100', tone: 'done' },
+    status: { label: 'A+ reached · 97.5 of 100', tone: 'done' },
   },
   {
     id: 'envs-overhaul', kind: 'spec', product: 'glidepath', date: '2026-10-04',

@@ -49,7 +49,7 @@ const labels: Record<string, { date: string; label: string; note: string }> = {
   'baseline-2026-10-28': {
     date: '2026-10-28',
     label: 'airframe.* tools behind Clearance',
-    note: 'Seven read-only airframe.* tools (capabilities, validate, explain, plan, status, describe, verify) behind Clearance over a GET-only Kubernetes reader, live on hangar-dev through MCP (autopilot#19). The planner\'s cicd.yaml patch now passes Glidepath\'s agent scope. The schema marks its 12 deliberate passthroughs, so every other object is strict (airframe#128). The scorecard itself got more honest (hangar#94): tools are counted from what Clearance registers rather than a file name, the extraManifests deny is measured instead of hard-coded, and typed maps and if/then fragments are no longer miscounted as open objects. One check left: two cross-app URLs that wait on fromService.',
+    note: 'Seven read-only airframe.* tools (capabilities, validate, explain, plan, status, describe, verify) behind Clearance over a GET-only Kubernetes reader, live on the dev cluster through MCP (autopilot#19). The planner\'s cicd.yaml patch now passes Glidepath\'s agent scope. The schema marks its 12 deliberate passthroughs, so every other object is strict (airframe#128). The scorecard itself got more honest (hangar#94): tools are counted from what Clearance registers rather than a file name, the extraManifests deny is measured instead of hard-coded, and typed maps and if/then fragments are no longer miscounted as open objects. One check left: two cross-app URLs that wait on fromService.',
   },
   'baseline-2026-10-29': {
     date: '2026-10-29',
@@ -58,8 +58,8 @@ const labels: Record<string, { date: string; label: string; note: string }> = {
   },
   'baseline-2026-11-29': {
     date: '2026-11-29',
-    label: 'Re-measured on AWS',
-    note: 'Still A+ after the move to AWS (eks-dev, eks-prod, eks-man). The scorecard had drifted: the gateway code it reads (the tool registry, agent profiles, field scope) moved from Python Clearance to Autopilot\'s engine, so those inputs matched nothing and Interaction surface and Safety integration would have read F; it also counted seven values files from the retired lab. It now reads the eks cluster repos, Autopilot\'s engine and Hangar pack, and only the upper files a live ApplicationSet reads, and it prints a count for every input. Three new XRDs (Agent, AgentRepository, AgentRun; 26 in all), nine airframe.* tools including apply and configure.',
+    label: 'Re-measured on the new clusters',
+    note: 'Still A+ after the move to three managed clusters (a hub, a portal and one for workloads). The scorecard had drifted: the gateway code it reads (the tool registry, agent profiles, field scope) moved from Python Clearance to Autopilot\'s engine, so those inputs matched nothing and Interaction surface and Safety integration would have read F; it also counted seven values files from the retired lab. It now reads the new cluster repos, Autopilot\'s engine and Hangar pack, and only the upper files a live ApplicationSet reads, and it prints a count for every input. Three new XRDs (Agent, AgentRepository, AgentRun; 26 in all), nine airframe.* tools including apply and configure.',
   },
 };
 
