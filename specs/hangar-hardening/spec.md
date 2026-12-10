@@ -423,7 +423,7 @@ Each card here comes from a failure seen in the lab that stalled something witho
   - Operator documentation, cited in the PR body: tektoncd/operator v0.81.0 `docs/TektonConfig.md`, "Additional fields as `options`" and "HorizontalPodAutoscalers" (`spec.minReplicas`, `spec.maxReplicas`). Probes are not touched because the operator ignores probe overrides.
 
 ### OPS-4 · Fresh clusters come up in sync: catalog drift and the broker deadline
-<!-- pkg status=done wave=H1 -->
+<!-- pkg status=in-progress wave=H1 -->
 
 - **Repos.** `apron`, and `glidepath` if the broker cause is in its chart. That could make two PRs; the manager
   splits the card if it does.
@@ -440,7 +440,7 @@ Each card here comes from a failure seen in the lab that stalled something witho
 - **Rollout.** Apron or glidepath release.
 - **User steps.** None.
 - **Evidence.**
-  - 2026-12-10: apron#343 merged (https://github.com/jfillman/apron/pull/343). The fresh-cluster test's step 6b passed in three runs: https://github.com/jfillman/apron/actions/runs/48017855851, https://github.com/jfillman/apron/actions/runs/48030347274, https://github.com/jfillman/apron/actions/runs/48042859774.
+  - 2026-12-10: apron#343 merged (https://github.com/jfillman/apron/pull/343). Not yet done: the three runs cited for step 6b (https://github.com/jfillman/apron/actions/runs/48017855851, https://github.com/jfillman/apron/actions/runs/48030347274, https://github.com/jfillman/apron/actions/runs/48042859774) each ended in failure overall, because the step 6 gate timed out with other apps still failing. The done condition (three runs in a row with `glidepath-catalog` Synced and `cdevents-broker-auth` Available) is not yet shown.
 
 ### OPS-5 · Promote retries a transient broker failure
 <!-- pkg status=done wave=H1 -->
@@ -529,6 +529,7 @@ record on the board's log.
 - flight-api 2.0.16 released and Healthy on hangar-prod. It needed a second Clearance approval at deploy; the cause is traced in glidepath#319.
   - H2 follow-up (existing series, no new card): glidepath#319, the second approval needed at deploy, is carried here and is to be closed out in H2.
   - Checked 2026-12-08: I-52 PASS. W-28 and W-79 PASS (probe PRs). I-62 and W-48 PASS on the 2.0.16 release.
+  - W-8: reopened as SEC-5 (checked 2026-12-08).
   - I-64: PASS (2026-12-10). Six cicd-validate-check runs started together on hangar-dev across two apps all completed; the slowest took 108 s against the 13-minute pipeline and 9-minute task timeouts, with node CPU at 90%.
 
 ### VER-2 · Tower, Autopilot and Airframe fixes, observed live
@@ -551,7 +552,7 @@ record on the board's log.
 - **Evidence.**
 - I-5: PASS (2026-12-08).
   - I-84: PASS (2026-12-09). `gh api repos/<owner>/<repo>/rulesets` shows an active ruleset on every non-archived `gitops-*` repository (26 of 26); see SEC-6.
-  - I-40, partly: the merged code serves the protected-resource metadata at all three paths (`/.well-known/oauth-protected-resource/mcp`, the root path, and `/mcp/.well-known/oauth-protected-resource`). `TestAllThreeMetadataPathsAnswer` and `TestTheAdvertised401MetadataURLIsServed` in `gateway/internal/mcpserver/metadata_test.go` pass at autopilot tag gateway-v0.10.0 (re-run here, exit 0); autopilot#117 merged 2026-11-19, and apron pins gateway-v0.10.0. This is not the live observation the item asks for, so I-40 stays pending.
+  - I-40, partly (superseded by the live PASS below): the merged code serves the protected-resource metadata at all three paths (`/.well-known/oauth-protected-resource/mcp`, the root path, and `/mcp/.well-known/oauth-protected-resource`). `TestAllThreeMetadataPathsAnswer` and `TestTheAdvertised401MetadataURLIsServed` in `gateway/internal/mcpserver/metadata_test.go` pass at autopilot tag gateway-v0.10.0 (re-run here, exit 0); autopilot#117 merged 2026-11-19, and apron pins gateway-v0.10.0. This is not the live observation the item asks for, so I-40 stays pending.
   - I-40: PASS live (2026-12-10). All three protected-resource metadata paths return 200 with JSON on the gateway's http listener.
   - I-79: the rollout-order hook ran on 2026-12-10 but hit its deadline because the Clearance agent was crash-looping under node load; to re-check.
   - Pending: I-21 (no Backstage release PR yet), W-27 (no test stage or credential rotation yet; the CI-namespace Secret is kept by a Crossplane Object), I-79 re-check, and the W-61 M-6 Tower views.
