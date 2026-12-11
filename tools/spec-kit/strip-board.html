@@ -566,7 +566,7 @@ details.how code{font-family:var(--mono);font-size:.88em;background:var(--bg2);p
     var m = state.meta || {};
     $("program").textContent = m.program || "Program";
     $("focus").textContent = state.loaded ? (m.focus || (all.length ? "" : "No strips yet. Claude adds them as work starts; you can add one below.")) : "Loading the board…";
-    $("stamp").textContent = m.updated ? ("Claude last wrote "+fmt(m.updated)+(m.session?" · session "+m.session:"")) : "";
+    $("stamp").textContent = (m.updated ? ("Claude last wrote "+fmt(m.updated)+(m.session?" · session "+m.session:"")) : "")+(state.stripsAt ? (m.updated?" · ":"")+"strips synced "+fmt(state.stripsAt) : "");
     var need = all.filter(needsYou).sort(byNeed);
     var counts=$("counts"); counts.textContent="";
     function c(label,n,cls){ var e=el("span","count"+(cls&&n?" "+cls:"")); e.appendChild(el("b",null,String(n))); e.appendChild(document.createTextNode(" "+label)); counts.appendChild(e); }
@@ -631,10 +631,25 @@ details.how code{font-family:var(--mono);font-size:.88em;background:var(--bg2);p
   use.then(function(db){
     if(!db){ state.loaded=true; clearTimeout(slow); var bn=$("banner"); bn.hidden=false; bn.textContent="This view cannot reach the board's store (signed out, or opened outside Claude). Ask Claude for the current state in chat."; render(); return; }
     state.db=db;
-    db.collection("strips").limit(1000).onSnapshot(function(snap){
-      var next={}; snap.docs.forEach(function(d){ var v=d.data(); if(v){ var o={}; Object.keys(v).forEach(function(k){o[k]=v[k];}); if(!o.id) o.id=d.id; next[d.id]=o; } });
-      state.strips=next; if(!snap.metadata || !snap.metadata.fromCache) settled(); else state.loaded=true; render();
-    }, function(e){ state.loaded=true; clearTimeout(slow); var bn=$("banner"); bn.hidden=false; bn.textContent="The board stopped updating ("+((e&&e.code)||"error")+"). Reload the page to reconnect."; render(); });
+    // The strips listener can go quiet in a tab left open for hours without calling its error handler, so a strip
+    // written meanwhile never shows (Y-36, 2026-12-11). Re-subscribe when the tab comes back after a minute or more
+    // hidden, and every 15 minutes while it is visible; the stamp shows when the strips last arrived.
+    var unsubStrips=null;
+    function subscribeStrips(){
+      if(typeof unsubStrips==="function"){ try{ unsubStrips(); }catch(e){} }
+      unsubStrips = db.collection("strips").limit(1000).onSnapshot(function(snap){
+        var next={}; snap.docs.forEach(function(d){ var v=d.data(); if(v){ var o={}; Object.keys(v).forEach(function(k){o[k]=v[k];}); if(!o.id) o.id=d.id; next[d.id]=o; } });
+        state.strips=next; state.stripsAt=new Date().toISOString(); if(!snap.metadata || !snap.metadata.fromCache) settled(); else state.loaded=true; render();
+      }, function(e){ state.loaded=true; clearTimeout(slow); var bn=$("banner"); bn.hidden=false; bn.textContent="The board stopped updating ("+((e&&e.code)||"error")+"). Reload the page to reconnect."; render(); });
+    }
+    subscribeStrips();
+    var hiddenAt=0;
+    document.addEventListener("visibilitychange", function(){
+      if(document.hidden){ hiddenAt=Date.now(); return; }
+      if(hiddenAt && Date.now()-hiddenAt>60000) subscribeStrips();
+      hiddenAt=0;
+    });
+    setInterval(function(){ if(!document.hidden) subscribeStrips(); }, 15*60*1000);
     db.doc("meta/board").onSnapshot(function(d){ state.meta = d.exists ? d.data() : null; render(); }, function(){});
     db.doc("meta/waves").onSnapshot(function(d){ state.waves = d.exists ? d.data() : null; render(); }, function(){});
     db.collection("plan").limit(100).onSnapshot(function(snap){
