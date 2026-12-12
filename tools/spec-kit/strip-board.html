@@ -278,13 +278,15 @@ details.how code{font-family:var(--mono);font-size:.88em;background:var(--bg2);p
     else if (!sha||!/^[0-9a-f]{40}$/.test(sha)) r.problem="needs.cmd must pin --match-head-commit <full 40-hex sha of the head you checked>";
     return r;
   }
+  // A machine time is ISO-8601 with a zone; without one, Date() would read it as local time.
+  function isoTime(v){ return typeof v==="string" && /(Z|[+-]\d\d:?\d\d)$/.test(v) && !isNaN(new Date(v).getTime()) ? new Date(v).getTime() : NaN; }
   function protocolProblems(s){
     var out=[], now=Date.now()+12e4, id=String(s.id||"?"), pre=id.split("-")[0], n=s.needs;
     if (PREFIX_KIND[pre] && PREFIX_KIND[pre].indexOf(s.kind)<0) out.push("id "+id+" needs kind '"+PREFIX_KIND[pre][0]+"', not '"+s.kind+"'");
     if (s.kind==="yours" && s.state!=="open" && s.state!=="done") out.push("a yours strip is 'open' or 'done', not '"+s.state+"' (anything else hides it as closed)");
     if (s.links!=null){ if(!Array.isArray(s.links)) out.push("links must be a list");
       else s.links.forEach(function(l){ if(!l||typeof l!=="object"||!/^https:\/\//.test(String(l.url||""))) out.push("each link is {label, url} with a full https URL"); }); }
-    ["created","updated"].forEach(function(f){ if(s[f]){ var t=new Date(s[f]).getTime(); if(isNaN(t)) out.push(f+" is not an ISO time"); else if(t>now) out.push(f+" is in the future"); } });
+    ["created","updated"].forEach(function(f){ if(s[f]){ var t=isoTime(s[f]); if(isNaN(t)) out.push(f+" is not an ISO time with a zone"); else if(t>now) out.push(f+" is in the future"); } });
     var isClosed = DONE_STATES.indexOf(s.state)>=0;
     if (n!=null){
       if (typeof n!=="object") out.push("needs must be an object");
@@ -292,7 +294,7 @@ details.how code{font-family:var(--mono);font-size:.88em;background:var(--bg2);p
         if (s.kind==="mgr"||s.kind==="message") out.push("needs is for the owner only, not on a message");
         if (isClosed && !n.done_at) out.push("closed strip still has an open needs");
         if (!n.done_at){ ["action","why","since"].forEach(function(f){ if(!n[f]) out.push("needs."+f+" is missing"); });
-          if (n.since){ var ts=new Date(n.since).getTime(); if(isNaN(ts)) out.push("needs.since is not an ISO time"); else if(ts>now) out.push("needs.since is in the future"); } }
+          if (n.since){ var ts=isoTime(n.since); if(isNaN(ts)) out.push("needs.since is not an ISO time with a zone"); else if(ts>now) out.push("needs.since is in the future"); } }
       }
     } else if (s.kind==="yours" && s.state==="open") out.push("an open yours strip needs a needs object with the action");
     if (s.kind==="yours" && /^Merge/.test(s.title||"")){

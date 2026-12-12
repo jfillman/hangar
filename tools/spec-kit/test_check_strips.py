@@ -98,6 +98,13 @@ class CommonRules(unittest.TestCase):
         s = merge_strip(updated="2026-12-12T23:00:00Z")
         self.assertTrue(any("in the future" in p for p in cs.problems(s, NOW)))
 
+    def test_time_without_zone_is_reported_not_a_crash(self):
+        s = merge_strip(updated="2026-12-12T21:22:32",
+                        needs=dict(merge_strip()["needs"], since="2026-12-12"))
+        found = " | ".join(cs.problems(s, NOW))
+        self.assertIn("updated is not an ISO time with a zone", found)
+        self.assertIn("needs.since is not an ISO time with a zone", found)
+
     def test_needs_on_a_message_is_caught(self):
         s = {"id": "M-45", "kind": "message", "state": "open", "title": "x",
              "needs": {"action": "do it", "why": "y", "since": "2026-12-12T21:00:00Z"}}

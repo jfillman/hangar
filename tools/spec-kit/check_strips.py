@@ -36,9 +36,11 @@ def _time(value):
     if not isinstance(value, str):
         return None
     try:
-        return datetime.datetime.fromisoformat(value.replace("Z", "+00:00"))
+        t = datetime.datetime.fromisoformat(value.replace("Z", "+00:00"))
     except ValueError:
         return None
+    # Machine times are UTC with a zone (date -u +%Y-%m-%dT%H:%M:%SZ); one without a zone is reported, not guessed.
+    return t if t.tzinfo is not None else None
 
 
 def problems(s, now=None):
@@ -69,7 +71,7 @@ def problems(s, now=None):
         if field in s:
             t = _time(s[field])
             if t is None:
-                out.append(f"{field} is not an ISO time: {s[field]!r}")
+                out.append(f"{field} is not an ISO time with a zone (use date -u ...Z): {s[field]!r}")
             elif t > now + SKEW:
                 out.append(f"{field} {s[field]} is in the future (use date -u)")
 
@@ -90,7 +92,7 @@ def problems(s, now=None):
                         out.append(f"needs.{field} is missing")
                 t = _time(needs.get("since"))
                 if needs.get("since") and t is None:
-                    out.append(f"needs.since is not an ISO time: {needs.get('since')!r}")
+                    out.append(f"needs.since is not an ISO time with a zone: {needs.get('since')!r}")
                 elif t is not None and t > now + SKEW:
                     out.append(f"needs.since {needs['since']} is in the future")
     elif kind == "yours" and state == "open":
