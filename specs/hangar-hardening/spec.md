@@ -416,10 +416,10 @@ separately, so a new app chart on an old catalog breaks outcome and rollback run
 <!-- pkg status=review wave=H2 -->
 
 - **Repos.** `apron`.
-- **Depends on.** SEC-9 and SEC-10 released, and SEC-3c. Changing a default is a public contract change, which James
+- **Depends on.** SEC-9 released, SEC-10 merged to glidepath `main`, and SEC-3c. Changing a default is a public contract change, which James
   approved for these components on 2026-12-10 (A-26 a) and 2026-12-11 (A-28 a).
 - **Build.**
-  - Pin the Autopilot and Glidepath releases that carry SEC-9 and SEC-10.
+  - Pin the Autopilot release that carries SEC-9. Apron keeps `versions.glidepath: main`, which carries SEC-10.
   - Where `clearance.tls.enabled` is true, which is the default after SEC-3c:
     - Default the gateway's and read API's `CLEARANCE_CORE_URL` and `CLEARANCE_API_URL` to the https 8443 URLs.
     - Mount the cluster CA ConfigMap as `CLEARANCE_CA_FILE`, replacing SEC-3c's opt-in `SSL_CERT_FILE` mount.
