@@ -139,7 +139,7 @@ on TLS that is already built. SEC-4 is the only new design work.
   - hangar-dev: its break-glass policy is the Kyverno copy, so apron#349 (merge ae4d74b) changed `templates/30-policy/kyverno-policies/tower-breakglass.yaml` to use `variables.addedEphemeral` and added a parity test over both copies (7/7; 5/7 against the old file). The full suite passed (1918) and apron's test, fresh-cluster and install-checks workflows are green on main at ae4d74b. Rendered to hangar-dev as gitops-hangar-dev#232 (353cd77). At 01:36Z on 2026-12-09 hangar-dev's ValidatingPolicy `tower-breakglass-debug-container` and its VAP had no `object.spec.ephemeralContainers.all` checks left (live read by the manager); the rendered file at gitops-hangar-dev main has none either.
 
 ### SEC-2 · people-dex signing keys over https on the lab clusters
-<!-- pkg status=built wave=H2 -->
+<!-- pkg status=in-progress wave=H2 -->
 
 - **Repos.** `gitops-hangar-dev`, `gitops-hangar-prod`. These are cluster.yaml changes rendered with apron; there is
   no apron code change.
@@ -156,7 +156,7 @@ on TLS that is already built. SEC-4 is the only new design work.
 - **Rollout.** hangar-dev first, a day's soak, then hangar-prod.
 - **User steps.** Approve and merge each PR. Do the sign-in check.
 - **Evidence.**
-  - 2026-12-12: apron#371 merged (https://github.com/jfillman/apron/pull/371): people-dex keys over https with the cluster CA. Held on hangar-dev while Slack is on (CF-22); the sign-in and refused-fetch checks are not yet observed.
+  - 2026-12-12: the Repos line above proved incomplete: part 1 (`peopleTls`, `peopleTlsClusterCA`) is cluster.yaml only and is live on hangar-dev, but the core and the read API fetch the keys through the shared `oidc.jwksURL`, which needed an apron change: apron#371 merged (https://github.com/jfillman/apron/pull/371), part 2, rendered only while Slack is off (M-50). hangar-dev keeps Slack on, so part 2 waits on CF-22 there. No hangar-prod render yet. The sign-in and refused-fetch checks are not yet observed.
 
 ### SEC-3 · Clearance over https on the lab clusters, then https by default
 <!-- pkg status=in-progress wave=H2 -->
@@ -383,7 +383,7 @@ separately, so a new app chart on an old catalog breaks outcome and rollback run
   - 2026-12-12: autopilot#134 merged (https://github.com/jfillman/autopilot/pull/134, 2f7e2e1). Tests cover refused without the file, accepted with it, system roots kept, and the start-up errors; all checks green. Released as gateway-v0.11.0 and gateway-go-v0.7.0.
 
 ### SEC-10 · Glidepath's catalog trusts a named CA for its Clearance URL
-<!-- pkg status=done wave=H2 -->
+<!-- pkg status=built wave=H2 -->
 
 - **Repos.** `glidepath`.
 - **Depends on.** None. Decided by James on 2026-12-11 (A-28 a).
@@ -407,7 +407,8 @@ separately, so a new app chart on an old catalog breaks outcome and rollback run
 - **Rollout.** A Glidepath release; Apron pins it in SEC-11.
 - **User steps.** Merge the PR and cut the Glidepath release.
 - **Evidence.**
-  - 2026-12-12: glidepath#327 merged (https://github.com/jfillman/glidepath/pull/327, a1366fa); catalog-ci green. Apron tracks glidepath main, so the merge is the release.
+  - 2026-12-12: glidepath#327 merged (https://github.com/jfillman/glidepath/pull/327, a1366fa); catalog-ci green on it, and it runs `charts/glidepath-catalog/tests/clearance_ca_test.py`: `test_set_mounts_exactly_the_clearance_callers` and `test_every_clearance_curl_has_the_file_and_no_other_does` (item 2) and `test_curl_trusts_the_ca_only_with_the_file` (item 3). Item 1 is covered only by `test_unset_renders_no_trace`; a byte-identical `helm template` against the previous main is not recorded yet.
+  - Release: Glidepath cuts no catalog release tags; Apron pins `versions.glidepath: main`, so the merge is what SEC-11 picks up. The Rollout and User-steps lines assumed a release; that difference is raised with the architect rather than counted as met.
 
 ### SEC-11 · Apron defaults Autopilot and Glidepath to https Clearance URLs
 <!-- pkg status=review wave=H2 -->
