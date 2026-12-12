@@ -383,7 +383,7 @@ separately, so a new app chart on an old catalog breaks outcome and rollback run
   - 2026-12-12: autopilot#134 merged (https://github.com/jfillman/autopilot/pull/134, 2f7e2e1). Tests cover refused without the file, accepted with it, system roots kept, and the start-up errors; all checks green. Released as gateway-v0.11.0 and gateway-go-v0.7.0.
 
 ### SEC-10 · Glidepath's catalog trusts a named CA for its Clearance URL
-<!-- pkg status=built wave=H2 -->
+<!-- pkg status=done wave=H2 -->
 
 - **Repos.** `glidepath`.
 - **Depends on.** None. Decided by James on 2026-12-11 (A-28 a).
@@ -404,11 +404,13 @@ separately, so a new app chart on an old catalog breaks outcome and rollback run
   - A test runs one of the curl calls against an https server with a test-CA certificate, and it succeeds only with
     the file.
   - `catalog-ci` passes.
-- **Rollout.** A Glidepath release; Apron pins it in SEC-11.
-- **User steps.** Merge the PR and cut the Glidepath release.
+- **Rollout.** Merge to glidepath `main`. Glidepath cuts no catalog release; Apron pins `versions.glidepath: main`, so
+  SEC-11 picks the merge up. Done once a byte-identical default `helm template` against the previous `main` is
+  recorded (decided by the Hangar architect, 2026-12-12, M-62 a).
+- **User steps.** None.
 - **Evidence.**
-  - 2026-12-12: glidepath#327 merged (https://github.com/jfillman/glidepath/pull/327, a1366fa); catalog-ci green on it, and it runs `charts/glidepath-catalog/tests/clearance_ca_test.py`: `test_set_mounts_exactly_the_clearance_callers` and `test_every_clearance_curl_has_the_file_and_no_other_does` (item 2) and `test_curl_trusts_the_ca_only_with_the_file` (item 3). Item 1 is covered only by `test_unset_renders_no_trace`; a byte-identical `helm template` against the previous main is not recorded yet.
-  - Release: Glidepath cuts no catalog release tags; Apron pins `versions.glidepath: main`, so the merge is what SEC-11 picks up. The Rollout and User-steps lines assumed a release; that difference is raised with the architect rather than counted as met.
+  - 2026-12-12: glidepath#327 merged (https://github.com/jfillman/glidepath/pull/327, a1366fa); catalog-ci green on it, and it runs `charts/glidepath-catalog/tests/clearance_ca_test.py`: `test_set_mounts_exactly_the_clearance_callers` and `test_every_clearance_curl_has_the_file_and_no_other_does` (item 2) and `test_curl_trusts_the_ca_only_with_the_file` (item 3). Item 1: `helm template` of `charts/glidepath-catalog` with `tests/values.example.yaml`, the CA value unset, is byte-identical at a1366fa^ and a1366fa (26,220 lines, 110 objects; also with `agentGates.clearanceUrl` set to an https URL), checked 2026-12-12.
+  - Release: Glidepath cuts no catalog release tags; Apron pins `versions.glidepath: main`, so the merge is what SEC-11 picks up. The Rollout and User-steps lines were amended to match (M-62 a).
 
 ### SEC-11 · Apron defaults Autopilot and Glidepath to https Clearance URLs
 <!-- pkg status=review wave=H2 -->
