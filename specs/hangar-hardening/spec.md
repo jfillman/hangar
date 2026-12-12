@@ -188,7 +188,7 @@ on TLS that is already built. SEC-4 is the only new design work.
   - SEC-3a steps 1-3 live on hangar-dev (gitops-hangar-dev#234, https://github.com/jfillman/gitops-hangar-dev/pull/234): CA Bundle in every namespace, core and API on 8443 verified with the CA, 8080 still on. Step 4: apron#357 (https://github.com/jfillman/apron/pull/357) adds the CA and https URL settings for the audit collectors and the agent; gitops-hangar-dev#236 (https://github.com/jfillman/gitops-hangar-dev/pull/236) merged.
 
 ### SEC-4 · Airframe Dex gRPC admin API requires a client certificate
-<!-- pkg status=in-progress wave=H3 -->
+<!-- pkg status=done wave=H3 -->
 
 - **Repos.** `airframe`.
 - **Depends on.** None. Q1 was decided on 2026-12-08 (A-17 a): a cert-manager Certificate for the function, mounted
@@ -211,7 +211,8 @@ on TLS that is already built. SEC-4 is the only new design work.
 - **Rollout.** Airframe release, then the catalog pin in apron, then the lab.
 - **User steps.** None.
 - **Evidence.**
-  - 2026-12-12: airframe#161 (TLS and client certificate on Dex's gRPC API), function-dex v0.1.13, apron#367 and apron#377 (the client certificate in its own app) merged; apron#376 (Dex turns the cluster CA on, A-30) is in the merge queue. The hangar-dev reconcile and grpcurl refusal checks are not yet observed.
+  - 2026-12-12: airframe#161 (TLS and client certificate on Dex's gRPC API), function-dex v0.1.13, apron#367 and apron#377 (the client certificate in its own app) merged; apron#376 (Dex turns the cluster CA on, A-30) is in the merge queue. Rendered to the labs by gitops-hangar-dev#251 and gitops-hangar-prod#98 (merged 2026-12-12).
+  - 2026-12-12, hangar-dev: function-dex v0.1.13 with its client Certificate (Ready, from `hangar-cluster-ca`); all three app Dex XRs reached `DexAttachReady` ("dex attach ready, outcome confirmed") after the Dex server restarted with `tlsClientCA` set. From a throwaway pod in Dex's namespace, without a client certificate: grpcurl (TLS and plaintext) got no service list, and `openssl s_client` connected over TLS 1.3 and was refused with `tlsv13 alert certificate required` (alert 116). hangar-prod renders function-dex and its certificate (Synced/Healthy) and has no Dex XRs.
 
 ### SEC-5 · pipeline-runner reads ConfigMaps only
 <!-- pkg status=superseded wave=H1 -->
