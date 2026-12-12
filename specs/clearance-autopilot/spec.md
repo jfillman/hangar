@@ -3128,7 +3128,7 @@ Added 2026-12-04. The owner made OpenShift a supported platform for the core (ar
 
 ### Status
 
-**Approved by the owner, 2026-12-05 (architect board A-18 a): all eleven packages, top priority. OS-12 added and approved 2026-12-05 (A-22 a). OS-13 added 2026-12-05 from A-23 c; its card is approved when the owner merges the pull request that adds it.** Package lines stay `proposal` until each is built. The test cluster does not exist yet (A-19 c, below), so until it does a package can reach `built` (merged, CI green) but not `done`: its live checks wait.
+**Approved by the owner, 2026-12-05 (architect board A-18 a): all eleven packages, top priority. OS-12 added and approved 2026-12-05 (A-22 a). OS-13 added 2026-12-05 from A-23 c; its card is approved when the owner merges the pull request that adds it.** Package lines stay `proposal` until each is built. A package is `built` when merged with CI green, and `done` when its live checks have passed and it is released. Updated 2026-12-12 after the first OpenShift Local window on 0.68.2: OS-2 is `done`; the others stay `built`. OS-11 stays `proposal` until its trigger.
 
 ### Goal
 
@@ -3187,7 +3187,7 @@ GitLab merge-request status checks (an MR-side gate, GitLab Ultimate's external 
 
 
 ### OS-1 · OpenShift-ready charts: platform-assigned IDs and a Route
-<!-- pkg status=proposal wave=OS -->
+<!-- pkg status=built wave=OS -->
 
 Model: sonnet. Part of [the OS series](#work-packages-os).
 
@@ -3205,11 +3205,12 @@ Model: sonnet. Part of [the OS series](#work-packages-os).
   - Live, test cluster: every Clearance pod is Running in a namespace with only the default SCC, and `oc get pod -o jsonpath='{.metadata.annotations.openshift\.io/scc}'` prints `restricted-v2` for each (quoted).
   - Live: `curl https://<route>/readyz` returns 200 through the Route (quoted).
   - Negative, live: with `ids: fixed` the pods are refused by SCC admission (event quoted).
+- **Evidence.** clearance#267 merged 2026-12-05. Window on 0.68.2 (2026-12-12): partial; live checks still open.
 - **Rollout.** Clearance release. No Hangar change: defaults are unchanged.
 - **User steps.** None beyond the test cluster.
 
 ### OS-2 · The admission policy ships in the agent chart
-<!-- pkg status=proposal wave=OS -->
+<!-- pkg status=done wave=OS -->
 
 Model: sonnet. Part of [the OS series](#work-packages-os).
 
@@ -3227,11 +3228,12 @@ Today the ValidatingAdmissionPolicy and its bindings are a raw manifest (`provid
   - CI: the envtest suite listed in `docs/gate.md` passes against the chart-rendered policy.
   - CI: `admission.enabled: true` with no controller identity fails the render, naming the value (negative).
   - Live, test cluster: an object written by the OpenShift GitOps controller that is not in the grant is warned in Warn and refused in Deny (both quoted).
+- **Evidence.** clearance#268 merged 2026-12-05. OpenShift Local window on 0.68.2 (2026-12-12), check 4.6: Warn and Deny both passed.
 - **Rollout.** Clearance release. The architect tells the Hangar architect that Apron may switch to the chart's policy; nothing forces it.
 - **User steps.** None.
 
 ### OS-3 · Record-only mode for the plugin
-<!-- pkg status=proposal wave=OS -->
+<!-- pkg status=built wave=OS -->
 
 Model: sonnet. Part of [the OS series](#work-packages-os). It is the plugin half of G-ARGO-10f; 10f's rollout on Hangar's platform instance stays Later.
 
@@ -3247,11 +3249,12 @@ Model: sonnet. Part of [the OS series](#work-packages-os). It is the plugin half
   - CI: in record-only mode a tier-2 change renders and no wait Job is in the output; the record says "would hold" (test).
   - CI: a packet over a record-only window shows it as recorded, not gated, and counts no change as cleared (negative).
   - Live, test cluster: one model change in record-only mode, then the same change after the switch to enforce, held. Both records and the config record are quoted.
+- **Evidence.** clearance#270 and clearance#277 merged 2026-12-05. Not yet run in the window.
 - **Rollout.** Clearance release.
 - **User steps.** None.
 
 ### OS-4 · OpenShift, OpenShift AI and GPU kinds
-<!-- pkg status=proposal wave=OS -->
+<!-- pkg status=built wave=OS -->
 
 Model: sonnet. Part of [the OS series](#work-packages-os). The kinds are built-in data now, because SDK-2's packs are not built. SDK-6 later moves them into a first-party pack with the rest of the Argo CD kinds.
 
@@ -3278,11 +3281,12 @@ Model: sonnet. Part of [the OS series](#work-packages-os). The kinds are built-i
   - CI: the two `ClusterPolicy` kinds get their own classes (negative).
   - CI: a `storageUri` change's reason names the old and new values.
   - Live, test cluster with the KServe CRDs: an InferenceService `storageUri` change synced by OpenShift GitOps is held at tier 2 with that reason, and an SCC change is held at tier 3 for the tier-3 approvers (records quoted).
+- **Evidence.** clearance#269 merged 2026-12-05. Window on 0.68.2 (2026-12-12): skipped, the cluster has no KServe CRDs.
 - **Rollout.** Clearance release. The new class and setting are additions to the published contract; the architect records them in the consumer contract.
 - **User steps.** None.
 
 ### OS-5 · The Argo CD gate on OpenShift GitOps
-<!-- pkg status=proposal wave=OS depends=OS-1,OS-2 -->
+<!-- pkg status=built wave=OS depends=OS-1,OS-2 -->
 
 Model: sonnet. Part of [the OS series](#work-packages-os).
 
@@ -3298,11 +3302,12 @@ Model: sonnet. Part of [the OS series](#work-packages-os).
   - CI: the plugin image passes its tests running as a random UID with group 0.
   - Live, test cluster: an Application on OpenShift GitOps renders through the plugin. Its change is registered and held at tier 2, cleared by a person in the web UI signed in through OIDC, then synced and admitted (record ids quoted). `doctor` is green.
   - Negative, live: an object whose rendered stamp was edited by hand is refused in Deny (quoted).
+- **Evidence.** clearance#272 merged 2026-12-05. Live check not passed: I-110 is open and its fix is CF-30.
 - **Rollout.** Clearance release.
 - **User steps.** None beyond the test cluster.
 
 ### OS-6 · The OpenShift install guide, written by installing
-<!-- pkg status=proposal wave=OS depends=OS-1,OS-2,OS-5,OS-3,OS-4,OS-13 -->
+<!-- pkg status=built wave=OS depends=OS-1,OS-2,OS-5,OS-3,OS-4,OS-13 -->
 
 Model: sonnet for the docs; the managing agent runs the install itself. Part of [the OS series](#work-packages-os).
 
@@ -3322,11 +3327,12 @@ Model: sonnet for the docs; the managing agent runs the install itself. Part of 
 - **Done when.**
   - The wave gate (see [the OS series](#work-packages-os)) passes on a test cluster installed from the guide alone, with the evidence quoted in the PR.
   - A reader who has not seen Clearance could follow it: the managing agent gives it to a fresh subagent with no other context, which reports every step it could not follow, and each one is fixed.
+- **Evidence.** clearance#276 merged 2026-12-05. No window result.
 - **Rollout.** Docs only.
 - **User steps.** Reset the test cluster for the from-scratch run, if the managing agent cannot.
 
 ### OS-7 · Mirror-ready charts, and images that verify offline
-<!-- pkg status=proposal wave=OS depends=OS-1 -->
+<!-- pkg status=built wave=OS depends=OS-1 -->
 
 Model: sonnet. Part of [the OS series](#work-packages-os). Builds the first half of N-12's image work; N-12 keeps `clearance mirror` and the managed-cluster readers.
 
@@ -3341,11 +3347,12 @@ Model: sonnet. Part of [the OS series](#work-packages-os). Builds the first half
   - CI: a render with `global.imageRegistry: mirror.example:5000` leaves no `ghcr.io` reference in any chart's output, including the wait image (test, negative).
   - Release: on a machine with networking off, each image of the release verifies with the published bundle and root (output quoted).
   - Live, test cluster: an install from a local mirror registry, with egress to ghcr.io blocked, comes up Running.
+- **Evidence.** clearance#273 merged 2026-12-05. Not yet run in the window.
 - **Rollout.** Clearance release.
 - **User steps.** None: no release key (A-20 a).
 
 ### OS-8 · Audit on OpenShift, through the cluster log forwarder
-<!-- pkg status=proposal wave=OS -->
+<!-- pkg status=built wave=OS -->
 
 Model: haiku for step 1, sonnet for step 2. Part of [the OS series](#work-packages-os).
 
@@ -3360,11 +3367,12 @@ Model: haiku for step 1, sonnet for step 2. Part of [the OS series](#work-packag
   - Live: a Secret change appears with the key named and no value in any record (O-3's Secret rule holds).
   - Live: with the forwarder's output stopped, the coverage route reports a blind window, not a clean one.
   - CI: a replayed batch creates no duplicate; a client without the right certificate is refused (negative).
+- **Evidence.** clearance#275 merged 2026-12-05. Not yet run in the window.
 - **Rollout.** Clearance release.
 - **User steps.** None beyond the test cluster; the managing agent installs the Logging operator's collector there.
 
 ### OS-9 · CI identities beyond GitHub: GitLab first
-<!-- pkg status=proposal wave=OS -->
+<!-- pkg status=built wave=OS -->
 
 Model: sonnet. Part of [the OS series](#work-packages-os). It lifts one of the limits C-16d names: "GitHub only for register".
 
@@ -3383,11 +3391,12 @@ Model: sonnet. Part of [the OS series](#work-packages-os). It lifts one of the l
   - CI: today's GitHub configuration authenticates exactly as before (table test).
   - Live, if the owner provides a GitLab project: its pipeline registers against the test cluster's core. Otherwise this check is stated as not run.
 - **Not in this package.** GitLab merge-request status checks (the Later row of the OS wave).
+- **Evidence.** clearance#271 merged 2026-12-05. Not yet run in the window.
 - **Rollout.** Clearance release. The configuration and the new principal form are public contract; the architect records them in the consumer contract.
 - **User steps.** Optional: a GitLab project for the live check.
 
 ### OS-10 · Product-neutral observe-k8s defaults
-<!-- pkg status=proposal wave=OS -->
+<!-- pkg status=built wave=OS -->
 
 Model: sonnet. Part of [the OS series](#work-packages-os). Finishes, for observation, what N-7 does for names.
 
@@ -3403,6 +3412,7 @@ Model: sonnet. Part of [the OS series](#work-packages-os). Finishes, for observa
   - CI: adding `hangar` to a default fails the boundary test (negative).
   - Hangar's render is unchanged once Apron sets its values (diff, from the Hangar side).
   - Live, test cluster: with the OpenShift GitOps controller's identity set, its writes for tracked Applications are attributed, not out-of-band.
+- **Evidence.** clearance#350 merged 2026-12-11.
 - **Rollout.** Apron's PR first (Hangar), then the Clearance release.
 - **User steps.** None.
 
@@ -3425,7 +3435,7 @@ Model: haiku for the inventory, sonnet for the build. Part of [the OS series](#w
 - **User steps.** Provide the artefacts, and confirm that their licence allows using them as test fixtures.
 
 ### OS-12 · App and release labels as values, not Hangar's names
-<!-- pkg status=proposal wave=OS -->
+<!-- pkg status=built wave=OS -->
 
 Model: sonnet. Part of [the OS series](#work-packages-os). Added 2026-12-05 (architect board A-22 a) from the boundary audit's finding B-3. The `clearance.hangar.io` names are N-7's; this card covers the plain `hangar.io/*` labels N-7 does not.
 
@@ -3442,11 +3452,12 @@ Model: sonnet. Part of [the OS series](#work-packages-os). Added 2026-12-05 (arc
   - CI: a `hangar.io` literal added under `providers/argocd` fails the boundary test (negative).
   - Hangar's records are unchanged after Apron sets the values (checked from the Hangar side).
   - Live, test cluster: an Application on OpenShift GitOps with the labels the owner chooses records them as app and environment (record quoted).
+- **Evidence.** clearance#291 merged 2026-12-06.
 - **Rollout.** Apron's values first (Hangar), then the Clearance release. Chart values are public contract; the architect records them in the consumer contract.
 - **User steps.** None.
 
 ### OS-13 · A group directory from a file, for installs without Backstage
-<!-- pkg status=proposal wave=OS -->
+<!-- pkg status=built wave=OS -->
 
 Model: sonnet. Part of [the OS series](#work-packages-os). Added 2026-12-05 (architect board A-23 c, from the manager's M-19 blocker 3). A directory that reads groups from people's ID tokens is the later second half of A-23 c (see Later, above).
 
@@ -3465,5 +3476,6 @@ Model: sonnet. Part of [the OS series](#work-packages-os). Added 2026-12-05 (arc
   - CI: a changed file is picked up without restart and writes one config record with the new hash; an invalid change keeps the last good file and writes no record (negative).
   - CI: the gate's approver-rule tests pass with the file directory in place of the Backstage fake.
   - Live, test cluster, enforce mode: a tier-2 change is cleared by a member of the app's owner group named in the file, and a person in no group is refused (records quoted).
+- **Evidence.** clearance#278 merged 2026-12-05. Not yet run in the window.
 - **Rollout.** Clearance release. The setting, the chart values and the file schema are public contract; the architect records them in the consumer contract.
 - **User steps.** The owner names the test cluster's approvers for the directory file.
