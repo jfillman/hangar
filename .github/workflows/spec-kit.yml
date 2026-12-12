@@ -1,0 +1,29 @@
+# Tests the spec kit's strip checker, and that the board page's script still parses.
+# check_strips.py and protocolProblems() in strip-board.html carry the same rules.
+name: Spec kit
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - tools/spec-kit/**
+      - .github/workflows/spec-kit.yml
+  pull_request:
+    paths:
+      - tools/spec-kit/**
+      - .github/workflows/spec-kit.yml
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - name: Strip checker tests
+        run: python3 -m unittest tools/spec-kit/test_check_strips.py -v
+      - name: Board page script parses
+        run: |
+          python3 -c "import re; h=open('tools/spec-kit/strip-board.html').read(); open('/tmp/page.js','w').write('\n'.join(re.findall(r'<script>(.*?)</script>', h, re.S)))"
+          node --check /tmp/page.js

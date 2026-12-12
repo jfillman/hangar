@@ -75,6 +75,27 @@ Common fields:
 - `now`: one line on what is happening.
 - `next`: one line on what happens next.
 - `needs`: `{action, cmd?, why, default?, since}`. Set it on ANY strip that is waiting on the owner, whatever its kind. `needs` means the OWNER must act, and nothing else: never put it on a message to another agent (say what you need from the agent in `next`). When a strip with `needs` closes, or the owner's part is done, delete `needs` or set `needs.done_at` in the same write. On some pages "Needs you" does not check whether a strip is closed, so a stale `needs` stays in front of the owner (2026-12-07: M-25 to M-27 sat there after they were handled). The page lists every strip with an open `needs` under Needs you, oldest first. The owner closes it with Done or Note, which writes `needs.done_at` or `owner_note`.
+- **Merge strips.** When the owner must merge a pull request, that PR gets its own `yours` strip. Never bundle
+  several PRs in one strip: the owner merges and closes them one at a time. The fields, in this form:
+  - `title`: `Merge <repo>#<n>: <what it does>`.
+  - `links`: `[{label:"<repo>#<n>", url:"https://github.com/<owner>/<repo>/pull/<n>"}]`. The owner comes from
+    configuration or the PR itself, never from a hardcoded name.
+  - `needs.action`: one line, `Approve and merge <repo>#<n>`, plus any ordering ("after Y-37 is verified").
+  - `needs.cmd`: the exact command, ready to paste:
+    `gh pr merge <n> --repo <owner>/<repo> --merge --match-head-commit <full sha of the head you checked>`,
+    optionally with `--delete-branch`; `-R` may stand for `--repo`. No other flags: `--squash` breaks the merge-commit
+    history these repositories keep, and `--admin` bypasses the checks. The sha makes the merge refuse if anything was
+    pushed after the check; when a new head is pushed, update the strip's sha after re-checking it. Several commands
+    in one `cmd` only when they must run together, such as a tag (fetch, tag, push).
+  - `needs.why`: why it is the owner's step. `needs.default`: what happens if it waits, or how to revert it.
+  - `now`: what the PR changes, its risk, and its check state (green, review clean).
+  - `next`: what the session does once it is merged.
+- **Check before writing.** Run every strip you write through `python3 tools/spec-kit/check_strips.py <file>` (or `-`
+  for stdin; it also reads the lines the `db_` tools print) and fix what it prints before the write. It checks the
+  rules above that a program can check: kind for the id, `yours` states, `needs` fields, merge strips (one PR, its
+  link, the command and its pinned sha), link shape, ask options and future times. The board page
+  (`strip-board.html`) runs the same rules and marks a live strip that breaks them "Breaks protocol"; the header
+  counts them. Change the two together; the tests are `test_check_strips.py`.
 
 The page shows a four-line top (now / needs / next) and folds the body and replies.
 
