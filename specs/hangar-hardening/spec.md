@@ -2,10 +2,11 @@
 title: Hangar Hardening Build Specification
 program: Hangar · platform hardening
 board: https://claude.ai/artifact/T2UG8MVL7uTmv6hX939R33
-updated: 2026-12-10
+updated: 2026-12-12
 ---
 
-Status: approved by James, 2026-12-08 (A-16 on the Hangar Architect Board).
+Status: approved by James, 2026-12-08 (A-16 on the Hangar Architect Board). SEC-9 to SEC-11 added 2026-12-12 from his
+A-28 decision (2026-12-11).
 
 This spec closes the security gaps and the operational blind spots left after the Clearance and Autopilot build. Most
 of the work is small: a few policy and chart fixes, turning on TLS that is already built, and proving live a set of
@@ -347,6 +348,87 @@ separately, so a new app chart on an old catalog breaks outcome and rollback run
 - **Evidence.**
   - previousURL already existed (A-19). apron#353 (https://github.com/jfillman/apron/pull/353) adds the test that the previous URL is refused once dropped. The Clearance agent's exception scan pins only the current URL; Clearance tracks that change, and the step 5c URL move on an enforcing cluster waits for it.
 
+### SEC-9 · Autopilot trusts a named CA for its Clearance URLs
+<!-- pkg status=not-started wave=H2 -->
+
+- **Repos.** `autopilot`.
+- **Depends on.** None. Decided by James on 2026-12-11 (A-28 a on the Hangar Architect Board): each product states
+  how it trusts a private CA, as Clearance (`CLEARANCE_CA_FILE`) and Autopilot's own key-set client
+  (`AUTOPILOT_JWKS_CA_FILE`) already do.
+- **Build.**
+  - Add an optional `CLEARANCE_CA_FILE` to the Go gateway: a PEM file of extra CA certificates, added to the system
+    roots (not replacing them), trusted by every HTTP client that calls `CLEARANCE_CORE_URL` or `CLEARANCE_API_URL`,
+    in both `serve` and `api`. Behave like `AUTOPILOT_JWKS_CA_FILE` in
+    `gateway/cmd/autopilot-gateway/authconfig.go`: a missing, unreadable or certificate-free file is a configuration
+    error at start; unset changes nothing.
+  - The core is called through Clearance's published client (`github.com/jfillman/clearance/client`, see
+    `gateway/go.mod`). If that client cannot take a caller-supplied `http.Client` or TLS configuration at the pinned
+    version, stop and ask on a `needs-architect` issue. Do not copy or fork the client.
+  - List the variable in `gateway/envtable.json` and `docs/admin/go-gateway-env.md`, and add a CHANGELOG entry: a new
+    optional setting, so a minor release.
+  - If any Python process in Autopilot still calls these URLs, it honours the same variable. If none does, say so in
+    the PR.
+- **Done when.**
+  - A test serves the core URL and the API URL over https with a certificate from a throwaway test CA. Each call is
+    refused without `CLEARANCE_CA_FILE`, and accepted with it.
+  - A test shows a certificate from the system roots is still trusted with the variable set.
+  - A test shows the start-up error for an unreadable or empty file.
+  - The gateway's tests and the env-table check pass.
+- **Rollout.** An Autopilot release; Apron pins it in SEC-11.
+- **User steps.** Merge the PR and cut the Autopilot release.
+- **Evidence.**
+
+### SEC-10 · Glidepath's catalog trusts a named CA for its Clearance URL
+<!-- pkg status=not-started wave=H2 -->
+
+- **Repos.** `glidepath`.
+- **Depends on.** None. Decided by James on 2026-12-11 (A-28 a).
+- **Build.**
+  - Add `agentGates.clearanceCAConfigMap` (default empty) and `agentGates.clearanceCAKey` (default `ca.crt`) to the
+    `glidepath-catalog` chart. The value names a ConfigMap present in every app's `-cicd` namespace. Apron's
+    trust-manager Bundle is such a ConfigMap, because it targets all namespaces.
+  - When it is set, every catalog Task and StepAction that calls `agentGates.clearanceUrl`, and so `CLEARANCE_URL`,
+    mounts the ConfigMap read-only and gives the file to those curl calls with `--cacert`. Today these are
+    `clearance-gate`, `agent-definitions`, `agent-release`, `classify-change` and the `lib/protection.sh` and
+    `lib/release-source.sh` helpers; grep for `CLEARANCE_URL` to find them all. Calls to other hosts keep the
+    system roots.
+  - Unset, the rendered catalog is unchanged.
+  - Document both values in the chart's values file and the admin docs.
+- **Done when.**
+  - `helm template` with the value unset is byte-identical to `main`.
+  - With the value set, every Clearance-calling Task and StepAction has the volume and mount, and no other does.
+  - A test runs one of the curl calls against an https server with a test-CA certificate, and it succeeds only with
+    the file.
+  - `catalog-ci` passes.
+- **Rollout.** A Glidepath release; Apron pins it in SEC-11.
+- **User steps.** Merge the PR and cut the Glidepath release.
+- **Evidence.**
+
+### SEC-11 · Apron defaults Autopilot and Glidepath to https Clearance URLs
+<!-- pkg status=not-started wave=H2 -->
+
+- **Repos.** `apron`.
+- **Depends on.** SEC-9 and SEC-10 released, and SEC-3c. Changing a default is a public contract change, which James
+  approved for these components on 2026-12-10 (A-26 a) and 2026-12-11 (A-28 a).
+- **Build.**
+  - Pin the Autopilot and Glidepath releases that carry SEC-9 and SEC-10.
+  - Where `clearance.tls.enabled` is true, which is the default after SEC-3c:
+    - Default the gateway's and read API's `CLEARANCE_CORE_URL` and `CLEARANCE_API_URL` to the https 8443 URLs.
+    - Mount the cluster CA ConfigMap as `CLEARANCE_CA_FILE`, replacing SEC-3c's opt-in `SSL_CERT_FILE` mount.
+    - Drop the http allowance (`CLEARANCE_API_ALLOW_HTTP`).
+    - Default the Glidepath catalog's `agentGates.clearanceUrl` to https, with `agentGates.clearanceCAConfigMap` set
+      to the cluster CA's ConfigMap.
+  - Keep `autopilot.gateway.clearanceCoreURL`, `clearanceApiURL` and `clearanceCAConfigMap` as overrides.
+  - The release notes name each default change and the values that restore http.
+- **Done when.**
+  - `bash tests/run.sh` passes, and a default render has no `http://` Clearance URL anywhere. This completes SEC-3c's
+    own check, which SEC-3c met for Clearance's clients only.
+  - On hangar-dev, the Autopilot gateway and one gated pipeline run reach Clearance on 8443, shown by the core's
+    connection log or a NetworkPolicy log.
+- **Rollout.** Apron release, then the hangar-dev render, then the hangar-prod render.
+- **User steps.** Merge the Apron PR and the two lab render PRs.
+- **Evidence.**
+
 ## Work packages, OPS-series: operations {#work-packages-ops}
 
 Each card here comes from a failure seen in the lab that stalled something without telling anyone.
@@ -565,13 +647,13 @@ and the alert, which need James's approvals and the lab. H3 is the one card that
 | Wave | Packages | Starts when | Gate at the end |
 | --- | --- | --- | --- |
 | H1 | SEC-1, SEC-5a, SEC-5b, SEC-6, OPS-1, OPS-3, OPS-4, OPS-5, CON-1, VER-1, VER-2 | The spec is approved | Apron, glidepath and airframe releases carry H1. The lab renders are merged. VER-1 and VER-2 have every item passed or reopened. |
-| H2 | SEC-3, SEC-7, SEC-8, SEC-2, OPS-2, CON-2 | H1's apron release is in the lab | On both lab clusters, no Clearance or people-dex link uses plain http. A test expiry raised the alert. Autopilot has no rule tables. |
+| H2 | SEC-3, SEC-7, SEC-8, SEC-2, SEC-9, SEC-10, SEC-11, OPS-2, CON-2 | H1's apron release is in the lab | On both lab clusters, no Clearance or people-dex link uses plain http. A test expiry raised the alert. Autopilot has no rule tables. |
 | H3 | SEC-4 | Q1 decided | On hangar-dev, Dex's admin API refuses a client without a certificate, and Dex components still reconcile. |
 
 **Parallel tracks.** SEC and OPS run side by side in apron, one PR each, so they conflict only in tests. CON runs in
 airframe, then autopilot. VER is read-only and can start on day one.
 
-**Critical path.** SEC-3a steps 1 to 3, then SEC-7, then SEC-3a step 7 and SEC-2 on hangar-dev, then the same on hangar-prod, then SEC-8 and SEC-3c.
+**Critical path.** SEC-3a steps 1 to 3, then SEC-7, then SEC-3a step 7 and SEC-2 on hangar-dev, then the same on hangar-prod, then SEC-8 and SEC-3c. SEC-9 and SEC-10 run in parallel with all of that; SEC-11 comes last.
 
 ## Cross-cutting rules {#cross-cutting-rules}
 
