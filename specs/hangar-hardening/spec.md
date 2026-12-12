@@ -139,7 +139,7 @@ on TLS that is already built. SEC-4 is the only new design work.
   - hangar-dev: its break-glass policy is the Kyverno copy, so apron#349 (merge ae4d74b) changed `templates/30-policy/kyverno-policies/tower-breakglass.yaml` to use `variables.addedEphemeral` and added a parity test over both copies (7/7; 5/7 against the old file). The full suite passed (1918) and apron's test, fresh-cluster and install-checks workflows are green on main at ae4d74b. Rendered to hangar-dev as gitops-hangar-dev#232 (353cd77). At 01:36Z on 2026-12-09 hangar-dev's ValidatingPolicy `tower-breakglass-debug-container` and its VAP had no `object.spec.ephemeralContainers.all` checks left (live read by the manager); the rendered file at gitops-hangar-dev main has none either.
 
 ### SEC-2 · people-dex signing keys over https on the lab clusters
-<!-- pkg status=not-started wave=H2 -->
+<!-- pkg status=in-progress wave=H2 -->
 
 - **Repos.** `gitops-hangar-dev`, `gitops-hangar-prod`. These are cluster.yaml changes rendered with apron; there is
   no apron code change.
@@ -156,6 +156,7 @@ on TLS that is already built. SEC-4 is the only new design work.
 - **Rollout.** hangar-dev first, a day's soak, then hangar-prod.
 - **User steps.** Approve and merge each PR. Do the sign-in check.
 - **Evidence.**
+  - 2026-12-12: the Repos line above proved incomplete: part 1 (`peopleTls`, `peopleTlsClusterCA`) is cluster.yaml only and is live on hangar-dev, but the core and the read API fetch the keys through the shared `oidc.jwksURL`, which needed an apron change: apron#371 merged (https://github.com/jfillman/apron/pull/371), part 2, rendered only while Slack is off (M-50). hangar-dev keeps Slack on, so part 2 waits on CF-22 there. No hangar-prod render yet. The sign-in and refused-fetch checks are not yet observed.
 
 ### SEC-3 · Clearance over https on the lab clusters, then https by default
 <!-- pkg status=in-progress wave=H2 -->
@@ -187,7 +188,7 @@ on TLS that is already built. SEC-4 is the only new design work.
   - SEC-3a steps 1-3 live on hangar-dev (gitops-hangar-dev#234, https://github.com/jfillman/gitops-hangar-dev/pull/234): CA Bundle in every namespace, core and API on 8443 verified with the CA, 8080 still on. Step 4: apron#357 (https://github.com/jfillman/apron/pull/357) adds the CA and https URL settings for the audit collectors and the agent; gitops-hangar-dev#236 (https://github.com/jfillman/gitops-hangar-dev/pull/236) merged.
 
 ### SEC-4 · Airframe Dex gRPC admin API requires a client certificate
-<!-- pkg status=not-started wave=H3 -->
+<!-- pkg status=in-progress wave=H3 -->
 
 - **Repos.** `airframe`.
 - **Depends on.** None. Q1 was decided on 2026-12-08 (A-17 a): a cert-manager Certificate for the function, mounted
@@ -210,6 +211,7 @@ on TLS that is already built. SEC-4 is the only new design work.
 - **Rollout.** Airframe release, then the catalog pin in apron, then the lab.
 - **User steps.** None.
 - **Evidence.**
+  - 2026-12-12: airframe#161 (TLS and client certificate on Dex's gRPC API), function-dex v0.1.13, apron#367 and apron#377 (the client certificate in its own app) merged; apron#376 (Dex turns the cluster CA on, A-30) is in the merge queue. The hangar-dev reconcile and grpcurl refusal checks are not yet observed.
 
 ### SEC-5 · pipeline-runner reads ConfigMaps only
 <!-- pkg status=superseded wave=H1 -->
@@ -329,6 +331,7 @@ separately, so a new app chart on an old catalog breaks outcome and rollback run
 - **User steps.** Merge the renders.
 - **Evidence.**
   - apron#354 merged (https://github.com/jfillman/apron/pull/354): https listeners on the gateway, a gateway certificate from the cluster CA, and clusterCA.trustedCAs for the calling cluster. The pinned Traefik v3.7.6 supports BackendTLSPolicy. Live check pending.
+  - 2026-12-12: gitops-hangar-prod#97 merged (https://github.com/jfillman/gitops-hangar-prod/pull/97); Argo synced a4c6229. hangar-prod's agent, grant-expiry, observe and publisher call the core over https with the cluster CA: 0 x509 errors in 20 minutes, the publisher printed `published 3 targets`, the agent took its lease. A gated change cleared end to end on 8443 is not yet observed.
 
 ### SEC-8 · Wait Jobs accept the previous Clearance URL for one release
 <!-- pkg status=built wave=H2 -->
@@ -349,7 +352,7 @@ separately, so a new app chart on an old catalog breaks outcome and rollback run
   - previousURL already existed (A-19). apron#353 (https://github.com/jfillman/apron/pull/353) adds the test that the previous URL is refused once dropped. The Clearance agent's exception scan pins only the current URL; Clearance tracks that change, and the step 5c URL move on an enforcing cluster waits for it.
 
 ### SEC-9 · Autopilot trusts a named CA for its Clearance URLs
-<!-- pkg status=not-started wave=H2 -->
+<!-- pkg status=done wave=H2 -->
 
 - **Repos.** `autopilot`.
 - **Depends on.** None. Decided by James on 2026-12-11 (A-28 a on the Hangar Architect Board): each product states
@@ -377,9 +380,10 @@ separately, so a new app chart on an old catalog breaks outcome and rollback run
 - **Rollout.** An Autopilot release; Apron pins it in SEC-11.
 - **User steps.** Merge the PR and cut the Autopilot release.
 - **Evidence.**
+  - 2026-12-12: autopilot#134 merged (https://github.com/jfillman/autopilot/pull/134, 2f7e2e1). Tests cover refused without the file, accepted with it, system roots kept, and the start-up errors; all checks green. Released as gateway-v0.11.0 and gateway-go-v0.7.0.
 
 ### SEC-10 · Glidepath's catalog trusts a named CA for its Clearance URL
-<!-- pkg status=not-started wave=H2 -->
+<!-- pkg status=built wave=H2 -->
 
 - **Repos.** `glidepath`.
 - **Depends on.** None. Decided by James on 2026-12-11 (A-28 a).
@@ -403,9 +407,11 @@ separately, so a new app chart on an old catalog breaks outcome and rollback run
 - **Rollout.** A Glidepath release; Apron pins it in SEC-11.
 - **User steps.** Merge the PR and cut the Glidepath release.
 - **Evidence.**
+  - 2026-12-12: glidepath#327 merged (https://github.com/jfillman/glidepath/pull/327, a1366fa); catalog-ci green on it, and it runs `charts/glidepath-catalog/tests/clearance_ca_test.py`: `test_set_mounts_exactly_the_clearance_callers` and `test_every_clearance_curl_has_the_file_and_no_other_does` (item 2) and `test_curl_trusts_the_ca_only_with_the_file` (item 3). Item 1 is covered only by `test_unset_renders_no_trace`; a byte-identical `helm template` against the previous main is not recorded yet.
+  - Release: Glidepath cuts no catalog release tags; Apron pins `versions.glidepath: main`, so the merge is what SEC-11 picks up. The Rollout and User-steps lines assumed a release; that difference is raised with the architect rather than counted as met.
 
 ### SEC-11 · Apron defaults Autopilot and Glidepath to https Clearance URLs
-<!-- pkg status=not-started wave=H2 -->
+<!-- pkg status=review wave=H2 -->
 
 - **Repos.** `apron`.
 - **Depends on.** SEC-9 and SEC-10 released, and SEC-3c. Changing a default is a public contract change, which James
@@ -428,6 +434,7 @@ separately, so a new app chart on an old catalog breaks outcome and rollback run
 - **Rollout.** Apron release, then the hangar-dev render, then the hangar-prod render.
 - **User steps.** Merge the Apron PR and the two lab render PRs.
 - **Evidence.**
+  - 2026-12-12: apron#380 open (https://github.com/jfillman/apron/pull/380): https 8443 defaults with `hangar-cluster-ca`; `bash tests/run.sh` passes and a default render has no `http://` Clearance URL. Review fix in progress: a check.py floor of gateway-go-v0.7.0.
 
 ## Work packages, OPS-series: operations {#work-packages-ops}
 
@@ -523,6 +530,7 @@ Each card here comes from a failure seen in the lab that stalled something witho
 - **User steps.** None.
 - **Evidence.**
   - 2026-12-10: apron#343 merged (https://github.com/jfillman/apron/pull/343). Not yet done: the three runs cited for step 6b (https://github.com/jfillman/apron/actions/runs/48017855851, https://github.com/jfillman/apron/actions/runs/48030347274, https://github.com/jfillman/apron/actions/runs/48042859774) each ended in failure overall, because the step 6 gate timed out with other apps still failing. The done condition (three runs in a row with `glidepath-catalog` Synced and `cdevents-broker-auth` Available) is not yet shown.
+  - 2026-12-12 (I-8): apron#377 and apron#378 merged; apron#373 (timeouts and port retry) and apron#379 (slim fresh-cluster profile) in the merge queue. Three dispatched runs on #379 succeeded: https://github.com/jfillman/apron/actions/runs/48980018500, https://github.com/jfillman/apron/actions/runs/48980041517, https://github.com/jfillman/apron/actions/runs/48986492562.
 
 ### OPS-5 · Promote retries a transient broker failure
 <!-- pkg status=done wave=H1 -->
