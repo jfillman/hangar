@@ -414,7 +414,7 @@ separately, so a new app chart on an old catalog breaks outcome and rollback run
   - Release: Glidepath cuts no catalog release tags; Apron pins `versions.glidepath: main`, so the merge is what SEC-11 picks up. The Rollout and User-steps lines were amended to match (M-62 a).
 
 ### SEC-11 · Apron defaults Autopilot and Glidepath to https Clearance URLs
-<!-- pkg status=review wave=H2 -->
+<!-- pkg status=done wave=H2 -->
 
 - **Repos.** `apron`.
 - **Depends on.** SEC-9 released, SEC-10 merged to glidepath `main`, and SEC-3c. Changing a default is a public contract change, which James
@@ -438,7 +438,7 @@ separately, so a new app chart on an old catalog breaks outcome and rollback run
 - **User steps.** Merge the Apron PR and the two lab render PRs.
 - **Evidence.**
   - 2026-12-12: apron#380 open (https://github.com/jfillman/apron/pull/380): https 8443 defaults with `hangar-cluster-ca`; `bash tests/run.sh` passes and a default render has no `http://` Clearance URL. Review fix in progress: a check.py floor of gateway-go-v0.7.0.
-  - 2026-12-13, live on the dev lab cluster. Gated pipeline run: a probe PR on the flight-api gitops repo (closed unmerged; https://github.com/jfillman/gitops-flight-api/pull/63) ran `clearance-gate`. Its register step used `https://clearance-core.clearance-system.svc:8443`, and the core logged `POST /v1/clearances` 200 from the gate's own account (tier 0, cleared by policy). Gateway: its `CLEARANCE_CORE_URL` is the https 8443 URL with no http allowance, and its start-up publish to the core succeeded. Caveat on the done-when's wording: the core's request log has no port or TLS field, and no NetworkPolicy log is enabled. The proof is the caller's configured https URL plus the core's matching 200, not a connection log. Status stays `review` until that is accepted.
+  - 2026-12-13, live on the dev lab cluster. Gated pipeline run: a probe PR on the flight-api gitops repo (closed unmerged; https://github.com/jfillman/gitops-flight-api/pull/63) ran `clearance-gate`. Its register step used `https://clearance-core.clearance-system.svc:8443`, and the core logged `POST /v1/clearances` 200 from the gate's own account (tier 0, cleared by policy). Gateway: its `CLEARANCE_CORE_URL` is the https 8443 URL with no http allowance, and its start-up publish to the core succeeded. Caveat on the done-when's wording: the core's request log has no port or TLS field, and no NetworkPolicy log is enabled. The proof is the caller's configured https URL plus the core's matching 200, not a connection log. The owner accepted this as the proof on 2026-12-13: done.
 
 ## Work packages, OPS-series: operations {#work-packages-ops}
 
