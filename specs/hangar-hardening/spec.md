@@ -515,7 +515,7 @@ Each card here comes from a failure seen in the lab that stalled something witho
   - Operator documentation, cited in the PR body: tektoncd/operator v0.81.0 `docs/TektonConfig.md`, "Additional fields as `options`" and "HorizontalPodAutoscalers" (`spec.minReplicas`, `spec.maxReplicas`). Probes are not touched because the operator ignores probe overrides.
 
 ### OPS-4 · Fresh clusters come up in sync: catalog drift and the broker deadline
-<!-- pkg status=in-progress wave=H1 -->
+<!-- pkg status=done wave=H1 -->
 
 - **Repos.** `apron`, and `glidepath` if the broker cause is in its chart. That could make two PRs; the manager
   splits the card if it does.
@@ -534,6 +534,7 @@ Each card here comes from a failure seen in the lab that stalled something witho
 - **Evidence.**
   - 2026-12-10: apron#343 merged (https://github.com/jfillman/apron/pull/343). Not yet done: the three runs cited for step 6b (https://github.com/jfillman/apron/actions/runs/48017855851, https://github.com/jfillman/apron/actions/runs/48030347274, https://github.com/jfillman/apron/actions/runs/48042859774) each ended in failure overall, because the step 6 gate timed out with other apps still failing. The done condition (three runs in a row with `glidepath-catalog` Synced and `cdevents-broker-auth` Available) is not yet shown.
   - 2026-12-12 (I-8): apron#377 and apron#378 merged; apron#373 (timeouts and port retry) and apron#379 (slim fresh-cluster profile) in the merge queue. Three dispatched runs on #379 succeeded: https://github.com/jfillman/apron/actions/runs/48980018500, https://github.com/jfillman/apron/actions/runs/48980041517, https://github.com/jfillman/apron/actions/runs/48986492562.
+  - 2026-12-13 (I-8 closed): done. Three full fresh-cluster runs in a row on main since the fix set, each with every step of both jobs passing (the positive run ends with every app Synced and Healthy, `glidepath-catalog` and `cdevents-broker-auth` included): the nightly runs https://github.com/jfillman/apron/actions/runs/49020389591 and https://github.com/jfillman/apron/actions/runs/49153778294, and the dispatched run https://github.com/jfillman/apron/actions/runs/49159259814. Runs that skipped the positive job (path filter) are not counted.
 
 ### OPS-5 · Promote retries a transient broker failure
 <!-- pkg status=done wave=H1 -->
@@ -578,7 +579,7 @@ series makes Airframe publish them, so that autopilot no longer copies them.
   - Approval: the PR body states that the owner approved the contract change (A-1 option a). That record is on the architect board, which was not read here.
 
 ### CON-2 · Autopilot reads Airframe's rules from the contract
-<!-- pkg status=in-progress wave=H2 -->
+<!-- pkg status=done wave=H2 -->
 
 - **Repos.** `autopilot`.
 - **Depends on.** CON-1 released.
@@ -592,6 +593,7 @@ series makes Airframe publish them, so that autopilot no longer copies them.
 - **Evidence.**
 - apron#345 merged (a5bb2e0): gateway-v0.10.0 pin; the gateway image lines are fixed after drifting at v0.9.1.
   - This is the release pin only. Still to record: the `AF_RULES` tables replaced by contract reads in both languages (this card depends on CON-1 released).
+  - 2026-12-13: done. autopilot#132 (https://github.com/jfillman/autopilot/pull/132) replaced both tables with reads of the contract's `rules` (Python `airframe_tools.py`, Go `capabilities.go`), bumped the vendored contract and replaced the drift test with one that fails if the contract has no `rules`. Its pytest and Go gates (`go test -race ./...`) passed. `git grep AF_RULES` on main finds only the changelog line. The dev lab cluster runs the gateway release that contains the change (gateway-go-v0.7.0); the prod lab cluster runs no gateway. Not checked: a live `airframe.explain` call, which needs an authenticated client.
 
 ## Work packages, VER-series: verification {#work-packages-ver}
 
