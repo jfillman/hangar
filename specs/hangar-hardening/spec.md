@@ -438,6 +438,7 @@ separately, so a new app chart on an old catalog breaks outcome and rollback run
 - **User steps.** Merge the Apron PR and the two lab render PRs.
 - **Evidence.**
   - 2026-12-12: apron#380 open (https://github.com/jfillman/apron/pull/380): https 8443 defaults with `hangar-cluster-ca`; `bash tests/run.sh` passes and a default render has no `http://` Clearance URL. Review fix in progress: a check.py floor of gateway-go-v0.7.0.
+  - 2026-12-13, live on the dev lab cluster. Gated pipeline run: a probe PR on the flight-api gitops repo (closed unmerged; https://github.com/jfillman/gitops-flight-api/pull/63) ran `clearance-gate`. Its register step used `https://clearance-core.clearance-system.svc:8443`, and the core logged `POST /v1/clearances` 200 from the gate's own account (tier 0, cleared by policy). Gateway: its `CLEARANCE_CORE_URL` is the https 8443 URL with no http allowance, and its start-up publish to the core succeeded. Caveat on the done-when's wording: the core's request log has no port or TLS field, and no NetworkPolicy log is enabled. The proof is the caller's configured https URL plus the core's matching 200, not a connection log. Status stays `review` until that is accepted.
 
 ## Work packages, OPS-series: operations {#work-packages-ops}
 
@@ -651,6 +652,9 @@ record on the board's log.
   - I-40: PASS live (2026-12-10). All three protected-resource metadata paths return 200 with JSON on the gateway's http listener.
   - I-79: the rollout-order hook ran on 2026-12-10 but hit its deadline because the Clearance agent was crash-looping under node load; to re-check.
   - Pending: I-21 (no Backstage release PR yet), W-27 (no test stage or credential rotation yet; the CI-namespace Secret is kept by a Crossplane Object), I-79 re-check, and the W-61 M-6 Tower views.
+  - I-79: PASS (2026-12-10, about 21:19 UTC): the rollout-order hook completed and cleaned up.
+  - W-61 M-6: PASS (2026-12-13), checked in Tower by the owner. The Ops Wall shows no "cluster is not registered" item. Airspace's Cluster chips list both lab clusters. The flight-api Environments tab shows no unregistered-cluster note. Add environment's Cluster picker offers the registered upper cluster.
+  - Still pending: I-21 and W-27.
 
 ## Sequencing {#sequencing}
 
