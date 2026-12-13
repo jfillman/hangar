@@ -159,7 +159,8 @@ architect and every build manager.
 - **Exceptions are the owner's.** When there is a strong case for running longer (a release or a live window half done,
   where stopping would cost more than a handoff), raise an `A` strip before the 22 h mark: the case, what stopping now
   would lose, and the new end time (at most 24 h more per ask). With no answer, the session wraps up on time. A yes is
-  recorded on the strip and `session_ends` is moved.
+  recorded on the strip, `session_ends` is moved, and the wrap-up cron is replaced with one at the new
+  `session_ends` minus 2 h.
 
 ## Who works a board
 
