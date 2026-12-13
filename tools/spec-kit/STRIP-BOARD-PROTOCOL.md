@@ -31,7 +31,7 @@ Collections:
 - `strips`: one document per strip; the doc id is the strip id. It holds open and recently closed strips only.
 - `meta/index`: `{open:[{id, kind, state, p, title, needs?:true}], closed:[{id, at}], updated}`. `open` has one entry per strip that is not closed, about 20 tokens each. `closed` lists strips that have closed but are not yet archived, with the time they closed. Update it in the same batch as any write that opens or closes a strip, or changes its state, priority, title or whether it needs the owner. The page does not read it; it exists so that a session does not have to list `strips`.
 - `archive`: closed strips older than about 7 days. Move them with a batch that sets the strip in `archive` and deletes it from `strips`, adding `archived: <iso>`. The page lazy-loads them in its Archive tab.
-- `meta/board`: `{program, focus (one sentence), updated, session, protocol: 4}`. `session` is set to "none (unwatched)" when no session owns the board. A session that stops writes a handoff file first and names its path in `session`.
+- `meta/board`: `{program, focus (one sentence), updated, session, session_started, session_ends, protocol: 4}`. `session` is set to "none (unwatched)" when no session owns the board. A session that stops writes a handoff file first and names its path in `session`.
 - `events`: the wake feed. The page writes one document per owner write (answer, done, note, needs-done, needs-note or new-strip) as `{at, strip, what, by:"owner"}`. An agent writes one too whenever it writes something on this board that the board's own session must act on: `{at, strip, what:"message"|"reply", by:"<who>"}`. Read it with `db_query` `where at > <last seen>`, `orderBy at`. Never list it: it only grows.
 - `meta/board` also carries the status line:
   - `heartbeat`: real UTC, written on every check.
@@ -101,7 +101,7 @@ The page shows a four-line top (now / needs / next) and folds the body and repli
 
 ## Agent loop (cost rules)
 
-1. **Session start.** `get` `meta/board` and `meta/index`, and query `events` since the last one you saw (keep its `at` in memory or a scratchpad file). Do NOT list `strips`. Say in one line how many items need the owner (the index entries with `needs`). Set `meta/board.session` and `meta/board.protocol`.
+1. **Session start.** `get` `meta/board` and `meta/index`, and query `events` since the last one you saw (keep its `at` in memory or a scratchpad file). Do NOT list `strips`. Say in one line how many items need the owner (the index entries with `needs`). Set `meta/board.session`, `meta/board.protocol`, `session_started` and `session_ends`, and create the wrap-up cron (see "Session lifetime: 24 hours").
    - `get` a strip only when you are about to act on it.
    - **Clean the index first** if `open` has more than about 40 entries, or holds strips that are plainly finished. Close finished strips: work merged and recorded in `plan`, messages handled, issues fixed. Move closed strips older than 7 days to `archive`. Each strip costs one `get` and one write, which is paid once. An index that stays dirty is paid for on every read.
    - If `meta/index` is missing, or an id in it does not resolve, rebuild it once: `db_query` `strips` `where state not-in [done, closed, withdrawn, verified, fixed, accepted]`, then write `open` from the results.
@@ -139,6 +139,27 @@ NEXT: <one line>
 ## Specs
 
 Specs use the Spec Sheet format (assets/SPEC-FORMAT.md and build_spec.py). Keep one `spec.md` per work package: split a spec that grows past about 400 lines, so a session reads only the package it is on.
+
+## Session lifetime: 24 hours
+
+Added 2026-12-13 by the owner. It applies to every session that works a board: the Clearance architect, the Hangar
+architect and every build manager.
+
+- **A session does its job and ends within 24 hours of its start.** Work that takes longer passes to the next session
+  through the handoff file, not by keeping a session open. The next session starts from the handoff, memory and the
+  board, which is what they are for.
+- **At start,** write `session_started` (real UTC) and `session_ends` (start + 24 h) into `meta/board`, and create a
+  one-shot session-only cron at start + 22 h whose prompt is "wrap up this session". In a session without cron,
+  compare the time with `session_ends` at the start of every turn.
+- **Wrapping up** (by start + 24 h at the latest): finish or park the work in hand; write nothing new that the session
+  cannot see through; bring strips, `meta/index` and `meta/board` up to date; write the handoff file (where it stopped,
+  what is owed, in order, and the facts the next session should not re-derive) and name its path in
+  `meta/board.session`; commit memory where the session is allowed to; delete its own crons; tell the owner in at most
+  six lines what was done, what waits on him and what the next session picks up first.
+- **Exceptions are the owner's.** When there is a strong case for running longer (a release or a live window half done,
+  where stopping would cost more than a handoff), raise an `A` strip before the 22 h mark: the case, what stopping now
+  would lose, and the new end time (at most 24 h more per ask). With no answer, the session wraps up on time. A yes is
+  recorded on the strip and `session_ends` is moved.
 
 ## Who works a board
 
