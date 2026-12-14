@@ -491,6 +491,7 @@ Each card here comes from a failure seen in the lab that stalled something witho
 - **User steps.** None beyond merging the renders.
 - **Evidence.**
   - apron#356 merged (https://github.com/jfillman/apron/pull/356): ArgoCDSyncFailed fires when an Application's last sync has failed for over an hour; promtool test in CI; 'A held change' section in docs/sync-policies.md. Q2: the alert path runs on hangar-dev; hangar-prod has no Prometheus since 2026-12-06, so the alert cannot fire there. Live check pending.
+  - 2026-12-14: PASS on hangar-dev. A gated test change left unapproved for 24 hours ended its wait Job with "still holding after 24h0m0s; nothing was applied", and its sync failed. An hour and five minutes later Alertmanager showed ArgoCDSyncFailed active for that Application (phase Failed). Clearance logged no decision on the change. One gap remains: Alertmanager on the lab cluster sends every alert to its `null` receiver, so the alert is visible in the relay but nobody is notified.
 
 ### OPS-3 · Tekton webhook survives a pod restart
 <!-- pkg status=done wave=H1 -->
