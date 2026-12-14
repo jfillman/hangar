@@ -655,7 +655,7 @@ record on the board's log.
   - I-79: the rollout-order hook ran on 2026-12-10 but hit its deadline because the Clearance agent was crash-looping under node load; to re-check.
   - Pending: I-21 (no Backstage release PR yet), W-27 (no test stage or credential rotation yet; the CI-namespace Secret is kept by a Crossplane Object), I-79 re-check, and the W-61 M-6 Tower views.
   - I-79: PASS (2026-12-10, about 21:19 UTC): the rollout-order hook completed and cleaned up.
-  - W-61 M-6: PASS (2026-12-13), checked in Tower by the owner. The Ops Wall shows no "cluster is not registered" item. Airspace's Cluster chips list both lab clusters. The flight-api Environments tab shows no unregistered-cluster note. Add environment's Cluster picker offers the registered upper cluster.
+  - W-61 M-6: PASS (2026-12-13), checked in Tower by the owner. The Ops Wall shows no "cluster is not registered" item. Airspace's Cluster chips list both lab clusters. The flight-api Environments tab shows no unregistered-cluster note. Add environment's Cluster picker offers the registered upper cluster. Only Airspace shows both cluster names. The other three views show that the registry is their source in other ways: no unregistered-cluster warning for either cluster, and the upper cluster offered from the registry.
   - Still pending: I-21 and W-27.
 
 ## Sequencing {#sequencing}
