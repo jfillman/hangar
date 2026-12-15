@@ -333,6 +333,7 @@ separately, so a new app chart on an old catalog breaks outcome and rollback run
 - **Evidence.**
   - apron#354 merged (https://github.com/jfillman/apron/pull/354): https listeners on the gateway, a gateway certificate from the cluster CA, and clusterCA.trustedCAs for the calling cluster. The pinned Traefik v3.7.6 supports BackendTLSPolicy. Live check pending.
   - 2026-12-12: gitops-hangar-prod#97 merged (https://github.com/jfillman/gitops-hangar-prod/pull/97); Argo synced a4c6229. hangar-prod's agent, grant-expiry, observe and publisher call the core over https with the cluster CA: 0 x509 errors in 20 minutes, the publisher printed `published 3 targets`, the agent took its lease. A gated change cleared end to end on 8443 is not yet observed.
+  - 2026-12-13: gitops-flight-api#64 merged (https://github.com/jfillman/gitops-flight-api/pull/64) as a probe. hangar-prod's wait Job for flight-api-prod carried an https core URL (gateway 443, re-encrypted to 8443), the CMP registered the change over https, and hangar-dev's core logged `GET /v1/clearances/<id>/wait` 200 every 30 seconds from that Job's service account. Transport passes. The change itself did not clear: it held at tier 3, because of I-5 (the gate and the CMP render different charts) and because dev's evidence ledger cannot checkpoint, which freezes every tier-3 change (Clearance CF-33). The owner denied it, and the revert (gitops-flight-api#65) holds the same way. So the end-to-end clear in Done when waits on CF-33 and I-5.
 
 ### SEC-8 · Wait Jobs accept the previous Clearance URL for one release
 <!-- pkg status=built wave=H2 -->
@@ -414,7 +415,7 @@ separately, so a new app chart on an old catalog breaks outcome and rollback run
   - Release: Glidepath cuts no catalog release tags; Apron pins `versions.glidepath: main`, so the merge is what SEC-11 picks up. The Rollout and User-steps lines were amended to match (M-62 a).
 
 ### SEC-11 · Apron defaults Autopilot and Glidepath to https Clearance URLs
-<!-- pkg status=review wave=H2 -->
+<!-- pkg status=done wave=H2 -->
 
 - **Repos.** `apron`.
 - **Depends on.** SEC-9 released, SEC-10 merged to glidepath `main`, and SEC-3c. Changing a default is a public contract change, which James
@@ -438,6 +439,7 @@ separately, so a new app chart on an old catalog breaks outcome and rollback run
 - **User steps.** Merge the Apron PR and the two lab render PRs.
 - **Evidence.**
   - 2026-12-12: apron#380 open (https://github.com/jfillman/apron/pull/380): https 8443 defaults with `hangar-cluster-ca`; `bash tests/run.sh` passes and a default render has no `http://` Clearance URL. Review fix in progress: a check.py floor of gateway-go-v0.7.0.
+  - 2026-12-13, live on the dev lab cluster. Gated pipeline run: a probe PR on the flight-api gitops repo (closed unmerged; https://github.com/jfillman/gitops-flight-api/pull/63) ran `clearance-gate`. Its register step used `https://clearance-core.clearance-system.svc:8443`, and the core logged `POST /v1/clearances` 200 from the gate's own account (tier 0, cleared by policy). Gateway: its `CLEARANCE_CORE_URL` is the https 8443 URL with no http allowance, and its start-up publish to the core succeeded. Caveat on the done-when's wording: the core's request log has no port or TLS field, and no NetworkPolicy log is enabled. The proof is the caller's configured https URL plus the core's matching 200, not a connection log. The owner accepted this as the proof on 2026-12-13: done.
 
 ## Work packages, OPS-series: operations {#work-packages-ops}
 
@@ -489,6 +491,7 @@ Each card here comes from a failure seen in the lab that stalled something witho
 - **User steps.** None beyond merging the renders.
 - **Evidence.**
   - apron#356 merged (https://github.com/jfillman/apron/pull/356): ArgoCDSyncFailed fires when an Application's last sync has failed for over an hour; promtool test in CI; 'A held change' section in docs/sync-policies.md. Q2: the alert path runs on hangar-dev; hangar-prod has no Prometheus since 2026-12-06, so the alert cannot fire there. Live check pending.
+  - 2026-12-14: PASS on hangar-dev. A gated test change left unapproved for 24 hours ended its wait Job with "still holding after 24h0m0s; nothing was applied", and its sync failed. An hour and five minutes later Alertmanager showed ArgoCDSyncFailed active for that Application (phase Failed). Clearance logged no decision on the change. One gap remains: Alertmanager on the lab cluster sends every alert to its `null` receiver, so the alert is visible in the relay but nobody is notified.
 
 ### OPS-3 · Tekton webhook survives a pod restart
 <!-- pkg status=done wave=H1 -->
@@ -515,7 +518,7 @@ Each card here comes from a failure seen in the lab that stalled something witho
   - Operator documentation, cited in the PR body: tektoncd/operator v0.81.0 `docs/TektonConfig.md`, "Additional fields as `options`" and "HorizontalPodAutoscalers" (`spec.minReplicas`, `spec.maxReplicas`). Probes are not touched because the operator ignores probe overrides.
 
 ### OPS-4 · Fresh clusters come up in sync: catalog drift and the broker deadline
-<!-- pkg status=in-progress wave=H1 -->
+<!-- pkg status=done wave=H1 -->
 
 - **Repos.** `apron`, and `glidepath` if the broker cause is in its chart. That could make two PRs; the manager
   splits the card if it does.
@@ -534,6 +537,7 @@ Each card here comes from a failure seen in the lab that stalled something witho
 - **Evidence.**
   - 2026-12-10: apron#343 merged (https://github.com/jfillman/apron/pull/343). Not yet done: the three runs cited for step 6b (https://github.com/jfillman/apron/actions/runs/48017855851, https://github.com/jfillman/apron/actions/runs/48030347274, https://github.com/jfillman/apron/actions/runs/48042859774) each ended in failure overall, because the step 6 gate timed out with other apps still failing. The done condition (three runs in a row with `glidepath-catalog` Synced and `cdevents-broker-auth` Available) is not yet shown.
   - 2026-12-12 (I-8): apron#377 and apron#378 merged; apron#373 (timeouts and port retry) and apron#379 (slim fresh-cluster profile) in the merge queue. Three dispatched runs on #379 succeeded: https://github.com/jfillman/apron/actions/runs/48980018500, https://github.com/jfillman/apron/actions/runs/48980041517, https://github.com/jfillman/apron/actions/runs/48986492562.
+  - 2026-12-13 (I-8 closed): done. Three full fresh-cluster runs in a row on main since the fix set, each with every step of both jobs passing (the positive run ends with every app Synced and Healthy, `glidepath-catalog` and `cdevents-broker-auth` included): the nightly runs https://github.com/jfillman/apron/actions/runs/49020389591 and https://github.com/jfillman/apron/actions/runs/49153778294, and the dispatched run https://github.com/jfillman/apron/actions/runs/49159259814. Runs that skipped the positive job (path filter) are not counted.
 
 ### OPS-5 · Promote retries a transient broker failure
 <!-- pkg status=done wave=H1 -->
@@ -578,7 +582,7 @@ series makes Airframe publish them, so that autopilot no longer copies them.
   - Approval: the PR body states that the owner approved the contract change (A-1 option a). That record is on the architect board, which was not read here.
 
 ### CON-2 · Autopilot reads Airframe's rules from the contract
-<!-- pkg status=in-progress wave=H2 -->
+<!-- pkg status=done wave=H2 -->
 
 - **Repos.** `autopilot`.
 - **Depends on.** CON-1 released.
@@ -592,6 +596,7 @@ series makes Airframe publish them, so that autopilot no longer copies them.
 - **Evidence.**
 - apron#345 merged (a5bb2e0): gateway-v0.10.0 pin; the gateway image lines are fixed after drifting at v0.9.1.
   - This is the release pin only. Still to record: the `AF_RULES` tables replaced by contract reads in both languages (this card depends on CON-1 released).
+  - 2026-12-13: done. autopilot#132 (https://github.com/jfillman/autopilot/pull/132) replaced both tables with reads of the contract's `rules` (Python `airframe_tools.py`, Go `capabilities.go`), bumped the vendored contract and replaced the drift test with one that fails if the contract has no `rules`. Its pytest and Go gates (`go test -race ./...`) passed. `git grep AF_RULES` on main finds only the changelog line. The dev lab cluster runs the gateway release that contains the change (gateway-go-v0.7.0); the prod lab cluster runs no gateway. Not checked: a live `airframe.explain` call, which needs an authenticated client.
 
 ## Work packages, VER-series: verification {#work-packages-ver}
 
@@ -634,7 +639,7 @@ record on the board's log.
   - I-5: with the Clearance API scaled to zero on hangar-dev for one minute, the Tower plugin shows the outage
     message, not a spinner. This is a live change; ask first.
   - I-21: the next Backstage release PR's image scan passes.
-  - W-61 M-6: Tower's four fleet views list both clusters from the registry.
+  - W-61 M-6: each of Tower's four fleet views takes its clusters from the registry. (Reworded 2026-12-14 by the Hangar architect, M-75: the old wording said list both clusters, which views without a cluster list cannot do. In Tower's source only Airspace lists every cluster. The Ops Wall and Environments name a cluster only on an item or note, and the Add environment picker lists only the clusters that can run a Flight environment, the upper ones.)
   - I-40: the gateway serves OAuth protected-resource metadata at both paths.
   - W-27: a flight-api test stage gets its check-ride credentials, and a rotation reaches the CI namespace.
   - I-79: one rollout-order hook run on hangar-dev completes and cleans up.
@@ -649,6 +654,9 @@ record on the board's log.
   - I-40: PASS live (2026-12-10). All three protected-resource metadata paths return 200 with JSON on the gateway's http listener.
   - I-79: the rollout-order hook ran on 2026-12-10 but hit its deadline because the Clearance agent was crash-looping under node load; to re-check.
   - Pending: I-21 (no Backstage release PR yet), W-27 (no test stage or credential rotation yet; the CI-namespace Secret is kept by a Crossplane Object), I-79 re-check, and the W-61 M-6 Tower views.
+  - I-79: PASS (2026-12-10, about 21:19 UTC): the rollout-order hook completed and cleaned up.
+  - W-61 M-6: PASS (2026-12-13), checked in Tower by the owner. The Ops Wall shows no "cluster is not registered" item. Airspace's Cluster chips list both lab clusters. The flight-api Environments tab shows no unregistered-cluster note. Add environment's Cluster picker offers the registered upper cluster. Only Airspace shows both cluster names. The other three views show that the registry is their source in other ways: no unregistered-cluster warning for either cluster, and the upper cluster offered from the registry.
+  - Still pending: I-21 and W-27.
 
 ## Sequencing {#sequencing}
 
