@@ -203,6 +203,9 @@ Build the orchestrated mode next to the fan-out mode, then switch the lab to it.
     catalog gate Pipeline; exactly one controlling ownerReference, to a `gates-` PipelineRun in the same namespace;
     `taskRunTemplate.serviceAccountName` is `pipeline-runner`; no `glidepath.io/` annotations and no
     `pipelinesascode.tekton.dev/` labels or annotations (S-2 b).
+    RBAC cannot limit which runs the Role's `patch` reaches, so the same policy also judges updates by
+    `gate-orchestrator`: only on a run whose controlling owner is a `gates-` run, and only `spec.status`, cleared from
+    Pending or set to a cancel value. Any other change is refused.
   - A second policy refuses `pipelinesascode.tekton.dev/` labels and annotations on a PipelineRun created or changed
     by anyone but the PaC controller (and the Tekton controller on update). This closes a gap that exists today:
     `pipeline-trigger`, which the cdevents broker can impersonate, may create PipelineRuns that no policy checks
@@ -219,7 +222,8 @@ Build the orchestrated mode next to the fan-out mode, then switch the lab to it.
     - a retest that skips gates already green;
     - a no-op PR with promotion on: `image-promotion-` reports neutral and the PR is mergeable (S-1);
     - the policies (S-2): a PipelineRun created as `gate-orchestrator` naming a non-gate Pipeline, or with no owner,
-      is refused; a PipelineRun created as `pipeline-trigger` with a `pipelinesascode.tekton.dev/` label is refused;
+      is refused; a patch by `gate-orchestrator` to a run that is not a gate child, or to anything but
+      `spec.status`, is refused; a PipelineRun created as `pipeline-trigger` with a `pipelinesascode.tekton.dev/` label is refused;
       PaC's own runs are still admitted.
   - docs/admin/release-guardrails.md gains an "Orchestrated mode" section.
 - **Rollout.** Catalog release. Nothing uses it until GO-4.
