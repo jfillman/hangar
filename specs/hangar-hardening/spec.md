@@ -452,7 +452,7 @@ separately, so a new app chart on an old catalog breaks outcome and rollback run
   - 2026-12-13, live on the dev lab cluster. Gated pipeline run: a probe PR on the flight-api gitops repo (closed unmerged; https://github.com/jfillman/gitops-flight-api/pull/63) ran `clearance-gate`. Its register step used `https://clearance-core.clearance-system.svc:8443`, and the core logged `POST /v1/clearances` 200 from the gate's own account (tier 0, cleared by policy). Gateway: its `CLEARANCE_CORE_URL` is the https 8443 URL with no http allowance, and its start-up publish to the core succeeded. Caveat on the done-when's wording: the core's request log has no port or TLS field, and no NetworkPolicy log is enabled. The proof is the caller's configured https URL plus the core's matching 200, not a connection log. The owner accepted this as the proof on 2026-12-13: done.
 
 ### SEC-12 · Dex client secrets can be rotated through the platform
-<!-- pkg status=built wave=H2 -->
+<!-- pkg status=done wave=H2 -->
 
 - **Repos.** `airframe` (function-dex, the Dex component's XRD, docs).
 - **Depends on.** James approves the new XRD field (it is a public contract). Added 2026-12-14 from A-43 (a).
@@ -477,7 +477,7 @@ separately, so a new app chart on an old catalog breaks outcome and rollback run
   - airframe#167 merged (https://github.com/jfillman/airframe/pull/167), released as v0.3.181 with function-dex v0.1.14; pinned by apron#398 (https://github.com/jfillman/apron/pull/398).
   - hangar-dev: gitops-hangar-dev#264 merged (https://github.com/jfillman/gitops-hangar-dev/pull/264), live 2026-12-15 11:21 PDT; all four Dex resources Ready and nothing rotated by the upgrade.
   - Rotation: PASS, 2026-12-15. flight-api#54 (https://github.com/jfillman/flight-api/pull/54) raised `rotation` from 0 to 1 at 12:19:20 PDT. By 12:21:26 PDT `observedRotation` was 1, and the app's credentials Secret and the CI namespace's copy had both changed and were equal (compared by hash). Dex answered a token request with the old secret 401 `invalid_client`, and one with the new secret 200. The next check ride used the new copy and passed, 6 of 6.
-  - The app after a restart: the flight-api pod running since 12:36 PDT, after the rotation, holds the current secret (its hash equals both Secrets'). Open before done: one token fetched with that secret and accepted by this pod. flight-api has no browser sign-in; it only checks tokens.
+  - The app after a restart: the flight-api pod running since 12:36 PDT, after the rotation, holds the current secret (its hash equals both Secrets'). At 12:37 PDT a check ride fetched a Dex token with the new secret and this pod accepted it on `/api/flights`, which refuses a caller without a token; 6 of 6 passed. That is how a client signs in to flight-api: it has no browser sign-in.
   - Known limit: a running pod reads the secret at start, so the app holds the refused secret until its pod restarts (airframe#168, https://github.com/jfillman/airframe/issues/168).
   - hangar-prod: gitops-hangar-prod#103 merged 2026-12-15 15:09 PDT; function-dex v0.1.14 is installed and healthy there. Rotation was not tried on hangar-prod.
 
