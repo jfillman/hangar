@@ -248,6 +248,9 @@ separately, so a new app chart on an old catalog breaks outcome and rollback run
   - Tests (item 1 of Done when): `charts/glidepath-catalog/tests/sec5a_catalog_defaults_test.py` (7 tests: the two new defaults with and without the keys set, the old behaviour one value away, both pipelines always containing their close task with a provider `when` guard) passes at main; re-run here, exit 0. catalog-ci is green on main (78b8dac): https://github.com/jfillman/glidepath/actions/runs/48189952556. The Tekton cases in `pipeline_least_privilege_test.py` (`test_the_close_tasks_are_mapped_and_not_refused_by_a_catalog_without_a_provider`) also pass.
   - glidepath-api 0.14.0 (item 3): the route the catalog now calls was added in glidepath#284 (the "Gate verdicts" entry in CHANGELOG). On main, `charts/glidepath-control-plane/values.yaml` pins `apiImage` to sha-71b177a, which is glidepath#310 and so contains #284. hangar-dev's control-plane and catalog Applications both track glidepath `main`. The API image each app's cluster is actually running is not read here.
   - Pending: one release end to end on hangar-dev with the gate verdict through the API and the gate report in the logs, one outcome notification run with no provider showing `itsm-close` Skipped, and the running glidepath-api version per app.
+  - Release end to end (item 2, first part): PASS, 2026-12-14 (PDT), on the flight-api 2.0.16-af15eeb release (gitops-flight-api#66). glidepath-api logged `recordGateVerdict` with status 200 for each gate, called as the app's `pipeline-runner` (19:58-20:02 PDT), so the gate verdicts reached the ledger through the API. The api-compat and policy-validation reports reached their PR comments from the gate steps' logs, and the CI namespace has no gate-report ConfigMap.
+  - glidepath-api version (item 3): PASS. hangar-dev runs one glidepath-api for every app (`platform-system`), at image sha-c8f972c, which contains glidepath#284 (the gate-verdict route). hangar-prod has no glidepath catalog (see SEC-5b).
+  - No-provider `itsm-close` Skipped (item 2, second part): cannot be observed on the lab as configured. hangar-dev's catalog has a change-management provider (the mock ITSM) for every app, so the rendered `release-outcome-notify` guards `itsm-close` with a `when` that is always true. The chart test `test_the_close_tasks_are_mapped_and_not_refused_by_a_catalog_without_a_provider` and the catalog tests cover the no-provider render. Status left in-progress until the architect decides whether that test stands in for the live run.
 
 ### SEC-5b · pipeline-runner's Role reads ConfigMaps only
 <!-- pkg status=done wave=H1 depends=SEC-5a -->
@@ -477,7 +480,7 @@ Each card here comes from a failure seen in the lab that stalled something witho
   - Fresh-cluster test: step 6c runs `hack/check_repo_creds.py --max-per-namespace 1` and fails the job otherwise. The fresh-cluster workflow is green on main (a5bb2e0): https://github.com/jfillman/apron/actions/runs/48163398963. That cluster has no real secret store, so the App credential never becomes Ready there. It shows one repo-creds Secret per namespace, not the retirement itself. The retirement's real-Argo-CD read was exercised only with a fake `argocd` in tests and is shown live only by the 2026-12-08 hand removal above.
 
 ### OPS-2 · An expired release approval raises an alert
-<!-- pkg status=built wave=H2 -->
+<!-- pkg status=done wave=H2 -->
 
 - **Repos.** `apron`.
 - **Depends on.** Q2: confirm that the alert relay on each lab cluster is running. Prod had observability reduced on
@@ -498,6 +501,7 @@ Each card here comes from a failure seen in the lab that stalled something witho
 - **Evidence.**
   - apron#356 merged (https://github.com/jfillman/apron/pull/356): ArgoCDSyncFailed fires when an Application's last sync has failed for over an hour; promtool test in CI; 'A held change' section in docs/sync-policies.md. Q2: the alert path runs on hangar-dev; hangar-prod has no Prometheus since 2026-12-06, so the alert cannot fire there. Live check pending.
   - 2026-12-14: PASS on hangar-dev. A gated test change left unapproved for 24 hours ended its wait Job with "still holding after 24h0m0s; nothing was applied", and its sync failed. An hour and five minutes later Alertmanager showed ArgoCDSyncFailed active for that Application (phase Failed). Clearance logged no decision on the change. One gap remains: Alertmanager on the lab cluster sends every alert to its `null` receiver, so the alert is visible in the relay but nobody is notified.
+  - Done (2026-12-14, PDT): both Done-when items are met (the promtool test in apron CI, and the alert raised in the relay on hangar-dev). The `null` receiver is outside this card: OPS-2 asks for the alert in the relay, not for a notification.
 
 ### OPS-3 · Tekton webhook survives a pod restart
 <!-- pkg status=done wave=H1 -->
