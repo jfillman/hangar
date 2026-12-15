@@ -110,8 +110,12 @@ One PaC PipelineRun per pull request, `gates-`, runs the catalog Pipeline `gate-
 4. **clearance-gate last.** It starts only after every other applicable gate has finished, so it always registers with
    CI complete. Its `wait-checks` step stays, as a no-op safety net.
 5. **Supersede.** A new push cancels the older head's `gates-` run and its children, and their check runs are marked
-   `cancelled`. Re-running `gates-` on the same head skips a gate whose ledger entry for that head is already green,
-   so a retest re-runs only what failed.
+   `cancelled`. Re-running `gates-` on the same head skips a gate when its newest ledger entry for that head is
+   `success` and the platform App's newest earlier check run of that name is green too (the one this run has just
+   posted does not count), so a retest re-runs only what failed.
+   A run that was cancelled or is still open records nothing in the ledger, which is why the check run counts as well.
+   Without a ledger to read (no answer from glidepath-api, or a pull request without a release record), every gate
+   that applies runs again.
 
 The required checks keep their names. The ruleset binds them to the platform App's integration id instead of the PaC
 App's. A cluster chooses `gates.mode: fanout` (today's behaviour, the default) or `orchestrated`, and moves to
@@ -152,7 +156,8 @@ Build the orchestrated mode next to the fan-out mode, then switch the lab to it.
     once-per-run and superseded checks.
   - Add `POST /v1/apps/{app}/pipelineruns/{name}/gate-plan`. Only the `gates-` run's own plan step may call it. It
     records n/a for each listed gate under the same rule as today (stored classification and matrix agree, else
-    `failure`).
+    `failure`). Its answer carries `headVerdicts`, every gate's newest ledger entry for the head (A-47 a, approved by
+    James 2026-12-15; added in glidepath-api 0.19.0).
   - Update openapi.yaml and docs/admin/api.md in the same pull request.
 - **Done when.**
   - `go test ./...` in api/ passes. New tests show:
@@ -195,8 +200,8 @@ Build the orchestrated mode next to the fan-out mode, then switch the lab to it.
   - `finally`: mark any check still open as `cancelled` or `failure`, with a reason.
 
   Further rules:
-  - It runs as a new ServiceAccount, `gate-orchestrator`. Its Role allows only creating, getting, watching and patching
-    PipelineRuns in its own namespace. `run-gates` creates each child Pending, registers it (GO-1), then
+  - It runs as a new ServiceAccount, `gate-orchestrator`. Its Role allows only creating, getting, listing, watching and
+    patching PipelineRuns, and getting and creating `classifications`, in its own namespace. `run-gates` creates each child Pending, registers it (GO-1), then
     starts it.
   - A ValidatingAdmissionPolicy `cicd-gate-children`, beside `cicd-run-shape` and in the same chart values family,
     Deny from the start, for PipelineRuns created by `gate-orchestrator`: pipelineRef is the cluster resolver for a
@@ -211,8 +216,8 @@ Build the orchestrated mode next to the fan-out mode, then switch the lab to it.
     `pipeline-trigger`, which the cdevents broker can impersonate, may create PipelineRuns that no policy checks
     (S-2 c). It does not depend on the rest of GO-3 and may ship first.
   - A gate that fails starting or resolving gets a failed check run. It never stays queued forever.
-  - The existing gate Pipelines are reused unchanged, except that the `classify-change` step reads the plan's result
-    when it is passed one, instead of asking again.
+  - The existing gate Pipelines are reused unchanged. Each child still asks glidepath-api for the stored classification
+    instead of taking the plan's result on trust.
 - **Done when.**
   - Catalog CI (`helm unittest` and the shell suites) passes, with new cases for:
     - a no-op PR: every check is neutral or n/a and no child run is created;
