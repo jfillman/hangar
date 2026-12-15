@@ -2,7 +2,7 @@
 title: Glidepath Gate Orchestration Build Specification
 program: Hangar · Glidepath release gates
 board: https://claude.ai/artifact/T2UG8MVL7uTmv6hX939R33
-updated: 2026-12-14
+updated: 2026-12-15
 ---
 
 Status: approved by James, 2026-12-14 20:49 PDT (A-40 a, Hangar Architect Board). Q1 answered: the platform App posts the gate check runs. Q2 answered with S-2, accepted by James 2026-12-14 21:35 PDT (A-44 a) and applied to GO-1 and GO-3. Run by the Hardening manager from its Strip Board (from 2026-12-14).
@@ -134,7 +134,7 @@ App's. A cluster chooses `gates.mode: fanout` (today's behaviour, the default) o
 Build the orchestrated mode next to the fan-out mode, then switch the lab to it.
 
 ### GO-1 · Gate verdicts from orchestrated child runs
-<!-- pkg status=not-started wave=G1 -->
+<!-- pkg status=built wave=G1 -->
 
 - **Repos.** `glidepath` (api/).
 - **Depends on.** Q1 and Q2 answered.
@@ -166,9 +166,11 @@ Build the orchestrated mode next to the fan-out mode, then switch the lab to it.
   - The OpenAPI document validates in api-ci.
 - **Rollout.** glidepath-api image release. It does nothing until GO-3 is used.
 - **User steps.** Approve the API change (it is a public contract).
+- **Evidence.**
+  - glidepath#352 merged (https://github.com/jfillman/glidepath/pull/352); live on hangar-dev 2026-12-15 11:01 PDT. First real use comes with GO-4.
 
 ### GO-2 · Broker token purpose for gate check runs
-<!-- pkg status=not-started wave=G1 -->
+<!-- pkg status=built wave=G1 -->
 
 - **Repos.** `glidepath` (broker/).
 - **Depends on.** Q1.
@@ -180,9 +182,11 @@ Build the orchestrated mode next to the fan-out mode, then switch the lab to it.
   - Broker tests show the scope and the permission set, and show that any other ServiceAccount is refused.
   - docs/admin/registries.md lists the purpose.
 - **Rollout.** Broker image release.
+- **Evidence.**
+  - glidepath#351 merged (https://github.com/jfillman/glidepath/pull/351); live on hangar-dev 2026-12-15 11:01 PDT. First real use comes with GO-4.
 
 ### GO-3 · The gate-orchestrator Pipeline
-<!-- pkg status=not-started wave=G2 depends=GO-1,GO-2 -->
+<!-- pkg status=in-progress wave=G2 depends=GO-1,GO-2 -->
 
 - **Repos.** `glidepath` (catalog).
 - **Depends on.** GO-1, GO-2.
@@ -227,6 +231,9 @@ Build the orchestrated mode next to the fan-out mode, then switch the lab to it.
       PaC's own runs are still admitted.
   - docs/admin/release-guardrails.md gains an "Orchestrated mode" section.
 - **Rollout.** Catalog release. Nothing uses it until GO-4.
+- **Evidence.**
+  - The second policy (S-2 c): glidepath#355 merged (https://github.com/jfillman/glidepath/pull/355); `cicd-pac-metadata` is live on hangar-dev with Deny since 2026-12-15 12:16 PDT. One app PR run started and completed under it, and on gitops-flight-api#69 seven gate runs went from queued to started to completed behind the concurrency limit, with no refusal in the PaC or Tekton logs. A refused create as `pipeline-trigger` is shown by the tests, not tried live.
+  - The Pipeline is glidepath#356 (https://github.com/jfillman/glidepath/pull/356), in review.
 
 ### GO-4 · Gitops template, gates.mode, and the resync
 <!-- pkg status=not-started wave=G2 depends=GO-3 -->

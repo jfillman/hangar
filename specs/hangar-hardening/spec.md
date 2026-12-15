@@ -2,7 +2,7 @@
 title: Hangar Hardening Build Specification
 program: Hangar · platform hardening
 board: https://claude.ai/artifact/T2UG8MVL7uTmv6hX939R33
-updated: 2026-12-14
+updated: 2026-12-15
 ---
 
 Status: approved by James, 2026-12-08 (A-16 on the Hangar Architect Board). SEC-9 to SEC-11 added 2026-12-12 from his
@@ -452,7 +452,7 @@ separately, so a new app chart on an old catalog breaks outcome and rollback run
   - 2026-12-13, live on the dev lab cluster. Gated pipeline run: a probe PR on the flight-api gitops repo (closed unmerged; https://github.com/jfillman/gitops-flight-api/pull/63) ran `clearance-gate`. Its register step used `https://clearance-core.clearance-system.svc:8443`, and the core logged `POST /v1/clearances` 200 from the gate's own account (tier 0, cleared by policy). Gateway: its `CLEARANCE_CORE_URL` is the https 8443 URL with no http allowance, and its start-up publish to the core succeeded. Caveat on the done-when's wording: the core's request log has no port or TLS field, and no NetworkPolicy log is enabled. The proof is the caller's configured https URL plus the core's matching 200, not a connection log. The owner accepted this as the proof on 2026-12-13: done.
 
 ### SEC-12 · Dex client secrets can be rotated through the platform
-<!-- pkg status=not-started wave=H2 -->
+<!-- pkg status=done wave=H2 -->
 
 - **Repos.** `airframe` (function-dex, the Dex component's XRD, docs).
 - **Depends on.** James approves the new XRD field (it is a public contract). Added 2026-12-14 from A-43 (a).
@@ -473,6 +473,12 @@ separately, so a new app chart on an old catalog breaks outcome and rollback run
     the CI namespace's copy, and the app still signs in.
 - **Rollout.** Airframe release, then the lab pins.
 - **User steps.** Approve the XRD field; merge the PRs.
+- **Evidence.**
+  - airframe#167 merged (https://github.com/jfillman/airframe/pull/167), released as v0.3.181 with function-dex v0.1.14; pinned by apron#398 (https://github.com/jfillman/apron/pull/398).
+  - hangar-dev: gitops-hangar-dev#264 merged (https://github.com/jfillman/gitops-hangar-dev/pull/264), live 2026-12-15 11:21 PDT; all four Dex resources Ready and nothing rotated by the upgrade.
+  - Rotation: PASS, 2026-12-15. flight-api#54 (https://github.com/jfillman/flight-api/pull/54) raised `rotation` from 0 to 1 at 12:19:20 PDT. By 12:21:26 PDT `observedRotation` was 1, and the app's credentials Secret and the CI namespace's copy had both changed and were equal (compared by hash). Dex answered a token request with the old secret 401 `invalid_client`, and one with the new secret 200. The next check ride used the new copy and passed, 6 of 6. A sign-in through a browser was not tried.
+  - Known limit: a running pod reads the secret at start, so the app holds the refused secret until its pod restarts (airframe#168, https://github.com/jfillman/airframe/issues/168).
+  - hangar-prod gets it with gitops-hangar-prod#103, not merged yet.
 
 ## Work packages, OPS-series: operations {#work-packages-ops}
 
@@ -590,7 +596,7 @@ Each card here comes from a failure seen in the lab that stalled something witho
   - Tests: glidepath#314 extends `charts/glidepath-catalog/tests/promote_test.sh` with scripted-broker cases: `broker-flaky` (connection error, 503, then 200: promote passes after 3 calls), `broker-down` (connection error always: fails after 3 attempts, reason says "after 3 attempts"), `broker-5xx` (502 always: fails after 3 attempts), and `broker-4xx` (403: fails after 1 call, reason "refused a dispatch token"). Re-run here at main, prints `ok`, exit 0. The PR body records the cases failing with the attempt limit set to 1. catalog-ci runs the test and is green on main: https://github.com/jfillman/glidepath/actions/runs/48189952556.
 
 ### OPS-7 · clearance-gate never registers a change before the other gates finish
-<!-- pkg status=not-started wave=H2 -->
+<!-- pkg status=built wave=H2 -->
 
 - **Repos.** `glidepath` (catalog: the clearance-gate Pipeline's `wait-checks` and register steps).
 - **Depends on.** None. Added 2026-12-14 from A-43 (a). The gate orchestration spec replaces this wait later (its
@@ -612,6 +618,10 @@ Each card here comes from a failure seen in the lab that stalled something witho
     with no person in Tower. One PR only: do not open several on the lab at once.
 - **Rollout.** Glidepath release, then the catalog pin.
 - **User steps.** Merge the PRs.
+- **Evidence.**
+  - glidepath#345 merged (https://github.com/jfillman/glidepath/pull/345), live on hangar-dev 2026-12-14 23:26 PDT.
+  - First half: PASS, 2026-12-15. On the flight-api release PR gitops-flight-api#69, with the concurrency limit of 3, clearance-gate started while seven other gates were queued. It failed in under two minutes with "not registered, other checks have not finished", named the seven, and registered nothing with Clearance.
+  - Second half: the tier-1 clearance after `/retest clearance-gate-` is pending on the change request's approval.
 
 ## Work packages, CON-series: contracts {#work-packages-con}
 
