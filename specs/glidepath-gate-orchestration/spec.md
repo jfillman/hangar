@@ -195,8 +195,9 @@ Build the orchestrated mode next to the fan-out mode, then switch the lab to it.
   - `finally`: mark any check still open as `cancelled` or `failure`, with a reason.
 
   Further rules:
-  - It runs as a new ServiceAccount, `gate-orchestrator`. Its Role allows only creating, getting and watching
-    PipelineRuns in its own namespace. `run-gates` registers each child (GO-1) right after creating it.
+  - It runs as a new ServiceAccount, `gate-orchestrator`. Its Role allows only creating, getting, watching and patching
+    PipelineRuns in its own namespace. `run-gates` creates each child Pending, registers it (GO-1), then
+    starts it.
   - A ValidatingAdmissionPolicy `cicd-gate-children`, beside `cicd-run-shape` and in the same chart values family,
     Deny from the start, for PipelineRuns created by `gate-orchestrator`: pipelineRef is the cluster resolver for a
     catalog gate Pipeline; exactly one controlling ownerReference, to a `gates-` PipelineRun in the same namespace;
@@ -323,7 +324,7 @@ repository at a time.
 | --- | --- | --- |
 | Q1. Which App posts the gate check runs? Recommended: the platform App, with the ruleset bound to its id (as already done for Clearance's checks). The alternative is to keep PaC's App by having PaC start the children, which PaC cannot do for runs it did not start from `.tekton`. | James | Answered 2026-12-14 (A-40 a): the platform App |
 | Q2. Is trusting a child run through its PaC-started owner strong enough for verdicts? Ask for a review against the pipeline-trust specs (`hangar/specs/plans/pipeline-trust-t4-split-runner.md`, `w8-gate-verdict-record-service.md`) before GO-1 starts. | Architect, then James | Architect answered 2026-12-14: not as written. An ownerReference is set by whoever creates the object and Kubernetes does not authenticate it. Fixed by S-2, accepted by James 2026-12-14 (A-44 a) |
-| Q3. Tekton Pipelines-in-Pipelines (TEP-0056) would replace child-run creation with a built-in, in line with "adopt leading technology". Its maturity in the Tekton version the lab runs is unknown. Find out from the Tekton release notes for the pinned version before GO-3 starts. | Architect | Open |
+| Q3. Tekton Pipelines-in-Pipelines (TEP-0056) would replace child-run creation with a built-in, in line with "adopt leading technology". Its maturity in the Tekton version the lab runs is unknown. Find out from the Tekton release notes for the pinned version before GO-3 starts. | Architect | Answered by the architect, 2026-12-14: no Pipelines-in-Pipelines for GO-3. `run-gates` creates each child PipelineRun itself (Pending), registers it, then starts it. In the pinned Tekton v1.15.0 the feature is alpha and needs `enable-api-fields=alpha` cluster-wide; matrix, child status and parent timeouts do not carry over; and Tekton starting the child would race the S-2 registration. Revisit when it is beta with those |
 | Risk: a bug in the orchestrator blocks every PR in a switched repository. Mitigation: per-cluster mode, one repository at a time, and fanout as the fallback through a resync. | Architect | Open |
 | Risk: per-gate `/retest <gate>-` stops working. Mitigation: re-running `gates-` skips gates already green, and the PR comment says so. | Architect | Open |
 
