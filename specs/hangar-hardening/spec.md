@@ -250,7 +250,7 @@ separately, so a new app chart on an old catalog breaks outcome and rollback run
   - Pending: one release end to end on hangar-dev with the gate verdict through the API and the gate report in the logs, one outcome notification run with no provider showing `itsm-close` Skipped, and the running glidepath-api version per app.
 
 ### SEC-5b · pipeline-runner's Role reads ConfigMaps only
-<!-- pkg status=in-progress wave=H1 depends=SEC-5a -->
+<!-- pkg status=done wave=H1 depends=SEC-5a -->
 
 - **Repos.** `glidepath` (glidepath-app chart).
 - **Depends on.** SEC-5a, live on every cluster's catalog. Merge only then: a new app chart on an old catalog fails
@@ -275,6 +275,7 @@ separately, so a new app chart on an old catalog breaks outcome and rollback run
   - Tests (item 1): `charts/glidepath-app/tests/pipeline_least_privilege_test.py` (30 tests) passes at main; re-run here, exit 0. It includes `test_pipeline_runner_reads_configmaps_and_writes_none` and `test_the_close_tasks_are_mapped_and_not_refused_by_a_catalog_without_a_provider`. app-chart-ci is green on the merge commit: https://github.com/jfillman/glidepath/actions/runs/48171700282.
   - Catalog before the merge (item 2): glidepath#317 (SEC-5a) merged at 2026-12-08T21:16Z and SEC-5b (#320) at 22:01Z. Before #320 merged, hangar-dev's `glidepath-catalog` Application was read as Synced and Healthy at glidepath revision 83b5b0c (SEC-5a) and gitops revision cbb67e4; its sync operation started 21:23:15Z and finished Succeeded (a live read by the manager). hangar-prod has no glidepath catalog: its gitops repository's main has no `50-glidepath` tree. hangar-dev is therefore the only cluster catalog, and it carried SEC-5a before the merge.
   - Pending (live release check owed): one release end to end on hangar-dev after the apps' onboarding resync, and `kubectl auth can-i create configmaps` as `pipeline-runner` answering no, plus `itsm-close` Skipped.
+  - Live check (item 3): PASS, 2026-12-15 (UTC). flight-api 2.0.16-af15eeb was released end to end: build, deploy and test stages, then the Release Record PR (gitops-flight-api#66, merged by the owner), the prod sync at 03:18Z, and the outcome PipelineRun `release-outcome-…` Succeeded at 03:19Z. In that run `itsm-close` ran as `release-record-writer` (ITSM is on for this app, so it ran rather than skipped) and every other task ran as `pipeline-runner`. On hangar-dev, `kubectl auth can-i create configmaps --as system:serviceaccount:<ci-ns>:pipeline-runner -n <ci-ns>` answers `no`, and `get` answers `yes`.
 
 ### SEC-6 · Rulesets on every gitops repository
 <!-- pkg status=done wave=H1 -->
@@ -315,7 +316,7 @@ separately, so a new app chart on an old catalog breaks outcome and rollback run
   - glidepath#318 live: on non-release pull requests, `Glidepath / image-promotion-` reports neutral `n/a: not a release PR` while the other ten gates report: gitops-flight-api#57 (2026-12-09) and gitops-backstage#364 (2026-12-15, after the CG-8 resync).
 
 ### SEC-7 · The gateway re-encrypts cross-cluster Clearance traffic to 8443
-<!-- pkg status=built wave=H2 -->
+<!-- pkg status=done wave=H2 -->
 
 - **Repos.** `apron`.
 - **Depends on.** SEC-3a steps 1 to 3 on hangar-dev (the CA Bundle and the 8443 listener). Decided by James on
@@ -338,6 +339,7 @@ separately, so a new app chart on an old catalog breaks outcome and rollback run
   - apron#354 merged (https://github.com/jfillman/apron/pull/354): https listeners on the gateway, a gateway certificate from the cluster CA, and clusterCA.trustedCAs for the calling cluster. The pinned Traefik v3.7.6 supports BackendTLSPolicy. Live check pending.
   - 2026-12-12: gitops-hangar-prod#97 merged (https://github.com/jfillman/gitops-hangar-prod/pull/97); Argo synced a4c6229. hangar-prod's agent, grant-expiry, observe and publisher call the core over https with the cluster CA: 0 x509 errors in 20 minutes, the publisher printed `published 3 targets`, the agent took its lease. A gated change cleared end to end on 8443 is not yet observed.
   - 2026-12-13: gitops-flight-api#64 merged (https://github.com/jfillman/gitops-flight-api/pull/64) as a probe. hangar-prod's wait Job for flight-api-prod carried an https core URL (gateway 443, re-encrypted to 8443), the CMP registered the change over https, and hangar-dev's core logged `GET /v1/clearances/<id>/wait` 200 every 30 seconds from that Job's service account. Transport passes. The change itself did not clear: it held at tier 3, because of I-5 (the gate and the CMP render different charts) and because dev's evidence ledger cannot checkpoint, which freezes every tier-3 change (Clearance CF-33). The owner denied it, and the revert (gitops-flight-api#65) holds the same way. So the end-to-end clear in Done when waits on CF-33 and I-5.
+  - End to end: PASS, 2026-12-15 (UTC), after Clearance 0.70.0 (ledger checkpointing, CF-33) and apron#388 (one chart source for the gate and the CMP, I-5). The flight-api 2.0.16-af15eeb release (gitops-flight-api#66, cleared at the gate and merged by the owner) synced on hangar-prod at 03:18:25-03:18:30Z with no wait Job: hangar-prod's CMP POSTed `/v1/clearances` to hangar-dev's core over https and got 200 both times (core log principal `<prod-cluster>/argocd-apps/argocd-apps-repo-server`), so the change was cleared once and not held a second time at deploy. The prod pod runs 2.0.16-af15eeb. On hangar-dev the route that serves those calls (`clearance-gate`) has every backendRef on `clearance-core:8443`, with a BackendTLSPolicy for `clearance-core`, so the gateway reaches the core on 8443 and not 8080.
 
 ### SEC-8 · Wait Jobs accept the previous Clearance URL for one release
 <!-- pkg status=built wave=H2 -->
@@ -661,6 +663,9 @@ record on the board's log.
   - I-79: PASS (2026-12-10, about 21:19 UTC): the rollout-order hook completed and cleaned up.
   - W-61 M-6: PASS (2026-12-13), checked in Tower by the owner. The Ops Wall shows no "cluster is not registered" item. Airspace's Cluster chips list both lab clusters. The flight-api Environments tab shows no unregistered-cluster note. Add environment's Cluster picker offers the registered upper cluster. Only Airspace shows both cluster names. The other three views show that the registry is their source in other ways: no unregistered-cluster warning for either cluster, and the upper cluster offered from the registry.
   - Still pending: I-21 and W-27.
+  - W-27, test stage: PASS (2026-12-14, on the flight-api af15eeb release). The test stage found `dex-check-ride-credentials` in the CI namespace, and its Testkube check ride passed (6 of 6 JUnit cases). The CI-namespace copy matched the source Secret.
+  - W-27, rotation: reopened. No rotation procedure for the Dex check-ride credentials exists yet (Hangar architect, M-77); tracked on airframe#163. The optional test of rotating a dummy Secret was not run, because it edits a credential.
+  - Still pending: I-21 (no Backstage release PR has run an image scan since the item was written).
 
 ## Sequencing {#sequencing}
 
