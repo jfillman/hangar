@@ -221,7 +221,7 @@ Split on 2026-12-08 into SEC-5a and SEC-5b (A-22 a): an app's glidepath-app char
 separately, so a new app chart on an old catalog breaks outcome and rollback runs. The catalog goes first.
 
 ### SEC-5a · The catalog stops needing ConfigMap writes from pipeline-runner
-<!-- pkg status=in-progress wave=H1 -->
+<!-- pkg status=done wave=H1 -->
 
 - **Repos.** `glidepath` (catalog chart).
 - **Depends on.** None. Shape decided by James on 2026-12-08 (A-20 a, then A-22 a).
@@ -250,7 +250,8 @@ separately, so a new app chart on an old catalog breaks outcome and rollback run
   - Pending: one release end to end on hangar-dev with the gate verdict through the API and the gate report in the logs, one outcome notification run with no provider showing `itsm-close` Skipped, and the running glidepath-api version per app.
   - Release end to end (item 2, first part): PASS, 2026-12-14 (PDT), on the flight-api 2.0.16-af15eeb release (gitops-flight-api#66). glidepath-api logged `recordGateVerdict` with status 200 for each gate, called as the app's `pipeline-runner` (19:58-20:02 PDT), so the gate verdicts reached the ledger through the API. The api-compat and policy-validation reports reached their PR comments from the gate steps' logs, and the CI namespace has no gate-report ConfigMap.
   - glidepath-api version (item 3): PASS. hangar-dev runs one glidepath-api for every app (`platform-system`), at image sha-c8f972c, which contains glidepath#284 (the gate-verdict route). hangar-prod has no glidepath catalog (see SEC-5b).
-  - No-provider `itsm-close` Skipped (item 2, second part): cannot be observed on the lab as configured. hangar-dev's catalog has a change-management provider (the mock ITSM) for every app, so the rendered `release-outcome-notify` guards `itsm-close` with a `when` that is always true. The chart test `test_the_close_tasks_are_mapped_and_not_refused_by_a_catalog_without_a_provider` and the catalog tests cover the no-provider render. Status left in-progress until the architect decides whether that test stands in for the live run.
+  - No-provider `itsm-close` Skipped (item 2, second part): cannot be observed on the lab as configured. hangar-dev's catalog has a change-management provider (the mock ITSM) for every app, so the rendered `release-outcome-notify` guards `itsm-close` with a `when` that is always true. The chart test `test_the_close_tasks_are_mapped_and_not_refused_by_a_catalog_without_a_provider` and the catalog tests cover the no-provider render.
+  - Item 2, second part: covered by the catalog chart tests, not observed live (no lab cluster without a provider); architect decision 2026-12-14 21:32 PDT. The risk (glidepath#315, Tekton refusing a run that names a missing task) is in the rendered shape, which those tests check.
 
 ### SEC-5b · pipeline-runner's Role reads ConfigMaps only
 <!-- pkg status=done wave=H1 depends=SEC-5a -->
