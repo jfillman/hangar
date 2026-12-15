@@ -639,7 +639,7 @@ record on the board's log.
   - I-5: with the Clearance API scaled to zero on hangar-dev for one minute, the Tower plugin shows the outage
     message, not a spinner. This is a live change; ask first.
   - I-21: the next Backstage release PR's image scan passes.
-  - W-61 M-6: Tower's four fleet views list both clusters from the registry.
+  - W-61 M-6: each of Tower's four fleet views takes its clusters from the registry. (Reworded 2026-12-14 by the Hangar architect, M-75: the old wording said list both clusters, which views without a cluster list cannot do. In Tower's source only Airspace lists every cluster. The Ops Wall and Environments name a cluster only on an item or note, and the Add environment picker lists only the clusters that can run a Flight environment, the upper ones.)
   - I-40: the gateway serves OAuth protected-resource metadata at both paths.
   - W-27: a flight-api test stage gets its check-ride credentials, and a rotation reaches the CI namespace.
   - I-79: one rollout-order hook run on hangar-dev completes and cleans up.
