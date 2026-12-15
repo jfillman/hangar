@@ -111,7 +111,8 @@ One PaC PipelineRun per pull request, `gates-`, runs the catalog Pipeline `gate-
    CI complete. Its `wait-checks` step stays, as a no-op safety net.
 5. **Supersede.** A new push cancels the older head's `gates-` run and its children, and their check runs are marked
    `cancelled`. Re-running `gates-` on the same head skips a gate when its newest ledger entry for that head is
-   `success` and the platform App's newest check run of that name is green too, so a retest re-runs only what failed.
+   `success` and the platform App's newest earlier check run of that name is green too (the one this run has just
+   posted does not count), so a retest re-runs only what failed.
    A run that was cancelled or is still open records nothing in the ledger, which is why the check run counts as well.
    Without a ledger to read (no answer from glidepath-api, or a pull request without a release record), every gate
    that applies runs again.
