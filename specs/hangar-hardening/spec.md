@@ -2,11 +2,11 @@
 title: Hangar Hardening Build Specification
 program: Hangar · platform hardening
 board: https://claude.ai/artifact/T2UG8MVL7uTmv6hX939R33
-updated: 2026-12-12
+updated: 2026-12-14
 ---
 
 Status: approved by James, 2026-12-08 (A-16 on the Hangar Architect Board). SEC-9 to SEC-11 added 2026-12-12 from his
-A-28 decision (2026-12-11).
+A-28 decision (2026-12-11). SEC-12 and OPS-7 added 2026-12-14 from his A-43 decision.
 
 This spec closes the security gaps and the operational blind spots left after the Clearance and Autopilot build. Most
 of the work is small: a few policy and chart fixes, turning on TLS that is already built, and proving live a set of
@@ -447,6 +447,29 @@ separately, so a new app chart on an old catalog breaks outcome and rollback run
   - 2026-12-12: apron#380 open (https://github.com/jfillman/apron/pull/380): https 8443 defaults with `hangar-cluster-ca`; `bash tests/run.sh` passes and a default render has no `http://` Clearance URL. Review fix in progress: a check.py floor of gateway-go-v0.7.0.
   - 2026-12-13, live on the dev lab cluster. Gated pipeline run: a probe PR on the flight-api gitops repo (closed unmerged; https://github.com/jfillman/gitops-flight-api/pull/63) ran `clearance-gate`. Its register step used `https://clearance-core.clearance-system.svc:8443`, and the core logged `POST /v1/clearances` 200 from the gate's own account (tier 0, cleared by policy). Gateway: its `CLEARANCE_CORE_URL` is the https 8443 URL with no http allowance, and its start-up publish to the core succeeded. Caveat on the done-when's wording: the core's request log has no port or TLS field, and no NetworkPolicy log is enabled. The proof is the caller's configured https URL plus the core's matching 200, not a connection log. The owner accepted this as the proof on 2026-12-13: done.
 
+### SEC-12 · Dex client secrets can be rotated through the platform
+<!-- pkg status=not-started wave=H2 -->
+
+- **Repos.** `airframe` (function-dex, the Dex component's XRD, docs).
+- **Depends on.** James approves the new XRD field (it is a public contract). Added 2026-12-14 from A-43 (a).
+- **Build.** In attach mode, function-dex adopts the secret the Dex server already holds and never calls
+  `DeleteClient`, so an app's Dex client secret cannot be rotated (airframe#163). Add an explicit trigger:
+  - A `rotation` integer in the Dex component's spec, default 0, documented in the XRD schema.
+  - When it differs from the value function-dex last acted on (kept in the composite's status), function-dex calls
+    `DeleteClient`, then `CreateClient` with a newly generated secret, writes the new secret to the
+    `<name>-oauth-credentials` Secret, and records the value it acted on.
+  - The outcome is reported in the ComponentReady condition. A failure leaves the recorded value unchanged, so the next
+    reconcile retries.
+  - `docs/user/dex-check-ride-credentials.md` gains a "Rotating the client secret" section.
+- **Done when.**
+  - function-dex tests show: an unchanged counter makes no admin call; a raised counter makes `DeleteClient` then
+    `CreateClient` with a different secret and records the counter; a failed `DeleteClient` leaves the counter
+    unrecorded.
+  - On hangar-dev: raising `rotation` on one app changes the client secret in Dex, the app's credentials Secret and
+    the CI namespace's copy, and the app still signs in.
+- **Rollout.** Airframe release, then the lab pins.
+- **User steps.** Approve the XRD field; merge the PRs.
+
 ## Work packages, OPS-series: operations {#work-packages-ops}
 
 Each card here comes from a failure seen in the lab that stalled something without telling anyone.
@@ -560,6 +583,30 @@ Each card here comes from a failure seen in the lab that stalled something witho
 - **Evidence.**
 - Live check 2026-12-08: PASS. The hangar-dev `glidepath-catalog` application was Synced at a revision containing the fix (e4e37be).
   - Tests: glidepath#314 extends `charts/glidepath-catalog/tests/promote_test.sh` with scripted-broker cases: `broker-flaky` (connection error, 503, then 200: promote passes after 3 calls), `broker-down` (connection error always: fails after 3 attempts, reason says "after 3 attempts"), `broker-5xx` (502 always: fails after 3 attempts), and `broker-4xx` (403: fails after 1 call, reason "refused a dispatch token"). Re-run here at main, prints `ok`, exit 0. The PR body records the cases failing with the attempt limit set to 1. catalog-ci runs the test and is green on main: https://github.com/jfillman/glidepath/actions/runs/48189952556.
+
+### OPS-7 · clearance-gate never registers a change before the other gates finish
+<!-- pkg status=not-started wave=H2 -->
+
+- **Repos.** `glidepath` (catalog: the clearance-gate Pipeline's `wait-checks` and register steps).
+- **Depends on.** None. Added 2026-12-14 from A-43 (a). The gate orchestration spec replaces this wait later (its
+  GO-3 starts clearance-gate last); this card is the fix until then.
+- **Build.** Under the Repository's `concurrency_limit`, clearance-gate can start while other gates are still queued
+  behind it. `wait-checks` then ends `stalled` or `timeout`, the change is registered with `ci=pending`, and Clearance
+  holds it at tier 2; a later `/retest` re-registers the same change id and the tier stays 2 (glidepath#335).
+  - When `wait-checks` ends `stalled`, `timeout` or `incomplete`, clearance-gate does not register. It fails its
+    check with a reason that names the checks still pending and says to comment `/retest clearance-gate` once they
+    finish.
+  - A queued check (not started) does not count toward `stalled`; only a started check with no change does.
+  - Registration happens only when `wait-checks` ends `complete`, so the first registration of a change carries the
+    final `ci` value.
+- **Done when.**
+  - Catalog tests cover: `complete` registers; `stalled`, `timeout` and `incomplete` do not register and fail with the
+    reason; a queued check does not trip `stalled`.
+  - On hangar-dev: one image-bump release PR on a gated app, with the lab's concurrency limit of 3, either clears at
+    tier 1 or fails clearance-gate without registering, and after `/retest clearance-gate` clears at tier 1 by policy
+    with no person in Tower. One PR only: do not open several on the lab at once.
+- **Rollout.** Glidepath release, then the catalog pin.
+- **User steps.** Merge the PRs.
 
 ## Work packages, CON-series: contracts {#work-packages-con}
 
@@ -675,7 +722,7 @@ and the alert, which need James's approvals and the lab. H3 is the one card that
 | Wave | Packages | Starts when | Gate at the end |
 | --- | --- | --- | --- |
 | H1 | SEC-1, SEC-5a, SEC-5b, SEC-6, OPS-1, OPS-3, OPS-4, OPS-5, CON-1, VER-1, VER-2 | The spec is approved | Apron, glidepath and airframe releases carry H1. The lab renders are merged. VER-1 and VER-2 have every item passed or reopened. |
-| H2 | SEC-3, SEC-7, SEC-8, SEC-2, SEC-9, SEC-10, SEC-11, OPS-2, CON-2 | H1's apron release is in the lab | On both lab clusters, no Clearance or people-dex link uses plain http. A test expiry raised the alert. Autopilot has no rule tables. |
+| H2 | SEC-3, SEC-7, SEC-8, SEC-2, SEC-9, SEC-10, SEC-11, SEC-12, OPS-2, OPS-7, CON-2 | H1's apron release is in the lab | On both lab clusters, no Clearance or people-dex link uses plain http. A test expiry raised the alert. Autopilot has no rule tables. |
 | H3 | SEC-4 | Q1 decided | On hangar-dev, Dex's admin API refuses a client without a certificate, and Dex components still reconcile. |
 
 **Parallel tracks.** SEC and OPS run side by side in apron, one PR each, so they conflict only in tests. CON runs in
