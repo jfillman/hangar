@@ -1,6 +1,6 @@
 # I-121: a person's answer starts the agent's next run
 
-Status: design, for the Hangar architect's review and James's approval. Nothing is built. 2026-12-15.
+Status: design, for James's approval. The Hangar architect's review is included. Nothing is built. 2026-12-15.
 
 ## Problem
 
@@ -23,18 +23,19 @@ triggers:
 
 A definition without this trigger behaves as it does today.
 
-## The four questions
+## How it works
 
 | Question | Design |
 |---|---|
-| Same task and person | The new session is opened with the asking session's `task_id`, so `human.request.get` can read every earlier answer in the task. It runs as **the person who answered**, never as someone who is not there. That is the same person unless a colleague in the owner group answers. Their start goes through the same checks as pressing Run: owner group or admin, the agent's hold, the rate limit, and a new Clearance decision. |
-| The asking session has ended | Today a question expires at its session's deadline (30 minutes for `app-provisioner`). With this trigger it expires after `keepFor` instead. The original input is saved with the question, so nothing is needed from the old session. If a person ended or froze that session, its questions close and no run starts. |
-| One run per answer | A question takes one answer (already enforced). The start is claimed in the trigger ledger under `answer:<request id>`, and the new session is recorded on that claim, so a retry or a gateway restart finds the first run instead of making a second. A sweep picks up an answer saved just before a crash. If the asking run is still going, it can read the answer itself; the new run starts only if that run ends without reading it. With several questions open, the last answer starts the run. |
-| Limit on rounds | The round number is kept with the question and goes up by one per started run. At `maxRounds` the answer is still saved, but no run starts, and the person is told to start it by hand. Each run keeps its own limits on time, tool calls, tokens and open PRs, so a task can use at most `maxRounds` + 1 times those. |
+| Same task and person | The new session is opened with the asking session's `task_id`, so `human.request.get` can read every earlier answer in the task. It runs as **the person who answered**, never as someone who is not there. That is the same person unless a colleague in the owner group answers. Before they confirm, the form shows a colleague the original input, because that text will run under their name. Group membership, the agent's hold and the rate limit are checked when the run starts, not only when the answer is given, because the sweep can start it later. Clearance then makes a new decision, as for pressing Run. |
+| The asking session has ended | Today a question expires at its session's deadline (30 minutes for `app-provisioner`). With this trigger it expires after `keepFor` instead. The original input is saved with the question, so nothing is needed from the old session. It is deleted with the question, 30 days after that expires, as questions are today. If a person ended or froze that session, its questions close and no run starts. |
+| One run per answer | A question takes one answer (already enforced). The start is claimed in the trigger ledger under `answer:<request id>`, and the new session is recorded on that claim, so a retry or a gateway restart finds the first run instead of making a second. A sweep picks up an answer saved just before a crash. If the asking run is still going, it can read the answer itself; the new run starts only if that run ends without reading it. |
+| Several open questions | The run starts once every question from the asking run is answered or expired, and at least one is answered. A question nobody answers therefore delays the start by `keepFor` at most. The new run gets all the questions and answers, with the unanswered ones marked. It acts as the person who gave the last answer. |
+| Limit on rounds | The round number is kept with the question and goes up by one per started run. At `maxRounds` the answer is still saved, but no run starts, and the person is told to start it by hand. Each run keeps its own limits on time, tool calls, tokens and open PRs, so the worst case for one `app-provisioner` task is 11 runs of 300,000 model tokens each, 3.3 million in all. |
 
 ## What the new run is given
 
-The original input unchanged, then the question and the answer, marked as a reply from a named person. The answer is an input
+The original input unchanged, then the questions and answers, each marked as a reply from a named person. The answer is an input
 from that person, like the text they type when they press Run. It gives the agent no new permissions, and "merged" is only a
 claim: the agent calls `airframe.apply` again with the same spec, and that reads the real state from GitHub.
 
@@ -45,18 +46,20 @@ none started: held, limit reached, not allowed, or Clearance unreachable (retrie
 
 ## What changes
 
-- **Autopilot:** the definition schema and its parsers, the inbox (longer expiry, saved input, round, read time), the answer
+- **Autopilot, Go gateway only** (the Python code is a frozen reference): the definition schema and its parsers, the inbox (longer expiry, saved input, round, read time), the answer
   path, the ledger claim and sweep, metrics, docs. `app-provisioner` and `parachute` opt in.
 - **Clearance:** its agent definition schema must accept the new trigger type, so this needs a Clearance release first. The
   decision needs no change: a person's `session.open` already accepts a task id. The new run's records carry the same task, so
   the flight log can show all rounds together.
-- **Tower:** the text on the answer form and the link to the new run.
+- **Tower:** the text on the answer form, the original input for a colleague, and the link to the new run.
 
 ## Tests
 
 - One answer starts one run: two answers at once, a retry, and a restart between the save and the start.
 - An answer after the old session expired starts a run; after `keepFor`, or after a person ended the session, it does not.
-- A colleague's answer runs as the colleague. Someone outside the group can neither answer nor start a run.
+- Two questions: the first answer starts nothing, the second starts one run; with one never answered, the run starts when it expires.
+- A person who left the group, or a hold placed, between the answer and the start: no run.
+- A colleague sees the original input, and their answer runs as them. Someone outside the group can neither answer nor start a run.
 - Held agent, round limit, and a run that read its answer: no new run, and the person is told.
 - Live: atc from one free-form prompt to the last merge, with nobody starting the agent by hand.
 
@@ -64,7 +67,8 @@ none started: held, limit reached, not allowed, or Clearance unreachable (retrie
 
 1. **Who the new run acts as.** Recommended: the person who answered. The alternative, always the original person, would let a
    colleague's answer start work under someone else's name.
-2. **Limits.** Recommended: 72 hours and 10 rounds. A new app takes about five merges today.
+2. **Limits.** Recommended: 72 hours and 10 rounds, so at most 3.3 million model tokens for one `app-provisioner` task. A new app
+   takes about five merges today.
 
 ## Until then
 
