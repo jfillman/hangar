@@ -233,7 +233,8 @@ Build the orchestrated mode next to the fan-out mode, then switch the lab to it.
 - **Rollout.** Catalog release. Nothing uses it until GO-4.
 - **Evidence.**
   - The second policy (S-2 c): glidepath#355 merged (https://github.com/jfillman/glidepath/pull/355); `cicd-pac-metadata` is live on hangar-dev with Deny since 2026-12-15 12:16 PDT. One app PR run started and completed under it, and on gitops-flight-api#69 seven gate runs went from queued to started to completed behind the concurrency limit, with no refusal in the PaC or Tekton logs. A refused create as `pipeline-trigger` is shown by the tests, not tried live.
-  - The Pipeline is glidepath#356 (https://github.com/jfillman/glidepath/pull/356), in review.
+  - The Pipeline: glidepath#356 merged (https://github.com/jfillman/glidepath/pull/356), with glidepath#359 (https://github.com/jfillman/glidepath/pull/359) to let it sync; live on hangar-dev 2026-12-15 15:01 PDT. Nothing uses it yet.
+  - In review: glidepath#360 (https://github.com/jfillman/glidepath/pull/360), where a retest skips on Glidepath's own ledger, and glidepath#361 (https://github.com/jfillman/glidepath/pull/361). Without #361 the Pipeline cannot create a child in a pod (`kubectl --request-timeout` ignores the in-cluster config), so it must be live before GO-4.
 
 ### GO-4 · Gitops template, gates.mode, and the resync
 <!-- pkg status=not-started wave=G2 depends=GO-3 -->

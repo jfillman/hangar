@@ -478,7 +478,7 @@ separately, so a new app chart on an old catalog breaks outcome and rollback run
   - hangar-dev: gitops-hangar-dev#264 merged (https://github.com/jfillman/gitops-hangar-dev/pull/264), live 2026-12-15 11:21 PDT; all four Dex resources Ready and nothing rotated by the upgrade.
   - Rotation: PASS, 2026-12-15. flight-api#54 (https://github.com/jfillman/flight-api/pull/54) raised `rotation` from 0 to 1 at 12:19:20 PDT. By 12:21:26 PDT `observedRotation` was 1, and the app's credentials Secret and the CI namespace's copy had both changed and were equal (compared by hash). Dex answered a token request with the old secret 401 `invalid_client`, and one with the new secret 200. The next check ride used the new copy and passed, 6 of 6. A sign-in through a browser was not tried.
   - Known limit: a running pod reads the secret at start, so the app holds the refused secret until its pod restarts (airframe#168, https://github.com/jfillman/airframe/issues/168).
-  - hangar-prod gets it with gitops-hangar-prod#103, not merged yet.
+  - hangar-prod: gitops-hangar-prod#103 merged 2026-12-15 15:09 PDT; function-dex v0.1.14 is installed and healthy there. Rotation was not tried on hangar-prod.
 
 ## Work packages, OPS-series: operations {#work-packages-ops}
 
@@ -621,7 +621,8 @@ Each card here comes from a failure seen in the lab that stalled something witho
 - **Evidence.**
   - glidepath#345 merged (https://github.com/jfillman/glidepath/pull/345), live on hangar-dev 2026-12-14 23:26 PDT.
   - First half: PASS, 2026-12-15. On the flight-api release PR gitops-flight-api#69, with the concurrency limit of 3, clearance-gate started while seven other gates were queued. It failed in under two minutes with "not registered, other checks have not finished", named the seven, and registered nothing with Clearance.
-  - Second half: the tier-1 clearance after `/retest clearance-gate-` is pending on the change request's approval.
+  - Second half: PASS, 2026-12-15. After the change request was approved, the itsm gate and then clearance-gate were retested on the same PR. Clearance cleared it at tier 1 by policy at 15:38 PDT, with no person in Tower. The PR merged at 15:59 PDT and hangar-prod was Healthy on the new image by 16:02 PDT.
+  - Open before done: `wait-checks` did not wait in either run. Its `kubectl --request-timeout` call fails in a pod, so it took the no-wait fallback. That is safe (nothing registers early), but a gate that starts early then needs a `/retest`. Fix: glidepath#361 (https://github.com/jfillman/glidepath/pull/361), in review. This card is done when a live run is seen waiting.
 
 ## Work packages, CON-series: contracts {#work-packages-con}
 
