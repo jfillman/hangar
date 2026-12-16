@@ -7,7 +7,7 @@ Build specifications and working plans for the Hangar program, kept here so they
 | `clearance-autopilot/spec.md` | Clearance & Autopilot Build Specification |
 | `clearance-cloud/spec.md` | Moved to a private repository (pointer only); earlier versions are in git history |
 | `argo-rollouts-1-11/spec.md` | Argo Rollouts 1.11 Upgrade and Follow-ons: Build Specification |
-| `clearance-web-ui/spec.md` | Clearance standalone web UI: spec |
+| `clearance-web-ui/spec.md` | Clearance standalone web UI spec (replaced; a pointer) |
 | `hangar-hardening/spec.md` | Hangar Hardening Build Specification: security, operations, contracts, live verification |
 | `plans/` | Plans, package cards, reviews and design notes written during the build |
 
