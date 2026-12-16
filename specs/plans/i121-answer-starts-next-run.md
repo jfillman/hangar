@@ -32,7 +32,7 @@ A definition without this trigger behaves as it does today.
 | The asking session has ended | Today a question expires at its session's deadline (30 minutes for `app-provisioner`). With this trigger it expires after `keepFor` instead. The original input is saved with the question, so nothing is needed from the old session. It is deleted with the question, 30 days after that expires, as questions are today. If a person ended or froze that session, its questions close and no run starts. |
 | One run per answer | A question takes one answer (already enforced). The start is claimed in the trigger ledger once per asking session, `answer:<session id>`, so several answers to one run also start one run, and the gateway writes the new session's id on that claim **before** it asks Clearance to open the session (the gateway already chooses the id). A retry or a restart therefore always looks for that one id: if the session exists it continues it, and if not it opens it under the same id. It never picks a second id. A sweep picks up an answer saved just before a crash. If the asking run is still going, it can read the answers itself. Reads are tracked per answer: the new run starts if that run ends with any answer unread, and does not start if it read them all. |
 | Several open questions | The run starts once every question from the asking run is answered or expired, and at least one is answered. A question nobody answers therefore delays the start by `keepFor` at most. The new run gets all the questions and answers, with the unanswered ones marked. It acts as the person who gave the last answer. |
-| Limit on rounds | There is one counter per task, shared by every session with that task id. Starting a run checks and raises it in the same database transaction as the claim. A session a person starts in the same task does not raise it and does not reset it. At `maxRounds` the answer is still saved, but no run starts, and the person is told to start it by hand. Each run keeps its own limits on time, tool calls, tokens and open PRs, so the worst case for one `app-provisioner` task is 11 runs of 300,000 model tokens each, 3.3 million in all. |
+| Limit on rounds | There is one counter per task, shared by every session with that task id. Starting a run checks and raises it in the same database transaction as the claim. A session a person starts in the same task does not raise it and does not reset it. At `maxRounds` the answer is still saved, but no run starts, and the person is told to start it by hand. Each run keeps its own limits on time, tool calls, tokens and open PRs, so one person-started `app-provisioner` run and the runs its answers start come to at most 11 runs of 300,000 model tokens each, 3.3 million in all. Each further run a person starts by hand in the task adds its own limits to that. |
 
 ## What the new run is given
 
@@ -72,7 +72,7 @@ limit reached, not allowed, or Clearance unreachable (retried by the sweep).
 
 1. **Who the new run acts as.** Recommended: the person who answered. The alternative, always the original person, would let a
    colleague's answer start work under someone else's name.
-2. **Limits.** Recommended: 72 hours and 10 rounds, so at most 3.3 million model tokens for one `app-provisioner` task. A new app
+2. **Limits.** Recommended: 72 hours and 10 rounds, so at most 3.3 million model tokens for one `app-provisioner` run and the runs its answers start. A new app
    takes about five merges today.
 
 ## Until then
