@@ -6,8 +6,8 @@ import { essays } from '../../data/essays';
 import { gh, u } from '../../lib/url';
 const essay = essays.find((e) => e.slug === 'crew-not-copilot')!;
 const evidence = [
-  { text: 'The Spec Sheet format: series, cards with the same fields in the same order, waves and gates, built into one page', status: 'built' as const, href: gh('hangar', 'tools/spec-kit/SPEC-FORMAT.md') },
-  { text: 'The Strip Board protocol, version 4: strip kinds, the index, the events feed, the chat budget and the hand-back template', status: 'built' as const, href: gh('hangar', 'tools/spec-kit/STRIP-BOARD-PROTOCOL.md') },
+  { text: 'The Spec Sheet format: series, cards with the same fields in the same order, waves and gates, built into one page', status: 'built' as const, href: gh('agent-kit', 'skills/spec-workflow/assets/SPEC-FORMAT.md') },
+  { text: 'The Strip Board protocol: strip kinds, the index, the events feed, the chat budget and the hand-back template', status: 'built' as const, href: gh('agent-kit', 'skills/spec-workflow/assets/STRIP-BOARD-PROTOCOL.md') },
   { text: 'The Hangar Hardening spec, approved December 8 and run by its own manager in three waves', status: 'built' as const, href: gh('hangar', 'specs/hangar-hardening/spec.md') },
   { text: 'The Clearance and Autopilot build spec, with its roles, build reports and recorded decisions', status: 'built' as const, href: gh('hangar', 'specs/clearance-autopilot/spec.md') },
   { text: 'A rule in every repository: work from an approved spec, or open a needs-architect issue and say what you would do', status: 'built' as const, href: gh('glidepath', 'CLAUDE.md') },

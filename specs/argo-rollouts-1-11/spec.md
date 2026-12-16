@@ -15,7 +15,7 @@ This spec is written for a managing Claude Code session that does the work by ha
 
 ### The Strip Board
 
-This program has its own Strip Board (linked at the top of this page). The managing agent reads it at the start of every turn. Every question for the owner is an `A` strip, every owner-only step a `Y` strip, every problem an `I` strip, every package a `W` strip, everything shipped a `C` strip, and every claim not yet proven an `R` strip. Chat stays short and names strip ids. Decisions 8.1 to 8.5 are seeded as `A-2` to `A-6` (`A-1` asks whether to start), decision 8.6 as `Y-2`, and the packages as `W-1` (RO-0) to `W-10` (RO-9). The protocol is `tools/spec-kit/STRIP-BOARD-PROTOCOL.md` in the hangar repo.
+This program has its own Strip Board (linked at the top of this page). The managing agent reads it at the start of every turn. Every question for the owner is an `A` strip, every owner-only step a `Y` strip, every problem an `I` strip, every package a `W` strip, everything shipped a `C` strip, and every claim not yet proven an `R` strip. Chat stays short and names strip ids. Decisions 8.1 to 8.5 are seeded as `A-2` to `A-6` (`A-1` asks whether to start), decision 8.6 as `Y-2`, and the packages as `W-1` (RO-0) to `W-10` (RO-9). The protocol is [`STRIP-BOARD-PROTOCOL.md`](https://github.com/jfillman/agent-kit/blob/main/skills/spec-workflow/assets/STRIP-BOARD-PROTOCOL.md) in agent-kit.
 
 ### Roles
 

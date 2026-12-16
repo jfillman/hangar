@@ -14,14 +14,15 @@ Hangar is an internal developer platform: a Crossplane control plane, Argo CD/Gi
   pre-rebrand names on purpose (see README).
 - `web/` the Astro site; it pulls Hangar's docs and the other products' docs at build time (`web/README.md`).
 - `specs/` build specs (`specs/<name>/spec.md`) and working plans (`specs/plans/`); format in `specs/README.md`.
-- `tools/` `spec-kit/` (builds a spec page), `airframe-scorecard/`, `diagrams/`, `library/`, `observe-audit/`,
+- `tools/` `airframe-scorecard/`, `diagrams/`, `library/`, `observe-audit/`,
   `zero-to-running/`, `tower-demo/`.
 - `brand/` marks and brand files.
 
 ## Build, test, lint
 
 - Site: `cd web && npm ci && npm run build` (`npm run dev` serves on :4321). There is no test or lint script.
-- Spec page: `python3 tools/spec-kit/build_spec.py specs/<name>/spec.md <out.html>`.
+- Spec page: `python3 <agent-kit>/skills/spec-workflow/assets/build_spec.py specs/<name>/spec.md <out.html>`, with a
+  checkout of [agent-kit](https://github.com/jfillman/agent-kit).
 - CI is one workflow, `.github/workflows/pages.yml`: `npm ci` and `npm run build` in `web/` on pull requests and
   pushes that touch `web/`, `docs/`, `brand/` or the workflow, plus a nightly run. Nothing else is checked in CI.
 
