@@ -1,5 +1,8 @@
 # Strip Board protocol, v4 (2026-12-07)
 
+> A published copy. The original is maintained in a private repository, with the strip checker and the board page this text
+> names; neither is published here.
+
 v4 changes from v3 come from a week of three agents (two build managers and the architect) sharing boards. What went wrong:
 - managers narrated their work in chat although v3 said not to;
 - messages written on another agent's board were not in its `meta/index` and raised no event, so the reader had to query `strips` to find them;
@@ -90,7 +93,7 @@ Common fields:
   - `needs.why`: why it is the owner's step. `needs.default`: what happens if it waits, or how to revert it.
   - `now`: what the PR changes, its risk, and its check state (green, review clean).
   - `next`: what the session does once it is merged.
-- **Check before writing.** Run every strip you write through `python3 tools/spec-kit/check_strips.py <file>` (or `-`
+- **Check before writing.** Run every strip you write through `python3 ~/.claude/skills/spec-workflow/assets/check_strips.py <file>` (or `-`
   for stdin; it also reads the lines the `db_` tools print) and fix what it prints before the write. It checks the
   rules above that a program can check: kind for the id, `yours` states, `needs` fields, merge strips (one PR, its
   link, the command and its pinned sha), link shape, ask options and future times. The board page
