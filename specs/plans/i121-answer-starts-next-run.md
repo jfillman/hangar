@@ -1,6 +1,7 @@
 # I-121: a person's answer starts the agent's next run
 
-Status: design, for James's approval. The Hangar architect's review is included. Nothing is built. 2026-12-15.
+Status: approved by James on 2026-12-15 as written (A-48 on the Hangar architect's board). Not built yet. No shipped agent definition
+may use the new trigger until the Clearance version that accepts it is pinned.
 
 ## Problem
 
@@ -63,7 +64,7 @@ none started: held, limit reached, not allowed, or Clearance unreachable (retrie
 - Held agent, round limit, and a run that read its answer: no new run, and the person is told.
 - Live: atc from one free-form prompt to the last merge, with nobody starting the agent by hand.
 
-## Decisions for James
+## Decisions (James took both recommendations, 2026-12-15)
 
 1. **Who the new run acts as.** Recommended: the person who answered. The alternative, always the original person, would let a
    colleague's answer start work under someone else's name.
