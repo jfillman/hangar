@@ -10,6 +10,53 @@ are glidepath paths unless stated otherwise.
 
 **I-56:** this is the architect board's id for glidepath#322 itself, so this note already covers it.
 
+## 0. Amendment, 2026-12-15: the base comes from Glidepath's own release record
+
+This replaces option B3 in 3.2, option L3 in 3.3, `liveParity` in 3.4 and section 4, the Clearance endpoint in section 6, and
+rollout steps 1, 3 and 4. The rest stands: the head pin (H2), two pins per environment, shared chart fetches, the
+`plan.txt` version and the 1a-then-1b order. The sections below are left as written, for the reasoning.
+
+**Why.** The diff a reviewer needs is "last released → proposed", and Glidepath can record that itself. The live read needed
+a new public Clearance API, and it showed what renders now, which can include a change nobody cleared. Nothing in Clearance
+changes for this design. (Option B4 assumed Clearance stores `gateChart`. It does not: the gate writes it only to its own
+task's `inputs.json`.)
+
+**Write.** For each environment the gate registers, the `joins` result also carries the head side's render inputs: the chart
+coordinates with the resolved commit, the observability block and `serviceNamespacePattern`. `join-release` writes them to
+the release record (`release-tracking-<chain-id>`) next to `clearanceId` and `clearanceTree`. No new identity or grant:
+`release-record-writer` already patches that record.
+
+**Read.** The base side uses the inputs of the newest record for the same app, cluster and environment whose state is
+`healthy`. A record that is only `proposed` or `merged` is not a base: a clearance registered for it does not mean it
+deployed. The inputs pass `valid_chart_source` before any fetch. Base value files come from `/work/base`, as today. The sweeper
+already keeps the newest healthy records whatever their age, so retention needs no change.
+
+**Fallback.** With no such record, or one written before this change, the base is B2 (Git). `pin_source` is
+`release | git` for the base, and the check summary says which was used.
+
+**What this does not cover**
+
+- *A change cleared without a Glidepath release* (a hand-made gitops PR). The record is then older than what runs. The next
+  diff normally shows that chart change a second time, which is the safe direction. The exception is a return to the recorded chart:
+  the diff shows no chart change, although the running chart differs.
+- *A switched Application whose stored sources lag Git* (problem B). The gate does not detect it. Deploys stay safe,
+  because an uncleared tree is not rendered, and the cost is a second clearance at deploy. The fix is the agent's refresh
+  of stored sources, on Clearance's side.
+
+If the first case turns out to matter in practice, the smallest Clearance addition is an optional list of sources on the
+change request and a read of the last cleared change for a target. That changes a public API, so it needs its own decision.
+
+**Tests, in place of the live-base cases in section 5**
+
+- The newest healthy record has an older chart: base renders with it, head with the new one, and an object the new chart
+  adds appears in the diff as `create`.
+- A newer record is `proposed` or `merged`: it is ignored.
+- No record, or one without the new fields: `pin_source=git`, and the gate does not fail.
+- A record with coordinates `valid_chart_source` refuses: nothing is fetched, base falls back to Git, and the summary says so.
+
+**Rollout.** PR 1a and PR 1b as in section 7 (base is B2). Then PR 2 writes the inputs to the record, and PR 3 reads them. An
+environment uses the new base after its first healthy release on PR 2.
+
 ## 1. The two problems
 
 **A. One chart for both sides (glidepath#322).** The gate resolves one chart per environment and renders base and head
