@@ -626,7 +626,7 @@ Each card here comes from a failure seen in the lab that stalled something witho
   - glidepath#345 merged (https://github.com/jfillman/glidepath/pull/345), live on hangar-dev 2026-12-14 23:26 PDT.
   - First half: PASS, 2026-12-15. On the flight-api release PR gitops-flight-api#69, with the concurrency limit of 3, clearance-gate started while seven other gates were queued. It failed in under two minutes with "not registered, other checks have not finished", named the seven, and registered nothing with Clearance.
   - Second half: PASS, 2026-12-15. After the change request was approved, the itsm gate and then clearance-gate were retested on the same PR. Clearance cleared it at tier 1 by policy at 15:38 PDT, with no person in Tower. The PR merged at 15:59 PDT and hangar-prod was Healthy on the new image by 16:02 PDT.
-  - Open before done: `wait-checks` did not wait in either run. Its `kubectl --request-timeout` call fails in a pod, so it took the no-wait fallback. That is safe (nothing registers early), but a gate that starts early then needs a `/retest`. Fix: glidepath#361 (https://github.com/jfillman/glidepath/pull/361), in review. This card is done when a live run is seen waiting.
+  - Found in those runs, since fixed: `wait-checks` did not wait in either one. Its `kubectl --request-timeout` call failed in a pod, so it took the no-wait fallback. That was safe (nothing registered early), but a gate that started early then needed a `/retest`. glidepath#361 (https://github.com/jfillman/glidepath/pull/361) fixed it; the run below shows the wait.
   - Seen waiting, 2026-12-16: on gitops-flight-api#72 (https://github.com/jfillman/gitops-flight-api/pull/72) the gate waited 732 seconds, until every other check had ended, and only then registered the release. glidepath#361 was live by then.
 
 ## Work packages, CON-series: contracts {#work-packages-con}
@@ -727,15 +727,11 @@ record on the board's log.
   - I-40, partly (superseded by the live PASS below): the merged code serves the protected-resource metadata at all three paths (`/.well-known/oauth-protected-resource/mcp`, the root path, and `/mcp/.well-known/oauth-protected-resource`). `TestAllThreeMetadataPathsAnswer` and `TestTheAdvertised401MetadataURLIsServed` in `gateway/internal/mcpserver/metadata_test.go` pass at autopilot tag gateway-v0.10.0 (re-run here, exit 0); autopilot#117 merged 2026-11-19, and apron pins gateway-v0.10.0. This is not the live observation the item asks for, so I-40 stays pending.
   - I-40: PASS live (2026-12-10). All three protected-resource metadata paths return 200 with JSON on the gateway's http listener.
   - I-79: the rollout-order hook ran on 2026-12-10 but hit its deadline because the Clearance agent was crash-looping under node load; to re-check.
-  - Pending: I-21 (no Backstage release PR yet), W-27 (no test stage or credential rotation yet; the CI-namespace Secret is kept by a Crossplane Object), I-79 re-check, and the W-61 M-6 Tower views.
   - I-79: PASS (2026-12-10, about 21:19 UTC): the rollout-order hook completed and cleaned up.
   - W-61 M-6: PASS (2026-12-13), checked in Tower by the owner. The Ops Wall shows no "cluster is not registered" item. Airspace's Cluster chips list both lab clusters. The flight-api Environments tab shows no unregistered-cluster note. Add environment's Cluster picker offers the registered upper cluster. Only Airspace shows both cluster names. The other three views show that the registry is their source in other ways: no unregistered-cluster warning for either cluster, and the upper cluster offered from the registry.
-  - Still pending: I-21 and W-27.
   - W-27, test stage: PASS (2026-12-14, on the flight-api af15eeb release). The test stage found `dex-check-ride-credentials` in the CI namespace, and its Testkube check ride passed (6 of 6 JUnit cases). The CI-namespace copy matched the source Secret.
-  - W-27, rotation: reopened. No rotation procedure for the Dex check-ride credentials exists yet (Hangar architect, M-77); tracked on airframe#163. The optional test of rotating a dummy Secret was not run, because it edits a credential.
-  - Still pending: I-21 (no Backstage release PR has run an image scan since the item was written).
+  - W-27, rotation: at first there was no rotation procedure for the Dex check-ride credentials (Hangar architect, M-77; airframe#163). SEC-12 added one, and a rotation was seen end to end on hangar-dev, including the CI namespace's copy.
   - I-21: PASS (2026-12-16). The portal's release PR, gitops-backstage#365 (https://github.com/jfillman/gitops-backstage/pull/365, head 182251b), scanned the new image with 0 HIGH or CRITICAL findings and 0 accepted exceptions.
-  - W-27, rotation: covered by SEC-12, where a rotation was seen end to end on hangar-dev. Every item now has a result.
 
 ## Sequencing {#sequencing}
 

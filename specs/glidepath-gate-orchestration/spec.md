@@ -301,7 +301,8 @@ Build the orchestrated mode next to the fan-out mode, then switch the lab to it.
 <!-- pkg status=not-started wave=G3 depends=GO-5,GO-6 -->
 
 - **Repos.** None; live checks on hangar-dev and the lab gitops repositories.
-- **Depends on.** GO-5, GO-6 rendered on hangar-dev.
+- **Depends on.** GO-5, GO-6 rendered on hangar-dev, and glidepath#361 live there (without it the orchestrator cannot
+  create a gate run).
 - **Build.** Switch one app's gitops repository first (resync, merge, ruleset), then the rest one at a time. Never open
   several test pull requests at once on the lab.
 - **Done when.**
