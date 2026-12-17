@@ -2,7 +2,7 @@
 title: Hangar Hardening Build Specification
 program: Hangar · platform hardening
 board: https://claude.ai/artifact/T2UG8MVL7uTmv6hX939R33
-updated: 2026-12-15
+updated: 2026-12-16
 ---
 
 Status: approved by James, 2026-12-08 (A-16 on the Hangar Architect Board). SEC-9 to SEC-11 added 2026-12-12 from his
@@ -157,6 +157,7 @@ on TLS that is already built. SEC-4 is the only new design work.
 - **User steps.** Approve and merge each PR. Do the sign-in check.
 - **Evidence.**
   - 2026-12-12: the Repos line above proved incomplete: part 1 (`peopleTls`, `peopleTlsClusterCA`) is cluster.yaml only and is live on hangar-dev, but the core and the read API fetch the keys through the shared `oidc.jwksURL`, which needed an apron change: apron#371 merged (https://github.com/jfillman/apron/pull/371), part 2, rendered only while Slack is off (M-50). hangar-dev keeps Slack on, so part 2 waits on CF-22 there. No hangar-prod render yet. The sign-in and refused-fetch checks are not yet observed.
+  - 2026-12-16: part 2 no longer waits. The Slack setting (CF-22) shipped in Clearance 0.71.0, and hangar-dev runs 0.73.0. The render for hangar-dev follows the orchestrated gates test.
 
 ### SEC-3 · Clearance over https on the lab clusters, then https by default
 <!-- pkg status=in-progress wave=H2 -->
@@ -186,6 +187,7 @@ on TLS that is already built. SEC-4 is the only new design work.
 - **User steps.** Answer the plan's open questions. Merge the PRs.
 - **Evidence.**
   - SEC-3a steps 1-3 live on hangar-dev (gitops-hangar-dev#234, https://github.com/jfillman/gitops-hangar-dev/pull/234): CA Bundle in every namespace, core and API on 8443 verified with the CA, 8080 still on. Step 4: apron#357 (https://github.com/jfillman/apron/pull/357) adds the CA and https URL settings for the audit collectors and the agent; gitops-hangar-dev#236 (https://github.com/jfillman/gitops-hangar-dev/pull/236) merged.
+  - 2026-12-16: step 5c on hangar-dev no longer waits. Clearance gives each application's wait Job its own name since 0.71.0 (CF-32), and hangar-dev runs 0.73.0. The wait Jobs there still use http on 8080; step 5c and then step 7 follow the orchestrated gates test.
 
 ### SEC-4 · Airframe Dex gRPC admin API requires a client certificate
 <!-- pkg status=done wave=H3 -->
@@ -346,7 +348,7 @@ separately, so a new app chart on an old catalog breaks outcome and rollback run
   - End to end: PASS, 2026-12-14 (PDT), after Clearance 0.70.0 (ledger checkpointing, CF-33) and apron#388 (one chart source for the gate and the CMP, I-5). The flight-api 2.0.16-af15eeb release (gitops-flight-api#66, cleared at the gate and merged by the owner) synced on hangar-prod at 20:18:25-20:18:30 PDT with no wait Job: hangar-prod's CMP POSTed `/v1/clearances` to hangar-dev's core over https and got 200 both times (core log principal `<prod-cluster>/argocd-apps/argocd-apps-repo-server`), so the change was cleared once and not held a second time at deploy. The prod pod runs 2.0.16-af15eeb. On hangar-dev the route that serves those calls (`clearance-gate`) has every backendRef on `clearance-core:8443`, with a BackendTLSPolicy for `clearance-core`, so the gateway reaches the core on 8443 and not 8080.
 
 ### SEC-8 · Wait Jobs accept the previous Clearance URL for one release
-<!-- pkg status=built wave=H2 -->
+<!-- pkg status=done wave=H2 -->
 
 - **Repos.** `apron`.
 - **Depends on.** None. Decided by James on 2026-12-08 (A-17 plan question 4, a).
@@ -362,6 +364,7 @@ separately, so a new app chart on an old catalog breaks outcome and rollback run
 - **User steps.** None.
 - **Evidence.**
   - previousURL already existed (A-19). apron#353 (https://github.com/jfillman/apron/pull/353) adds the test that the previous URL is refused once dropped. The Clearance agent's exception scan pins only the current URL; Clearance tracks that change, and the step 5c URL move on an enforcing cluster waits for it.
+  - 2026-12-16: the Clearance agent has the matching setting (`--wait-previous-url`, in the 0.70.0 release and later), so nothing is left for this card. The URL move itself is step 5c in SEC-3.
 
 ### SEC-9 · Autopilot trusts a named CA for its Clearance URLs
 <!-- pkg status=done wave=H2 -->
@@ -597,7 +600,7 @@ Each card here comes from a failure seen in the lab that stalled something witho
   - Tests: glidepath#314 extends `charts/glidepath-catalog/tests/promote_test.sh` with scripted-broker cases: `broker-flaky` (connection error, 503, then 200: promote passes after 3 calls), `broker-down` (connection error always: fails after 3 attempts, reason says "after 3 attempts"), `broker-5xx` (502 always: fails after 3 attempts), and `broker-4xx` (403: fails after 1 call, reason "refused a dispatch token"). Re-run here at main, prints `ok`, exit 0. The PR body records the cases failing with the attempt limit set to 1. catalog-ci runs the test and is green on main: https://github.com/jfillman/glidepath/actions/runs/48189952556.
 
 ### OPS-7 · clearance-gate never registers a change before the other gates finish
-<!-- pkg status=built wave=H2 -->
+<!-- pkg status=done wave=H2 -->
 
 - **Repos.** `glidepath` (catalog: the clearance-gate Pipeline's `wait-checks` and register steps).
 - **Depends on.** None. Added 2026-12-14 from A-43 (a). The gate orchestration spec replaces this wait later (its
@@ -624,6 +627,7 @@ Each card here comes from a failure seen in the lab that stalled something witho
   - First half: PASS, 2026-12-15. On the flight-api release PR gitops-flight-api#69, with the concurrency limit of 3, clearance-gate started while seven other gates were queued. It failed in under two minutes with "not registered, other checks have not finished", named the seven, and registered nothing with Clearance.
   - Second half: PASS, 2026-12-15. After the change request was approved, the itsm gate and then clearance-gate were retested on the same PR. Clearance cleared it at tier 1 by policy at 15:38 PDT, with no person in Tower. The PR merged at 15:59 PDT and hangar-prod was Healthy on the new image by 16:02 PDT.
   - Open before done: `wait-checks` did not wait in either run. Its `kubectl --request-timeout` call fails in a pod, so it took the no-wait fallback. That is safe (nothing registers early), but a gate that starts early then needs a `/retest`. Fix: glidepath#361 (https://github.com/jfillman/glidepath/pull/361), in review. This card is done when a live run is seen waiting.
+  - Seen waiting, 2026-12-16: on gitops-flight-api#72 (https://github.com/jfillman/gitops-flight-api/pull/72) the gate waited 732 seconds, until every other check had ended, and only then registered the release. glidepath#361 was live by then.
 
 ## Work packages, CON-series: contracts {#work-packages-con}
 
@@ -701,7 +705,7 @@ record on the board's log.
   - I-64: PASS (2026-12-10). Six cicd-validate-check runs started together on hangar-dev across two apps all completed; the slowest took 108 s against the 13-minute pipeline and 9-minute task timeouts, with node CPU at 90%.
 
 ### VER-2 · Tower, Autopilot and Airframe fixes, observed live
-<!-- pkg status=in-progress wave=H1 -->
+<!-- pkg status=done wave=H1 -->
 
 - **Repos.** None; read-only against the lab clusters and the repositories' releases.
 - **Depends on.** The gateway release that carries autopilot#117, for I-40.
@@ -730,6 +734,8 @@ record on the board's log.
   - W-27, test stage: PASS (2026-12-14, on the flight-api af15eeb release). The test stage found `dex-check-ride-credentials` in the CI namespace, and its Testkube check ride passed (6 of 6 JUnit cases). The CI-namespace copy matched the source Secret.
   - W-27, rotation: reopened. No rotation procedure for the Dex check-ride credentials exists yet (Hangar architect, M-77); tracked on airframe#163. The optional test of rotating a dummy Secret was not run, because it edits a credential.
   - Still pending: I-21 (no Backstage release PR has run an image scan since the item was written).
+  - I-21: PASS (2026-12-16). The portal's release PR, gitops-backstage#365 (https://github.com/jfillman/gitops-backstage/pull/365, head 182251b), scanned the new image with 0 HIGH or CRITICAL findings and 0 accepted exceptions.
+  - W-27, rotation: covered by SEC-12, where a rotation was seen end to end on hangar-dev. Every item now has a result.
 
 ## Sequencing {#sequencing}
 

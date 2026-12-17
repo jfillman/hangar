@@ -2,7 +2,7 @@
 title: Glidepath Gate Orchestration Build Specification
 program: Hangar · Glidepath release gates
 board: https://claude.ai/artifact/T2UG8MVL7uTmv6hX939R33
-updated: 2026-12-15
+updated: 2026-12-16
 ---
 
 Status: approved by James, 2026-12-14 20:49 PDT (A-40 a, Hangar Architect Board). Q1 answered: the platform App posts the gate check runs. Q2 answered with S-2, accepted by James 2026-12-14 21:35 PDT (A-44 a) and applied to GO-1 and GO-3. Run by the Hardening manager from its Strip Board (from 2026-12-14).
@@ -191,7 +191,7 @@ Build the orchestrated mode next to the fan-out mode, then switch the lab to it.
   - glidepath#351 merged (https://github.com/jfillman/glidepath/pull/351); live on hangar-dev 2026-12-15 11:01 PDT. First real use comes with GO-4.
 
 ### GO-3 · The gate-orchestrator Pipeline
-<!-- pkg status=in-progress wave=G2 depends=GO-1,GO-2 -->
+<!-- pkg status=built wave=G2 depends=GO-1,GO-2 -->
 
 - **Repos.** `glidepath` (catalog).
 - **Depends on.** GO-1, GO-2.
@@ -239,10 +239,10 @@ Build the orchestrated mode next to the fan-out mode, then switch the lab to it.
 - **Evidence.**
   - The second policy (S-2 c): glidepath#355 merged (https://github.com/jfillman/glidepath/pull/355); `cicd-pac-metadata` is live on hangar-dev with Deny since 2026-12-15 12:16 PDT. One app PR run started and completed under it, and on gitops-flight-api#69 seven gate runs went from queued to started to completed behind the concurrency limit, with no refusal in the PaC or Tekton logs. A refused create as `pipeline-trigger` is shown by the tests, not tried live.
   - The Pipeline: glidepath#356 merged (https://github.com/jfillman/glidepath/pull/356), with glidepath#359 (https://github.com/jfillman/glidepath/pull/359) to let it sync; live on hangar-dev 2026-12-15 15:01 PDT. Nothing uses it yet.
-  - In review: glidepath#360 (https://github.com/jfillman/glidepath/pull/360), where a retest skips on Glidepath's own ledger, and glidepath#361 (https://github.com/jfillman/glidepath/pull/361). Without #361 the Pipeline cannot create a child in a pod (`kubectl --request-timeout` ignores the in-cluster config), so it must be live before GO-4.
+  - Follow-ups merged: glidepath#360 (https://github.com/jfillman/glidepath/pull/360), where a retest skips on Glidepath's own ledger, and glidepath#361 (https://github.com/jfillman/glidepath/pull/361), without which the Pipeline cannot create a child in a pod. Not yet run on a cluster: no repository uses orchestrated mode until GV-1.
 
 ### GO-4 · Gitops template, gates.mode, and the resync
-<!-- pkg status=not-started wave=G2 depends=GO-3 -->
+<!-- pkg status=built wave=G2 depends=GO-3 -->
 
 - **Repos.** `glidepath` (charts/glidepath-app).
 - **Depends on.** GO-3.
@@ -257,9 +257,11 @@ Build the orchestrated mode next to the fan-out mode, then switch the lab to it.
   - Chart tests show both modes render the right file set.
   - The resync of a repository from fanout to orchestrated produces exactly one PR that adds one file and deletes eleven.
 - **Rollout.** Chart release. A cluster changes mode only through GO-6.
+- **Evidence.**
+  - glidepath#364 merged 2026-12-15 (https://github.com/jfillman/glidepath/pull/364) and live on hangar-dev in fanout mode. glidepath#367 (https://github.com/jfillman/glidepath/pull/367) makes the release PR name the right retest command for the mode. The resync of a real repository to orchestrated mode is part of GV-1.
 
 ### GO-5 · Ruleset for orchestrated mode, with a guard
-<!-- pkg status=not-started wave=G2 depends=GO-4 -->
+<!-- pkg status=built wave=G2 depends=GO-4 -->
 
 - **Repos.** `glidepath` (hack/apply-guardrail-ruleset.sh).
 - **Depends on.** GO-4.
@@ -273,9 +275,11 @@ Build the orchestrated mode next to the fan-out mode, then switch the lab to it.
   - A dry run against a lab gitops repository prints the planned ruleset without applying it.
 - **Rollout.** Script change. Applying it is a user step.
 - **User steps.** James runs the script per repository after its resync PR has merged (GV-1).
+- **Evidence.**
+  - glidepath#366 merged 2026-12-15 (https://github.com/jfillman/glidepath/pull/366). The dry run against gitops-flight-api printed the planned ruleset and applied nothing. No repository has the orchestrated ruleset yet.
 
 ### GO-6 · Apron: gate mode per cluster
-<!-- pkg status=not-started wave=G3 depends=GO-4 -->
+<!-- pkg status=built wave=G3 depends=GO-4 -->
 
 - **Repos.** `apron`.
 - **Depends on.** GO-4 released and pinned in Apron.
@@ -287,6 +291,9 @@ Build the orchestrated mode next to the fan-out mode, then switch the lab to it.
 - **Done when.** `bash tests/run.sh` passes, with a case that renders each mode.
 - **Rollout.** Apron PR, then a render PR per cluster.
 - **User steps.** James approves the gitops render PRs.
+- **Evidence.**
+  - apron#405 merged 2026-12-15 (https://github.com/jfillman/apron/pull/405): both settings exist, are checked and are documented.
+  - Open before done: the dev profile does not set `orchestrated` yet. GV-1 sets it on hangar-dev first.
 
 ## Work packages, GV-series: verification {#work-packages-gv}
 
