@@ -2,14 +2,19 @@
 title: Change-aware release gates
 program: Hangar · Clearance, Autopilot, Glidepath
 board: https://claude.ai/artifact/7bptZqWD7RdUDxyR4TQ8o9
-updated: 2026-11-24
+updated: 2026-12-16
 ---
 
 Every Glidepath release gate runs on every pull request to a gitops repo's `main`. Each gate decides from the PR's own
 diff what kind of change it is judging, and reports one of three things: it ran, it ran as advisory, or it does not
 apply to this kind of change. This lets a config-only change merge under a required-checks ruleset without weakening any
 gate on an image release, and every other PR still reports every required check. The owner approved the design and
-answered every open question on 2026-11-24 (section 13). Building starts with CG-1.
+answered every open question on 2026-11-24 (section 13).
+
+**State on 2026-12-16.** CG-1 to CG-6, CG-8 and CG-10 are merged. CG-7 is not built: the
+[hardening spec](../hangar-hardening/spec.md) leaves it to the next feature spec, because it changes a public API. CG-9
+is partly done: some of its CI checks came with the other packages (not compared item by item with the list), and its live list (one pull request per kind of change)
+has no record of a run. The config-change item on that list needs CG-7 first.
 
 Written 2026-11-23 against glidepath `origin/main` `e5d27d8` (glidepath#299 merged), Tower `origin/main` `d4ad869` and
 backstage `origin/main`. Shorthand: `GC` = glidepath `charts/glidepath-catalog/templates`, `GV` =
@@ -555,7 +560,7 @@ The owner accepted every recommendation. The sections above now read as decided.
 ## Work packages {#packages}
 
 ### CG-1 · Classifier and its store in glidepath-api
-<!-- pkg status=proposal strip=I-84 -->
+<!-- pkg status=built strip=I-84 pr=https://github.com/jfillman/glidepath/pull/301 -->
 
 **Goal.** One classification per PR head: computed from the diff, stored write-once, served to every gate and reader.
 
@@ -568,7 +573,7 @@ its logic unchanged. OpenAPI, contract and `docs/admin/api.md`.
 a release turns healthy returns the frozen answer.
 
 ### CG-2 · Registry `kinds`, the matrix helper, the `release-guardrails` ConfigMap
-<!-- pkg status=proposal depends=CG-1 -->
+<!-- pkg status=built depends=CG-1 pr=https://github.com/jfillman/glidepath/pull/302 -->
 
 **Goal.** The class × kind matrix of section 6 as data, with locks enforced at render time.
 
@@ -576,7 +581,7 @@ a release turns healthy returns the frozen answer.
 `gate_required_test.sh` cases. `docs/admin/release-guardrails.md` gains a "Change kinds" section.
 
 ### CG-3 · Gate Pipelines: classify, `when`, n/a
-<!-- pkg status=proposal depends=CG-1,CG-2 -->
+<!-- pkg status=built depends=CG-1,CG-2 pr=https://github.com/jfillman/glidepath/pull/303 -->
 
 **Goal.** Each gate runs, advises or is n/a from the classification.
 
@@ -588,39 +593,39 @@ classifier's `fileClasses` (section 6, "Narrowing"). Not in CG-3: the retitler p
 5.4, which no package owns yet; until it is built a config change that needs a render check is judged as an image release.
 
 ### CG-4 · Ledger, fan-in and readers show n/a
-<!-- pkg status=proposal depends=CG-3 -->
+<!-- pkg status=built depends=CG-3 pr=https://github.com/jfillman/glidepath/pull/306 -->
 
 **Scope.** `gate-verdict` n/a with the classification check, the kubectl writer, the fan-in keyed by kind
 (`comment-pr-check-result.yaml:475`), PROM-03 and the attestation snapshot, `detect-bypass-merge`, `release-log-emit`,
 `wait-for-release-guardrails`, and the gate table. `docs/admin/registries.md` fan-in section.
 
 ### CG-5 · provenance config variant
-<!-- pkg status=proposal depends=CG-3 -->
+<!-- pkg status=built depends=CG-3 pr=https://github.com/jfillman/glidepath/pull/307 -->
 
 **Scope.** `verify-gitops-change` (gitsign, or approvals before the merge), the post-merge check in
 `bypass-merge-check`, the proposer in results, the signature line and the record. `docs/admin/commit-signing.md`.
 
 ### CG-6 · itsm config variant
-<!-- pkg status=proposal depends=CG-3 -->
+<!-- pkg status=built depends=CG-3 pr=https://github.com/jfillman/glidepath/pull/308 -->
 
 **Scope.** Protected → required, unprotected → n/a, through `protection.sh`; `release-kind: config` in `itsm_create`;
 the marker correlation check. `docs/admin/change-management.md`.
 
 ### CG-7 · Propose config change (glidepath-api, open-release-pr, Tower)
-<!-- pkg status=proposal depends=CG-2,CG-6 -->
+<!-- pkg status=later depends=CG-2,CG-6 -->
 
 **Scope.** The `config-change` route, the `config-release` TriggerTemplate, `open-release-pr` `release-kind: config`,
 Tower's Values, flight-base and ConfigMap editors moved off `BE/glidepathConfig.ts`, and n/a display in Tower and
 `BE/pullRequests.ts`.
 
 ### CG-8 · Triggers and rollout
-<!-- pkg status=proposal depends=CG-3,CG-4 strip=I-84 -->
+<!-- pkg status=built depends=CG-3,CG-4 strip=I-84 pr=https://github.com/jfillman/glidepath/pull/309 -->
 
 **Scope.** The every-PR-to-`main` CEL in every gitops gate template (with the I-85 timeouts), the resync of every gitops repo through
 CG-10, then the ruleset re-run. The order in section 10.
 
 ### CG-9 · Tests
-<!-- pkg status=proposal -->
+<!-- pkg status=in-progress pr=https://github.com/jfillman/glidepath/pull/309 -->
 
 **Scope.**
 
@@ -656,7 +661,7 @@ CG-10, then the ruleset re-run. The order in section 10.
   - a config-change action PR to a protected environment, with its change request.
 
 ### CG-10 · Resync through a PR, not a push to main
-<!-- pkg status=proposal strip=I-84 -->
+<!-- pkg status=built strip=I-84 pr=https://github.com/jfillman/glidepath/pull/310 -->
 
 **Scope.** `POST /v1/apps/{app}/onboarding/resync` and its fleet form (option (a) in section 12.1), and the
 `onboarding-mechanics.md` update.
