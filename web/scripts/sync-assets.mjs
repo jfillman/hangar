@@ -88,5 +88,6 @@ writeFileSync(join(web, 'src/data/diagrams.generated.json'), JSON.stringify([...
 console.log(`sync-assets: ${overview.length + hangar.length + glidepath.length + crossplane.length + catalog.length + expansion.length + paving.length + portability.length + testing.length + breakglass.length + releases.length + api.length + agents.length + crew.length + moving.length + slo.length} diagrams, marks copied`);
 
 function decode(s) {
-  return s.replace(/&amp;/g, '&').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&#39;|&rsquo;/g, "'").replace(/&quot;/g, '"').trim();
+  // &amp; last, so "&amp;lt;" decodes to the text "&lt;", not to "<".
+  return s.replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&#39;|&rsquo;/g, "'").replace(/&quot;/g, '"').replace(/&amp;/g, '&').trim();
 }
