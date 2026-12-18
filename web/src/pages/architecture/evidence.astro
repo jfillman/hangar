@@ -84,8 +84,20 @@ const evidence = [
           the owning team. An approver that resolves to automation is refused with <code>DG-APPROVER-AUTOMATION</code>,
           and a second approval from the same person with <code>DG-APPROVER-SAME</code>. An approval that passes is
           recorded as <code>kind: person</code>, with the identity provider's subject and issuer, in the change's
-          clearance record. So the evidence shows who approved and that they were a person, not just that a button was
-          pressed.
+          clearance record. So the evidence shows who approved and that they signed in as a person, not just that a
+          button was pressed.
+        </p>
+        <p>
+          There's a second path, and the record keeps it apart. A trusted delegate, such as a portal that already signed
+          the person in, can name the approver instead. Then the record says so: its issuer reads
+          <code>delegate:</code> plus the delegate's name, and it carries a <code>via</code> field. A reader can tell a
+          delegate's word from a token Clearance verified itself.
+        </p>
+        <p>
+          And one limit, stated plainly. The patterns catch naming shapes, not an automation that signs in under a plain,
+          person-looking name at an ordinary issuer. <code>kind: person</code> means "a person, as far as your identity
+          provider can vouch". The controls for the rest are who your identity provider lets sign in, and which delegates
+          you trust.
         </p>
       </div>
 
@@ -189,7 +201,7 @@ const evidence = [
           The boundary model in these two posts is the right frame: identity at the core, then reach, capability and
           data, with a keystone rule that an agent can never change its own authority. My addition is narrow. Each ring
           needs a record that a skeptic can check without trusting the platform that wrote it. That means the approver
-          is provably a person, the history is provably unchanged, the silences are written down, and the riskiest
+          is a person your identity provider vouches for, the history is provably unchanged, the silences are written down, and the riskiest
           actions wait for their evidence.
         </p>
         <p>

@@ -13,7 +13,7 @@ def v_gaps():
     gaps = [('The review app, not the person', 'the approver is a name in a form'),
             ('A trace is not an audit record', 'sampled · for debugging · editable'),
             ('Tamper and gap protection', 'named as production work')]
-    fixes = [('The approver is provably a person', 'IdP subject + issuer · kind: person'),
+    fixes = [('The approver is a person, on record', 'IdP subject + issuer · kind: person'),
              ('A chain, and a witness outside it', 'SHA-256 chain · Tessera log · checkpoints'),
              ('Record the silence', 'watch vs audit · heartbeat · audit-gap')]
     for i, ((gn, gs), (fn, fs)) in enumerate(zip(gaps, fixes)):
@@ -22,15 +22,15 @@ def v_gaps():
         b.append(node(536, y, 416, 56, fn, fs, 'focal', tag=str(i + 1)))
         b.append(path([(464, y + 28), (536, y + 28)], 'accent'))
     b.append(path([(744, 356), (744, 408)], 'accent'))
-    b.append(node(48, 408, 904, 56, 'Evidence as a condition of the action', 'fail closed · the riskiest changes wait for a witnessed checkpoint', 'security'))
+    b.append(node(48, 408, 904, 56, 'Evidence as a condition of the action', 'fail closed · tier 3 holds while the ledger cannot checkpoint', 'security'))
     b.append(callout(24, 532, 'A record a skeptic can check without trusting the platform that wrote it.'))
     b.append(legend(564, [('optional', 'A gap the demo names'), ('focal', 'The pattern'), ('security', 'The rule'), ('accent', 'Closes')]))
     return dict(slug='three-gaps', eyebrow='Evidence · 01 of 05 · Three gaps',
       title='Three gaps, three answers',
-      desc='The December 15 CNCF post builds a fictional insurer, Northstar, with agents bounded by identity, reach, capability and data, and names where its demo stops. Three of those gaps are about evidence: the demo authenticates the reviewer application but not the person, whose name is a value typed into a form; a distributed trace is not an authoritative audit record, because traces are sampled, built for debugging and editable by anyone with write access to the backend; and production needs protection against alteration and detection of gaps. Each gets a pattern in Clearance: the approver is provably a person, recorded with the identity provider subject and issuer as kind person; a SHA-256 hash chain plus a Tessera transparency log with witnessed checkpoints; and recording the silence by comparing the Kubernetes watch with the audit log and writing audit-gap observations. Over all three sits one rule: evidence is a condition of the action, so decisions fail closed and the riskiest changes wait for a witnessed checkpoint.',
+      desc='The December 15 CNCF post builds a fictional insurer, Northstar, with agents bounded by identity, reach, capability and data, and names where its demo stops. Three of those gaps are about evidence: the demo authenticates the reviewer application but not the person, whose name is a value typed into a form; a distributed trace is not an authoritative audit record, because traces are sampled, built for debugging and editable by anyone with write access to the backend; and production needs protection against alteration and detection of gaps. Each gets a pattern in Clearance: the approver is recorded as a person, with the identity provider subject and issuer as kind person; a SHA-256 hash chain plus a Tessera transparency log with witnessed checkpoints; and recording the silence by comparing the Kubernetes watch with the audit log and writing audit-gap observations. Over all three sits one rule: evidence is a condition of the action, so decisions fail closed and the riskiest changes hold while the ledger cannot be checkpointed.',
       lede='Northstar\'s authors were honest about where their demo stops. Three of the gaps they named are about evidence, and each one has a pattern.',
       body=''.join(b), W=1000, H=608, y0=76,
-      cards=[('A person, provably', '', P('Check who signed in, not which app sent the request, and refuse anything that resolves to automation.')),
+      cards=[('A person, on record', '', P('Check who signed in, not which app sent the request, and refuse anything that resolves to automation.')),
              ('History, provably unchanged', 'accent', P('A chain catches an edited record; a witness the platform does not run catches a rebuilt chain.')),
              ('Silence, written down', 'link', P('"Nothing happened" and "we could not see" become two different entries in the record.'))])
 
@@ -61,16 +61,16 @@ def v_approver():
     b.append(node(48, 496, 904, 56, 'Recorded as kind: person', "the identity provider's subject and issuer, in the change's clearance record", 'focal'))
     b.append(path([(500, 552), (500, 572)], 'accent'))
     b.append(node(48, 572, 904, 52, 'Tier 3: two different people', 'one of them outside the owning team · an author is never the reviewer', 'propose'))
-    b.append(callout(24, 692, 'The record shows who approved and that they were a person, not just that a button was pressed.'))
+    b.append(callout(24, 692, 'A person, as far as your identity provider can vouch. A delegate\'s word is marked as one.'))
     b.append(legend(724, [('propose', 'A person'), ('focal', 'Decided · recorded'), ('security', 'A check'), ('optional', 'Refused'),
                           ('accent', 'All checks pass'), ('muted-dash', 'A check fails')]))
     return dict(slug='a-person-provably', eyebrow='Evidence · 02 of 05 · The approver',
-      title='An approver who is provably a person',
-      desc='An approval is only as strong as the identity behind the click. In Clearance the approval carries the person\'s own token from the identity provider, and the decision point checks its subject and issuer rather than which application sent the request. Three checks follow: the issuer must be one that signs people, so Kubernetes service accounts, CI identities and agent identities are refused; the name must not match an automation pattern such as *[bot], agent:* or svc-*; and two approvals that resolve to the same subject or sign-in session count as one. An approver that resolves to automation is refused with DG-APPROVER-AUTOMATION, a second approval from the same person with DG-APPROVER-SAME. An approval that passes is recorded as kind person with the subject and issuer in the change\'s clearance record. The highest-risk tier needs two different people, one of them outside the owning team, and an author can never be the reviewer.',
+      title='An approver who is a person, on the record',
+      desc='An approval is only as strong as the identity behind the click. In Clearance the approval carries the person\'s own token from the identity provider, and the decision point checks its subject and issuer rather than which application sent the request. Three checks follow: the issuer must be one that signs people, so Kubernetes service accounts, CI identities and agent identities are refused; the name must not match an automation pattern such as *[bot], agent:* or svc-*; and two approvals that resolve to the same subject or sign-in session count as one. An approver that resolves to automation is refused with DG-APPROVER-AUTOMATION, a second approval from the same person with DG-APPROVER-SAME. An approval that passes is recorded as kind person with the subject and issuer in the change\'s clearance record. The highest-risk tier needs two different people, one of them outside the owning team, and an author can never be the reviewer. A trusted delegate may name the approver instead; that record carries a delegate issuer and a via field. The name patterns catch naming shapes, not automation signed in under a plain person-looking name, so the identity provider\'s sign-in allowlist and the list of trusted delegates are the controls for that.',
       lede='If the platform authenticates the review app, anything that can call the app can approve, including the agent that asked.',
       body=''.join(b), W=1000, H=768, y0=76,
       cards=[('Who, not which app', '', P('The approval carries the person\'s own token. The decision point checks its subject and its issuer.')),
-             ('Automation by name, too', 'accent', P('Bots and agents often reach an approval through a person-shaped path. A list of patterns catches them.')),
+             ('Automation by name, too', 'accent', P('Bots and agents often reach an approval through a person-shaped path. A list of patterns catches the usual name shapes.')),
              ('Count people', 'link', P('Two approvals from one subject or one session are one approval. That matters most where two are required.'))])
 
 
@@ -155,7 +155,7 @@ def v_condition():
     b.append(node(368, 248, 264, 56, 'Can the ledger checkpoint?', 'is the witness reachable', 'security'))
     b.append(path([(632, 276), (688, 276)], 'accent'))
     b.append(hlab(632, 688, 276, 'yes', ACC))
-    b.append(node(688, 248, 264, 56, 'Cleared', 'its evidence is checkpointed', 'focal'))
+    b.append(node(688, 248, 264, 56, 'Cleared', 'the ledger is checkpointing', 'focal'))
     b.append(path([(500, 304), (500, 328)], 'muted', dashed=True))
     b.append(node(368, 328, 264, 56, 'Waits: evidence_wait', 'marked as waiting for the ledger', 'optional'))
     b.append(path([(632, 356), (820, 356), (820, 304)], 'link'))
@@ -168,7 +168,7 @@ def v_condition():
     return dict(slug='evidence-first', eyebrow='Evidence · 05 of 05 · The condition',
       title='Evidence as a condition of the action',
       desc='Evidence becomes a control, not a side effect, with two rules. First, fail closed: a decision that cannot be made is a deny. Clearance\'s policy engine never returns an error to its caller; an invalid request, a rule that fails to evaluate or a policy bundle that failed to load all become a deny with rule R000, and Kubernetes admission policies run with failurePolicy Fail. The one written exception: while the core is down, low-risk changes may proceed and are recorded as degraded, while high-risk changes hold. Second, no witness, no clearance: for the highest-risk tier, a change whose approvals are all in still does not clear while its evidence cannot be checkpointed. It waits, marked as waiting for the ledger (evidence_wait), and clears by itself when the ledger recovers, without the approver coming back. The cost is that a witness outage can delay the most sensitive changes; the rule is on by default and can be turned off.',
-      lede='A decision that cannot be made is a deny, and the riskiest change does not clear until its evidence can be checkpointed.',
+      lede='A decision that cannot be made is a deny, and the riskiest change does not clear while the evidence cannot be checkpointed.',
       body=''.join(b), W=1000, H=656, y0=76,
       cards=[('Fail closed', '', P('Errors are denies with a rule id, R000. Admission policies run with failurePolicy: Fail.')),
              ('Exceptions, written down', 'accent', P('During a core outage, low-risk changes proceed as degraded and high-risk ones hold. That was a choice, so it is on paper.')),
