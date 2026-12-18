@@ -7,7 +7,7 @@ Three sets: plan (8), autopilot (19), reference (10); plus Glidepath (7), Crossp
 import sys, os, re, glob
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import lib
-import e_a, e_b, e_c, e_d, e_e, e_f, e_g, e_h, e_i, e_j, e_k, e_l, e_m, e_n, e_o, e_p, e_q, e_r, e_s, e_t, e_u, e_mh, d123, d456, d789, d1011
+import e_a, e_b, e_c, e_d, e_e, e_f, e_g, e_h, e_i, e_j, e_k, e_l, e_m, e_n, e_o, e_p, e_q, e_r, e_s, e_t, e_u, e_v, e_mh, d123, d456, d789, d1011
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 OUT = sys.argv[1] if len(sys.argv) > 1 else os.path.join(HERE, '../../docs/autopilot/diagrams')
@@ -41,6 +41,8 @@ OUT_AGENTS = os.path.join(OUT, '../../agents/diagrams')
 OUT_CREW = os.path.join(OUT, '../../crew/diagrams')
 # The Moving house set (the essay "Moving house") lives in docs/moving/diagrams.
 OUT_MOVING = os.path.join(OUT, '../../moving/diagrams')
+# The Evidence set (the essay "Evidence the platform can stand behind") lives in docs/evidence/diagrams.
+OUT_EVIDENCE = os.path.join(OUT, '../../evidence/diagrams')
 
 PLAN = [e_g.p_family, e_g.p_roadmap, e_g.p_deps, e_g.p_scorecard, e_g.p_contract, e_g.p_plan_seq, e_g.p_skyport_matrix, e_g.p_skyport_seq]
 AUTOPILOT = [
@@ -63,6 +65,7 @@ PAVING = [e_q.q_two_roads, e_q.q_road_parts, e_q.q_since_october]
 API = [e_s.s_front_door, e_s.s_decided, e_s.s_one_call]
 AGENTS = [e_t.t_chat_to_pr, e_t.t_tiers, e_t.t_before_after, e_t.t_parachute, e_t.t_where]
 CREW = [e_u.u_seats, e_u.u_spec, e_u.u_board, e_u.u_tokens, e_u.u_decision]
+EVIDENCE = [e_v.v_gaps, e_v.v_approver, e_v.v_two_layers, e_v.v_silence, e_v.v_condition]
 MOVING = [e_mh.m_two_homes, e_mh.m_what_the_lab_hid, e_mh.m_day_and_a_bit, e_mh.m_three_rules, e_mh.m_portable]
 PORTABILITY = [e_p.q_coupling, e_p.q_contracts, e_p.q_tokens, e_p.q_release_on_gitlab, e_p.q_migration, e_p.q_roadmap]
 BREAKGLASS = [e_o.b_exec_vs_debug, e_o.b_how_it_works, e_o.b_two_people, e_o.b_layers, e_o.b_policies,
@@ -107,6 +110,7 @@ api = build('api', API, '.', 'Hangar · Glidepath · API', root=OUT_API)
 agents = build('agents', AGENTS, '.', 'Hangar · Autopilot · Talking to Hangar', root=OUT_AGENTS)
 crew = build('crew', CREW, '.', 'Hangar · A crew, not a copilot', root=OUT_CREW)
 moving = build('moving', MOVING, '.', 'Hangar · Apron · Moving house', root=OUT_MOVING)
+evidence = build('evidence', EVIDENCE, '.', 'Hangar · Clearance · Evidence', root=OUT_EVIDENCE)
 
 os.makedirs(OUT_OVERVIEW, exist_ok=True)
 for f in glob.glob(os.path.join(OUT_OVERVIEW, '[0-9][0-9]-*.html')):
