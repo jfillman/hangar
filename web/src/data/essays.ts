@@ -3,6 +3,13 @@ export type Essay = { slug: string; title: string; dek: string; date: string; mi
 
 export const essays: Essay[] = [
   {
+    slug: 'evidence',
+    title: 'Evidence the platform can stand behind',
+    dek: "Two CNCF posts argue that an AI agent's limits belong in the platform, and they're honest about where their demo stops: the approver is an app, not a person, a trace isn't an audit record, and nothing catches a gap. A reply from building Clearance around those three problems: an approver who is provably a person, a hash chain with a witness outside it, a record of the silences, and the riskiest actions waiting for their evidence. With what I haven't solved.",
+    date: '2026-12-18',
+    minutes: 9,
+  },
+  {
     slug: 'moving-house',
     title: 'Moving house',
     dek: "In late November Hangar left the home lab for three managed Kubernetes clusters. The move took a day and a bit and found fourteen bugs, and only one of them was new. The rest were things the lab had been quietly doing for me. What it was hiding, what broke, what Apron proved, and what \"portable\" means now.",

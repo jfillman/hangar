@@ -1,0 +1,223 @@
+---
+import Base from '../../layouts/Base.astro';
+import Diagram from '../../components/Diagram.astro';
+import Evidence from '../../components/Evidence.astro';
+import { essays } from '../../data/essays';
+import { u } from '../../lib/url';
+const essay = essays.find((e) => e.slug === 'evidence')!;
+const repo = 'https://github.com/jfillman/clearance';
+const boundary = 'https://www.cncf.io/blog/2026/10/29/the-boundary-problem-in-agentic-ai-is-a-platform-problem/';
+const account = 'https://www.cncf.io/blog/2026/12/15/the-platform-must-account-for-what-its-agents-do/';
+const evidence = [
+  { text: 'Approvers must be people: automation is refused by issuer and by name (DG-APPROVER-AUTOMATION), and one person counts once (DG-APPROVER-SAME)', status: 'built' as const, href: repo },
+  { text: 'The highest-risk tier needs two different people, one of them outside the owning team, recorded as kind: person with subject and issuer', status: 'built' as const, href: repo },
+  { text: 'A SHA-256 hash chain over canonical JSON; tool-call arguments stored as a digest; every field marked verified or claimed', status: 'built' as const, href: repo },
+  { text: 'A Tessera transparency log with witnessed checkpoints and an assurance state on every record. Built, and off unless you configure it', status: 'built' as const, href: repo },
+  { text: 'Audit gaps: the watch compared with the audit log inside a three-minute grace, and a heartbeat that turns a degraded feed into an observation.audit-gap record', status: 'built' as const, href: repo },
+  { text: 'Fail closed: errors become a deny with rule R000, admission policies use failurePolicy: Fail, and the outage exception is written down', status: 'built' as const, href: repo },
+  { text: 'The highest-risk tier waits for the ledger (evidence_wait) and clears by itself when it recovers. On by default', status: 'built' as const, href: repo },
+  { text: 'A conformant AuthZEN service that plugs into agentgateway; W3C trace context on decisions', status: 'draft' as const },
+  { text: 'Turning the record into a recommendation about how much autonomy an agent has earned; a shared public witness network', status: 'proposal' as const },
+];
+---
+<Base title={essay.title} description={essay.dek} section="architecture">
+  <div class="wrap">
+    <article class="essay">
+      <header class="hero">
+        <p class="eyebrow"><a href={u('architecture/')}>Architecture</a> · {essay.minutes} min read</p>
+        <h1>Evidence the platform can <em>stand behind</em></h1>
+        <p class="lede">{essay.dek}</p>
+      </header>
+
+      <div class="prose">
+        <p class="reply">
+          A reply to <a href={boundary}>The boundary problem in agentic AI is a platform problem</a> and
+          <a href={account}>The platform must account for what its agents do</a> on the CNCF blog.
+        </p>
+        <p>
+          Two recent posts on the CNCF blog make an argument I agree with completely. What an AI agent can do is set by
+          its tools and its credentials, not by its prompt. As the first post puts it, the instruction is a statement of
+          intent and the tool binding is a statement of capability, and when they disagree, capability wins. So the
+          limits have to live in the platform, and every point that enforces a limit should also leave evidence of what
+          it decided.
+        </p>
+        <p>
+          The second post goes further than most writing on the subject: it builds the thing. Its fictional insurer,
+          Northstar, runs a claims agent and a settlement agent on Kubernetes, with SPIFFE for identity, Linkerd and
+          NetworkPolicy for reach, agentgateway and a policy decision service for capability, Kyverno guarding authority,
+          and OpenTelemetry carrying the signals.
+        </p>
+        <p>
+          The authors are also honest about where their demo stops, which I liked a lot. Three of the gaps they name are
+          about evidence:
+        </p>
+        <ol>
+          <li>"The demo authenticates the reviewer application but not the person". The approver's name is a value typed into a form.</li>
+          <li>"A distributed trace does not automatically constitute an authoritative audit record."</li>
+          <li>Real evidence needs protection against being changed or deleted, and a way to detect the gaps.</li>
+        </ol>
+        <p>
+          I've spent the last few months building <a href={u('clearance/')}>Clearance</a>, the part of the Hangar family
+          that decides and records every release and every agent action, around exactly those three problems. In Hangar,
+          every release pull request to a production environment is registered with Clearance and has to clear before it
+          merges, and Autopilot's gateway asks Clearance before any tool call runs. This is what I learned. It's about patterns, not a product pitch, and it ends with what I haven't solved.
+        </p>
+      </div>
+
+      <Diagram id="evidence/01-three-gaps" />
+
+      <div class="prose">
+        <h2>1. The approver has to be a person, and the record has to prove it</h2>
+        <p>
+          An approval step is only as strong as the identity behind the click. If the platform authenticates the review
+          application, then anything that can call that application can approve. That includes the agent asking for
+          approval, or another agent acting for it.
+        </p>
+        <p>Three rules close most of that gap:</p>
+        <ul>
+          <li><strong>Check who signed in, not which app sent the request.</strong> The approval carries the person's own token from your identity provider. The decision point checks its subject and issuer, and refuses issuers that never sign people, such as Kubernetes service accounts, CI identities and agent identities.</li>
+          <li><strong>Refuse automation by name as well as by issuer.</strong> Bot accounts and agent identities often reach an approval through a person-shaped path. A short list of automation patterns (<code>*[bot]</code>, <code>agent:*</code>, <code>svc-*</code>) catches those.</li>
+          <li><strong>Count people, not approvals.</strong> Two approvals that resolve to the same identity-provider subject, or the same sign-in session, are one approval. And an author can't also be the reviewer.</li>
+        </ul>
+        <p>
+          In Clearance, the highest-risk tier of change needs approval from two different people, one of them outside
+          the owning team. An approver that resolves to automation is refused with <code>DG-APPROVER-AUTOMATION</code>,
+          and a second approval from the same person with <code>DG-APPROVER-SAME</code>. An approval that passes is
+          recorded as <code>kind: person</code>, with the identity provider's subject and issuer, in the change's
+          clearance record. So the evidence shows who approved and that they were a person, not just that a button was
+          pressed.
+        </p>
+      </div>
+
+      <Diagram id="evidence/02-a-person-provably" />
+
+      <div class="prose">
+        <h2>2. A trace is not an audit record</h2>
+        <p>
+          The authors are right about this one. Traces are sampled, they're built for debugging, and anyone who can
+          write to the backend can change them. An audit record has to answer a harder question: has anyone with write
+          access changed the history since it was written?
+        </p>
+        <p>I answer it in two layers.</p>
+        <p>
+          <strong>A hash chain catches an edited record.</strong> Every decision is one record. Each record carries the
+          hash of the record before it and a SHA-256 hash of its own canonical JSON. Change one field in one row and
+          every later hash stops matching. A verifier needs only the records, not the service that wrote them.
+        </p>
+        <p>
+          <strong>A witnessed log catches a rebuilt chain.</strong> A hash chain has a known weakness. Someone with
+          database access can rewrite a record and re-hash everything after it, and the chain still verifies. Only a
+          party outside the database can catch that. So each record's hash also goes into a transparency log built on
+          <a href="https://github.com/transparency-dev/tessera">Tessera</a>, the tile-based log library behind the
+          TesseraCT certificate transparency logs and Sigstore's Rekor v2. The log is checkpointed on a cadence, and each
+          checkpoint is countersigned by a witness that Clearance doesn't operate. Every record then carries an
+          assurance state: <code>recorded-not-checkpointed</code> until a witnessed checkpoint covers it, and
+          <code>checkpointed</code> after.
+        </p>
+        <p>
+          Two smaller choices matter just as much. Arguments to a tool call are stored as a digest, not in full, so the
+          evidence store doesn't become a copy of the data it governs. And each field in a record is marked
+          <code>verified</code> or <code>claimed</code>, so a reader can tell what the platform checked from what a
+          caller simply reported.
+        </p>
+      </div>
+
+      <Diagram id="evidence/03-two-layers" />
+
+      <div class="prose">
+        <p>
+          Traces still have a job. They show how a request moved. The audit record shows what was decided, and it
+          should be the thing a trace links to.
+        </p>
+        <p class="pull">"Nothing happened" and "we could not see" should never look the same.</p>
+
+        <h2>3. Record the silence</h2>
+        <p>
+          A tamper-evident record still has a blind spot: the change that never produced a record at all. A webhook
+          goes down, an audit policy is missing (the Northstar demo notes it never configured one), or a feed drops for
+          ten minutes. The log looks clean because nothing arrived.
+        </p>
+        <p>
+          Gap detection means the platform has to notice what it didn't see, and write that down too. Clearance uses two
+          signals:
+        </p>
+        <ul>
+          <li><strong>Compare two independent views of the same cluster.</strong> A collector watches the objects that matter and also reads the Kubernetes audit log. A change to desired state that shows up on the watch but has no matching audit event within a grace period (three minutes by default) becomes an audit-gap observation. Its actor is recorded as unknown, with the object before and after.</li>
+          <li><strong>Make the feed prove it's alive.</strong> The collector writes a heartbeat object and expects to see its own write come back through the audit feed. When the feed goes from healthy to degraded, the core writes an <code>observation.audit-gap</code> record into the same chain as every decision.</li>
+        </ul>
+        <p>
+          The result is that "nothing happened" and "we could not see" are different entries in the record. An auditor
+          can tell them apart, and so can you.
+        </p>
+      </div>
+
+      <Diagram id="evidence/04-record-the-silence" />
+
+      <div class="prose">
+        <h2>Evidence as a condition of the action</h2>
+        <p>
+          The December 15 post suggests that, for consequential operations, saving the evidence may need to be a
+          condition of the transaction completing. I think that's the most important idea in it, because it turns
+          evidence from a side effect into a control. Two rules make it concrete:
+        </p>
+        <ul>
+          <li><strong>Fail closed.</strong> A decision that can't be made is a deny. In Clearance, the policy engine never returns an error to its caller: an invalid request, a rule that fails to evaluate, or a policy bundle that failed to load all become a deny with rule <code>R000</code>. Kubernetes admission policies run with <code>failurePolicy: Fail</code>. Where I chose otherwise, I wrote it down: during an outage of the core, low-risk changes may proceed and are recorded as degraded, while high-risk changes hold.</li>
+          <li><strong>No witness, no clearance.</strong> For the highest-risk tier, a change whose approvals are all in still doesn't clear while its evidence can't be checkpointed. It waits, marked as waiting for the ledger, and clears by itself when the ledger recovers. The person who approved doesn't need to come back.</li>
+        </ul>
+        <p>
+          That second rule has a cost: an outage of the witness can delay your most sensitive changes. I think that's
+          the right trade for those changes, and it can be turned off. But it should be a decision someone makes on
+          purpose, not a default nobody looked at.
+        </p>
+      </div>
+
+      <Diagram id="evidence/05-evidence-first" />
+
+      <div class="prose">
+        <h2>What I haven't solved</h2>
+        <p>The Northstar authors listed their gaps, so here are mine.</p>
+        <ul>
+          <li><strong>Standard gateways.</strong> Clearance's decision endpoint takes AuthZEN 1.0 evaluations, but it isn't yet a conformant AuthZEN service. It publishes no AuthZEN discovery document, and its request format is stricter than the standard. It doesn't plug into agentgateway out of the box today.</li>
+          <li><strong>Joining traces to the record.</strong> Decisions don't carry W3C trace context yet, so linking a trace to the decision it produced takes work on your side.</li>
+          <li><strong>Evidence-driven autonomy.</strong> The December 15 post suggests that how much autonomy an agent can be given depends partly on the quality of the evidence. The chain holds the raw material (refusals, holds, who stepped in), but nothing turns it into a recommendation yet.</li>
+          <li><strong>Record-level data access.</strong> Like Northstar, Clearance doesn't authorize access to individual records inside a data store. That belongs closer to the data.</li>
+          <li><strong>Witnesses.</strong> A witness only helps if it's independent of you. Clearance ships a witness you can run in another cluster, but there's no shared public witness network for this kind of evidence yet.</li>
+        </ul>
+
+        <h2>Where this leaves us</h2>
+        <p>
+          The boundary model in these two posts is the right frame: identity at the core, then reach, capability and
+          data, with a keystone rule that an agent can never change its own authority. My addition is narrow. Each ring
+          needs a record that a skeptic can check without trusting the platform that wrote it. That means the approver
+          is provably a person, the history is provably unchanged, the silences are written down, and the riskiest
+          actions wait for their evidence.
+        </p>
+        <p>
+          Thanks to the authors for building in the open and naming their gaps. It's what made this reply possible.
+        </p>
+        <p class="note">
+          Clearance is open source under Apache 2.0, at <a href={repo}>github.com/jfillman/clearance</a>. Its kind
+          quickstart takes about ten minutes on a laptop: it holds an Argo CD sync until a person clears it, then
+          verifies the evidence chain from its first record.
+        </p>
+        <p class="sign">James</p>
+        <p class="more"><a href={u('architecture/')}>← All architecture essays</a></p>
+      </div>
+
+      <Evidence items={evidence} heading="What Clearance does today, and what it doesn't yet" />
+    </article>
+  </div>
+</Base>
+<style>
+  .essay .hero .eyebrow a { color: inherit; }
+  .essay .hero h1 { max-width: 22ch; }
+  .prose h2 { margin-top: 3rem; }
+  .reply { font-style: italic; color: var(--muted); }
+  .note { font-style: italic; color: var(--muted); border-top: 1px solid var(--rule); padding-top: 1rem; margin-top: 2rem; }
+  .pull {
+    font-family: var(--font-serif); font-size: clamp(1.5rem, 1.4vw + 1rem, 2rem); line-height: 1.25;
+    border-left: 3px solid var(--accent); padding: 0.2rem 0 0.2rem 1.2rem; margin: 2.5rem 0; max-width: 34ch;
+  }
+  .sign { font-family: var(--font-serif); font-size: 1.4rem; margin-top: 2rem; }
+  .more { margin-top: 2rem; }
+</style>

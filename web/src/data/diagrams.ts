@@ -2,7 +2,7 @@ import all from './diagrams.generated.json';
 
 export type Diagram = {
   id: string;
-  set: 'overview' | 'plan' | 'autopilot' | 'reference' | 'glidepath' | 'crossplane' | 'catalog' | 'expansion' | 'paving' | 'portability' | 'testing' | 'slo' | 'breakglass' | 'releases' | 'api' | 'agents' | 'crew' | 'moving';
+  set: 'overview' | 'plan' | 'autopilot' | 'reference' | 'glidepath' | 'crossplane' | 'catalog' | 'expansion' | 'paving' | 'portability' | 'testing' | 'slo' | 'breakglass' | 'releases' | 'api' | 'agents' | 'crew' | 'moving' | 'evidence';
   num: string;
   title: string;
   eyebrow: string;
@@ -30,6 +30,7 @@ export const SET_LABELS: Record<Diagram['set'], string> = {
   agents: 'Talking to Hangar',
   crew: 'A crew, not a copilot',
   moving: 'Moving house',
+  evidence: 'Evidence the platform can stand behind',
 };
 
 export function diagram(id: string): Diagram {
