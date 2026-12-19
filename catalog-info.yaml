@@ -11,3 +11,23 @@ metadata:
     backstage.io/techdocs-ref: dir:.
 spec:
   owner: crossfader@gmail.com
+---
+# Clearance is a separate product in the Hangar family (its own repository and releases). Hangar's portal describes it here,
+# as a consumer, so the entry does not depend on anything in Clearance's repository except its published docs.
+apiVersion: backstage.io/v1alpha1
+kind: Component
+metadata:
+  name: clearance
+  description: >-
+    Change assurance in the path of every change: the decision service an agent gateway asks before each call, the
+    hash-chained evidence recorder, the deployment gate and its providers. Hangar consumes it through its published
+    images, charts and APIs; Autopilot is its native gateway.
+  annotations:
+    github.com/project-slug: jfillman/clearance
+    backstage.io/source-location: url:https://github.com/jfillman/clearance/tree/main/
+    backstage.io/techdocs-ref: url:https://github.com/jfillman/clearance/tree/main
+spec:
+  type: service
+  owner: crossfader@gmail.com
+  lifecycle: experimental
+  system: hangar
