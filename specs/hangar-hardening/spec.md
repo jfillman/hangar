@@ -350,7 +350,7 @@ separately, so a new app chart on an old catalog breaks outcome and rollback run
   - End to end: PASS, 2026-12-14 (PDT), after Clearance 0.70.0 (ledger checkpointing, CF-33) and apron#388 (one chart source for the gate and the CMP, I-5). The flight-api 2.0.16-af15eeb release (gitops-flight-api#66, cleared at the gate and merged by the owner) synced on hangar-prod at 20:18:25-20:18:30 PDT with no wait Job: hangar-prod's CMP POSTed `/v1/clearances` to hangar-dev's core over https and got 200 both times (core log principal `<prod-cluster>/argocd-apps/argocd-apps-repo-server`), so the change was cleared once and not held a second time at deploy. The prod pod runs 2.0.16-af15eeb. On hangar-dev the route that serves those calls (`clearance-gate`) has every backendRef on `clearance-core:8443`, with a BackendTLSPolicy for `clearance-core`, so the gateway reaches the core on 8443 and not 8080.
 
 ### SEC-8 · Wait Jobs accept the previous Clearance URL for one release
-<!-- pkg status=done wave=H2 -->
+<!-- pkg status=built wave=H2 -->
 
 - **Repos.** `apron`.
 - **Depends on.** None. Decided by James on 2026-12-08 (A-17 plan question 4, a).
