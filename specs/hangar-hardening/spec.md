@@ -158,7 +158,7 @@ on TLS that is already built. SEC-4 is the only new design work.
 - **Evidence.**
   - 2026-12-12: the Repos line above proved incomplete: part 1 (`peopleTls`, `peopleTlsClusterCA`) is cluster.yaml only and is live on hangar-dev, but the core and the read API fetch the keys through the shared `oidc.jwksURL`, which needed an apron change: apron#371 merged (https://github.com/jfillman/apron/pull/371), part 2, rendered only while Slack is off (M-50). hangar-dev keeps Slack on, so part 2 waits on CF-22 there. No hangar-prod render yet. The sign-in and refused-fetch checks are not yet observed.
   - 2026-12-16: part 2 no longer waits. The Slack setting (CF-22) shipped in Clearance 0.71.0, and hangar-dev runs 0.73.0. The render for hangar-dev follows the orchestrated gates test.
-  - 2026-12-20: live on hangar-dev (https://github.com/jfillman/apron/pull/414, https://github.com/jfillman/gitops-hangar-dev/pull/279). A Slack sign-in link was verified with the keys fetched over https. hangar-prod has no people sign-in, so nothing renders there. Not recorded here: the check that the http listener refuses a key fetch with `jwks` off; the card moves to `verified` when it is.
+  - 2026-12-20: live on hangar-dev (https://github.com/jfillman/apron/pull/414, https://github.com/jfillman/gitops-hangar-dev/pull/279). A Slack sign-in link was verified with the keys fetched over https. hangar-prod has no people sign-in, so nothing renders there. Still owed before `verified`, all three Done-when checks: the gateway and read API logs show the key fetch from the https URL; a person signs in through the gateway and makes one read API call; and the refusal check with `jwks` off (https://github.com/jfillman/gitops-hangar-dev/pull/285 turns `jwks` off on hangar-dev).
 
 ### SEC-3 · Clearance over https on the lab clusters, then https by default
 <!-- pkg status=in-progress wave=H2 -->
@@ -367,7 +367,7 @@ separately, so a new app chart on an old catalog breaks outcome and rollback run
 - **Evidence.**
   - previousURL already existed (A-19). apron#353 (https://github.com/jfillman/apron/pull/353) adds the test that the previous URL is refused once dropped. The Clearance agent's exception scan pins only the current URL; Clearance tracks that change, and the step 5c URL move on an enforcing cluster waits for it.
   - 2026-12-16: the Clearance agent has the matching setting (`--wait-previous-url`, in the 0.70.0 release and later), so nothing is left for this card. The URL move itself is step 5c in SEC-3.
-  - 2026-12-23: Done when is met by the tests in apron#353; no live check is owed. No live use is planned: hangar-dev is not enforcing and `previousURL` is unset everywhere.
+  - 2026-12-23: Not yet met: the tests in https://github.com/jfillman/apron/pull/353 check only that the rendered policy drops the previous URL. No test submits a wait Job with the previous URL and checks that it is refused, which Done when asks for; that test is owed. No live use is planned: hangar-dev is not enforcing and `previousURL` is unset everywhere.
 
 ### SEC-9 · Autopilot trusts a named CA for its Clearance URLs
 <!-- pkg status=done wave=H2 -->
