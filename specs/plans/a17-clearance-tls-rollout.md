@@ -146,16 +146,31 @@ agent the change reaches (hangar-dev and hangar-prod). Merge the change only whe
 ### Step 7. Verify, then turn plain http off
 
 - **Verify before you turn it off:**
-  - Every in-cluster client's URL is https in the live render.
-  - The NetworkPolicy flow logs, or the core's access log, show no client on 8080 for a full day.
+  - Every in-cluster client's URL is https in the live render, except two. The chart moves clearance-api's
+    `CLEARANCE_CORE_URL` and clearance-slack's `CLEARANCE_URL` and `CLEARANCE_API_URL` to https only in the same update as
+    `clearance.tls.plainHttp: false`. Its helper `clearance.internalURL` gives https only when `tls.enabled` is on and
+    `plainHttp` is off (clearance repo, docs/tls.md, "Rollout order", step 4). The kubelet probes also stay on the plain
+    port until then.
+  - "No client on 8080 for a full day" therefore means no client other than those two callers and the probes.
+  - How it is measured on hangar-dev: the core's access log has no listener field, so it cannot tell 8080 from 8443.
+    Hubble (Cilium) keeps only seconds of flows. So a follow stream of new TCP connections (SYN) to clearance-system pods
+    on port 8080 is recorded for 24 hours. It leaves out the host (the probes) and the two chart callers. The run on
+    hangar-dev is 2026-12-22T23:04Z to 2026-12-23T23:04Z.
+  - clearance-grant-expiry (the agent chart) also listens on 8080, for metrics that Prometheus scrapes. It is not a
+    Clearance core or API client, so it does not count.
   - `clearance-cmp doctor` reports no `core-tls` warning.
-- Change: `clearance.tls.plainHttp: false` (P4). The core restarts. The Service loses its http port, and the probes move to
-  `scheme: HTTPS`.
-- **Blocked today.** The chart refuses `plainHttp: false` while an HTTPRoute, the web UI, clearance-slack or clearance-grc
-  is on. hangar-dev has HTTPRoutes `clearance-gate`, `clearance-api` and `clearance-github-webhook` to port 8080. hangar-prod's
-  gate (`clearance.gate.url: http://clearance.hangar-dev.local`) and agent (`apiURL: http://clearance-api.hangar-dev.local`)
-  use the first two, and GitHub's webhook uses the third. Each route needs an https backend first (a BackendTLSPolicy, which
-  apron does not render) or has to go. This needs an owner decision (section 8).
+- Change: `clearance.tls.plainHttp: false` (P4) in the gitops-hangar-dev `cluster.yaml`, rendered with apron. The core, the
+  API and clearance-slack restart. The Service loses its http port, and the probes move to `scheme: HTTPS`.
+- **Blockers, now cleared on hangar-dev (checked 2026-12-23).** The chart refuses `plainHttp: false` while an HTTPRoute, the
+  web UI, clearance-slack or clearance-grc is on, unless each is on https.
+  - The routes `clearance-gate`, `clearance-api` and `clearance-github-webhook` now re-encrypt to 8443
+    (`clearance.tls.gatewayBackendTLS`, SEC-7). The plain http routes on port 80 stay for hangar-prod's gate and agent.
+  - clearance-slack trusts the cluster CA through `clearance.slack.caConfigMap` (apron
+    [#417](https://github.com/jfillman/apron/pull/417), rendered by
+    [gitops-hangar-dev#280](https://github.com/jfillman/gitops-hangar-dev/pull/280)). `apron check` with `plainHttp: false`
+    passed on hangar-dev's `cluster.yaml` once #417 merged.
+  - The web UI is off on hangar-dev, and `cluster.yaml` has no clearance-grc or vantaMock entry. If either is turned on,
+    the chart still refuses `plainHttp: false`.
 - Rollback: `clearance.tls.plainHttp: true`. The core restarts and the http port comes back.
 
 ## 5. CA replacement and renewal
@@ -184,7 +199,8 @@ and the agent's pin, not by a live wait Job.
 
 ## 8. Open questions for the owner
 
-1. **Cross-cluster callers.** hangar-prod's wait Jobs and agent reach this core and API over plain http through the gateway
+1. **Cross-cluster callers.** Answered by SEC-7: the gateway routes re-encrypt to 8443 (`gatewayBackendTLS`), so step 7 no longer waits on this.
+   Original question: hangar-prod's wait Jobs and agent reach this core and API over plain http through the gateway
    (port 80 to backend 8080). Should step 7 wait until those routes terminate TLS at the gateway and re-encrypt to 8443
    (a BackendTLSPolicy, new apron work)? Or do the routes stay on plain http, with step 7 dropped for hangar-dev?
 2. **Bundle scope.** All namespaces (recommended: the CA certificate is public) or a label selector?
