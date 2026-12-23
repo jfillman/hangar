@@ -152,13 +152,16 @@ on TLS that is already built. SEC-4 is the only new design work.
 - **Done when.**
   - The gateway and the read API log key fetches from the https URL.
   - A person signs in through the gateway and makes one read API call.
-  - With `jwks` off, the http listener refuses a key fetch from a test pod.
+  - With `jwks` off, the Go gateway and read API refuse a plain-http key set (they no longer start with an http key URL).
+    Reworded 2026-12-23 (James, Hardening board A-15): people-dex's http listener stays, since it serves the public issuer
+    route and glidepath-api still reads keys from it; glidepath-api's move to https is a follow-up.
 - **Rollout.** hangar-dev first, a day's soak, then hangar-prod.
 - **User steps.** Approve and merge each PR. Do the sign-in check.
 - **Evidence.**
   - 2026-12-12: the Repos line above proved incomplete: part 1 (`peopleTls`, `peopleTlsClusterCA`) is cluster.yaml only and is live on hangar-dev, but the core and the read API fetch the keys through the shared `oidc.jwksURL`, which needed an apron change: apron#371 merged (https://github.com/jfillman/apron/pull/371), part 2, rendered only while Slack is off (M-50). hangar-dev keeps Slack on, so part 2 waits on CF-22 there. No hangar-prod render yet. The sign-in and refused-fetch checks are not yet observed.
   - 2026-12-16: part 2 no longer waits. The Slack setting (CF-22) shipped in Clearance 0.71.0, and hangar-dev runs 0.73.0. The render for hangar-dev follows the orchestrated gates test.
   - 2026-12-20: live on hangar-dev (https://github.com/jfillman/apron/pull/414, https://github.com/jfillman/gitops-hangar-dev/pull/279). A Slack sign-in link was verified with the keys fetched over https. hangar-prod has no people sign-in, so nothing renders there. Still owed before `verified`, all three Done-when checks: the gateway and read API logs show the key fetch from the https URL; a person signs in through the gateway and makes one read API call; and the refusal check with `jwks` off (https://github.com/jfillman/gitops-hangar-dev/pull/285 turns `jwks` off on hangar-dev).
+  - 2026-12-23: `plainHttp.jwks` off on hangar-dev (https://github.com/jfillman/gitops-hangar-dev/pull/285, merged 6bbd33f). The gateway and read API rolled Ready on gateway-go v0.12.0 with no `AUTOPILOT_JWKS_ALLOW_HTTP` and an https key URL (people-dex 5557, named CA). The sign-in and read API call are still owed.
 
 ### SEC-3 · Clearance over https on the lab clusters, then https by default
 <!-- pkg status=in-progress wave=H2 -->
@@ -791,7 +794,6 @@ airframe, then autopilot. VER is read-only and can start on day one.
 | W-56 resume note | Stale coordination item | Close on the board |
 | I-11, R-2, R-6, I-80, I-2 | Fixed or stale | Closed on the board |
 | I-60, hostAliases in prod's render | Lab-only setting, rendered on a lab host as designed | Re-check when prod moves off the laptop |
-| SEC-2 Done when, third check: "with `jwks` off, the http listener refuses a key fetch from a test pod" | It cannot pass while people-dex's 5556 listener serves the public issuer route and glidepath-api still reads keys from it. Proposed wording: "With `jwks` off, the Go gateway and read API refuse a plain-http key set (they no longer start with an http key URL)". It changes an approved card (architect, 2026-12-23) | James decides (Hardening board ask); glidepath-api's move to https is a follow-up |
 
 **Changes since approval** (2026-12-08, architect, from the manager's M-23 and VER-1 findings): SEC-5 added (W-8 step 6
 had not landed); VER-1's resync item restated to match glidepath#310; the board link set. Then, from James's answers
