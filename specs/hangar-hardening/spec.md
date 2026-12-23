@@ -791,6 +791,7 @@ airframe, then autopilot. VER is read-only and can start on day one.
 | W-56 resume note | Stale coordination item | Close on the board |
 | I-11, R-2, R-6, I-80, I-2 | Fixed or stale | Closed on the board |
 | I-60, hostAliases in prod's render | Lab-only setting, rendered on a lab host as designed | Re-check when prod moves off the laptop |
+| SEC-2 Done when, third check: "with `jwks` off, the http listener refuses a key fetch from a test pod" | It cannot pass while people-dex's 5556 listener serves the public issuer route and glidepath-api still reads keys from it. Proposed wording: "With `jwks` off, the Go gateway and read API refuse a plain-http key set (they no longer start with an http key URL)". It changes an approved card (architect, 2026-12-23) | James decides (Hardening board ask); glidepath-api's move to https is a follow-up |
 
 **Changes since approval** (2026-12-08, architect, from the manager's M-23 and VER-1 findings): SEC-5 added (W-8 step 6
 had not landed); VER-1's resync item restated to match glidepath#310; the board link set. Then, from James's answers
