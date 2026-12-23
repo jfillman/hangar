@@ -156,6 +156,9 @@ agent the change reaches (hangar-dev and hangar-prod). Merge the change only whe
     Hubble (Cilium) keeps only seconds of flows. So a follow stream of new TCP connections (SYN) to clearance-system pods
     on port 8080 is recorded for 24 hours. It leaves out the host (the probes) and the two chart callers. The run on
     hangar-dev is 2026-12-22T23:04Z to 2026-12-23T23:04Z.
+  - A SYN stream misses a connection opened before the recording started and kept open all day. So, just before the
+    change, also look at established traffic: for 10 minutes, record every flow to clearance-system pods on 8080 (any TCP
+    flags, not only SYN), with the same exclusions. Every flow seen must come from a known caller.
   - clearance-grant-expiry (the agent chart) also listens on 8080, for metrics that Prometheus scrapes. It is not a
     Clearance core or API client, so it does not count.
   - `clearance-cmp doctor` reports no `core-tls` warning.
