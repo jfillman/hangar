@@ -139,7 +139,7 @@ on TLS that is already built. SEC-4 is the only new design work.
   - hangar-dev: its break-glass policy is the Kyverno copy, so apron#349 (merge ae4d74b) changed `templates/30-policy/kyverno-policies/tower-breakglass.yaml` to use `variables.addedEphemeral` and added a parity test over both copies (7/7; 5/7 against the old file). The full suite passed (1918) and apron's test, fresh-cluster and install-checks workflows are green on main at ae4d74b. Rendered to hangar-dev as gitops-hangar-dev#232 (353cd77). At 01:36Z on 2026-12-09 hangar-dev's ValidatingPolicy `tower-breakglass-debug-container` and its VAP had no `object.spec.ephemeralContainers.all` checks left (live read by the manager); the rendered file at gitops-hangar-dev main has none either.
 
 ### SEC-2 · people-dex signing keys over https on the lab clusters
-<!-- pkg status=live wave=H2 -->
+<!-- pkg status=verified wave=H2 -->
 
 - **Repos.** `gitops-hangar-dev`, `gitops-hangar-prod`. These are cluster.yaml changes rendered with apron; there is
   no apron code change.
@@ -161,7 +161,7 @@ on TLS that is already built. SEC-4 is the only new design work.
   - 2026-12-12: the Repos line above proved incomplete: part 1 (`peopleTls`, `peopleTlsClusterCA`) is cluster.yaml only and is live on hangar-dev, but the core and the read API fetch the keys through the shared `oidc.jwksURL`, which needed an apron change: apron#371 merged (https://github.com/jfillman/apron/pull/371), part 2, rendered only while Slack is off (M-50). hangar-dev keeps Slack on, so part 2 waits on CF-22 there. No hangar-prod render yet. The sign-in and refused-fetch checks are not yet observed.
   - 2026-12-16: part 2 no longer waits. The Slack setting (CF-22) shipped in Clearance 0.71.0, and hangar-dev runs 0.73.0. The render for hangar-dev follows the orchestrated gates test.
   - 2026-12-20: live on hangar-dev (https://github.com/jfillman/apron/pull/414, https://github.com/jfillman/gitops-hangar-dev/pull/279). A Slack sign-in link was verified with the keys fetched over https. hangar-prod has no people sign-in, so nothing renders there. Still owed before `verified`, all three Done-when checks: the gateway and read API logs show the key fetch from the https URL; a person signs in through the gateway and makes one read API call; and the refusal check with `jwks` off (https://github.com/jfillman/gitops-hangar-dev/pull/285 turns `jwks` off on hangar-dev).
-  - 2026-12-23: `plainHttp.jwks` off on hangar-dev (https://github.com/jfillman/gitops-hangar-dev/pull/285, merged 6bbd33f). The gateway and read API rolled Ready on gateway-go v0.12.0 with no `AUTOPILOT_JWKS_ALLOW_HTTP` and an https key URL (people-dex 5557, named CA). At 04:50Z James signed in with `hangar_login.py` and made two calls with the token: the gateway's `GET /v1/human/requests` and the read API's `GET /v1/agents`, both 200. The Go code logs only failed key fetches: neither pod logged a failed fetch or a plain-http warning since the 04:43Z start, and the only key URL either has is https. All three Done-when checks are met on hangar-dev.
+  - 2026-12-23: `plainHttp.jwks` off on hangar-dev (https://github.com/jfillman/gitops-hangar-dev/pull/285, merged 6bbd33f). The gateway and read API rolled Ready on gateway-go v0.12.0 with no `AUTOPILOT_JWKS_ALLOW_HTTP` and an https key URL (people-dex 5557, named CA). At 04:50Z James signed in with `hangar_login.py` and made two calls with the token: the gateway's `GET /v1/human/requests` and the read API's `GET /v1/agents`, both 200. Neither pod logged a failed fetch or a plain-http warning since the 04:43Z start, and the only key URL either has is https. Check 1 is met by equivalence, not by a log line: the Go code logs only failed fetches, so the two 200s on signed calls are what show the keys were fetched and checked from that https URL. Check 3 (refusal) is also covered by the gateway's unit test `gateway/cmd/autopilot-gateway/authconfig_test.go` in autopilot (cases "plain http, public host" and "plain http, .local host, default": an http key URL is refused without `AUTOPILOT_JWKS_ALLOW_HTTP`), and the live render no longer sets that variable. All three Done-when checks are met on hangar-dev; hangar-prod has no people sign-in to roll out to (architect, 2026-12-23: status verified).
 
 ### SEC-3 · Clearance over https on the lab clusters, then https by default
 <!-- pkg status=in-progress wave=H2 -->
@@ -371,6 +371,7 @@ separately, so a new app chart on an old catalog breaks outcome and rollback run
   - previousURL already existed (A-19). apron#353 (https://github.com/jfillman/apron/pull/353) adds the test that the previous URL is refused once dropped. The Clearance agent's exception scan pins only the current URL; Clearance tracks that change, and the step 5c URL move on an enforcing cluster waits for it.
   - 2026-12-16: the Clearance agent has the matching setting (`--wait-previous-url`, in the 0.70.0 release and later), so nothing is left for this card. The URL move itself is step 5c in SEC-3.
   - 2026-12-23: Not yet met: the tests in https://github.com/jfillman/apron/pull/353 check only that the rendered policy drops the previous URL. No test submits a wait Job with the previous URL and checks that it is refused, which Done when asks for; that test is owed. No live use is planned: hangar-dev is not enforcing and `previousURL` is unset everywhere.
+  - 2026-12-23: https://github.com/jfillman/apron/pull/418 (merged 6f92278) tests Apron's half: with `clearance.gate.previousURL` set the agent values carry `waitJob.previousURL`; once dropped, the old URL appears in no rendered file. It also fixed a render bug: the value was rendered only with grant expiry on, so without it the old-URL wait Job was refused. In Clearance, the admit-while-set path is tested against a real kube-apiserver (`test_admission.py`, CI job admission-policy); refuse-once-unset is added by https://github.com/jfillman/clearance/pull/557 in the next minor. SEC-8 moves to done when that ships.
 
 ### SEC-9 · Autopilot trusts a named CA for its Clearance URLs
 <!-- pkg status=done wave=H2 -->
@@ -747,7 +748,7 @@ and the alert, which need James's approvals and the lab. H3 is the one card that
 | Wave | Packages | Starts when | Gate at the end |
 | --- | --- | --- | --- |
 | H1 | SEC-1, SEC-5a, SEC-5b, SEC-6, OPS-1, OPS-3, OPS-4, OPS-5, CON-1, VER-1, VER-2 | The spec is approved | Apron, glidepath and airframe releases carry H1. The lab renders are merged. VER-1 and VER-2 have every item passed or reopened. |
-| H2 | SEC-3, SEC-7, SEC-8, SEC-2, SEC-9, SEC-10, SEC-11, SEC-12, OPS-2, OPS-7, CON-2 | H1's apron release is in the lab | On both lab clusters, no Clearance or people-dex link uses plain http. A test expiry raised the alert. Autopilot has no rule tables. |
+| H2 | SEC-3, SEC-7, SEC-8, SEC-2, SEC-9, SEC-10, SEC-11, SEC-12, OPS-2, OPS-7, CON-2 | H1's apron release is in the lab | On both lab clusters, no Clearance or people-dex link uses plain http, except glidepath-api's read of the people-dex keys (named under Outstanding suggestions and decisions; it closes with that item). A test expiry raised the alert. Autopilot has no rule tables. |
 | H3 | SEC-4 | Q1 decided | On hangar-dev, Dex's admin API refuses a client without a certificate, and Dex components still reconcile. |
 
 **Parallel tracks.** SEC and OPS run side by side in apron, one PR each, so they conflict only in tests. CON runs in
@@ -784,6 +785,7 @@ airframe, then autopilot. VER is read-only and can start on day one.
 
 | Item | Why it's not here | Where it goes |
 | --- | --- | --- |
+| glidepath-api's read of the people-dex signing keys over https (SEC-2 follow-up) | glidepath-api still reads the keys from people-dex's http 5556 listener, which is why SEC-2's third check was reworded (A-15). It needs a CA setting in glidepath-api and the CA in its namespace: Glidepath work, not in this spec's cards | A Glidepath card; until it ships it is the one named exception to H2's no-plain-http line |
 | W-55 CG-7, propose a config change (glidepath-api, pipeline, Tower action) | Feature work, and a public API change | The next feature spec |
 | W-46 slices S3 to S7, handover-window guard | Blocked on I-70 (Clearance) | Next spec, after Clearance answers I-70 |
 | W-44, SLO XRs in the environment namespace (the real fix for I-41) | Changes the gateway's xr.request API | The next feature spec |
