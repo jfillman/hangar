@@ -1,6 +1,6 @@
 # A-17 step 5c: proving the wait Job reaches Clearance over https (hangar-dev)
 
-Status: draft, 2026-12-23. Package SEC-3a (Hangar Hardening), Strip Board W-9. It closes the gap in
+Status: run and passed, 2026-12-23 (results at the end). Package SEC-3a (Hangar Hardening), Strip Board W-9. It closes the gap in
 `a17-clearance-tls-rollout.md` section 7 with option (a), a temporary gated test app, and needs no new apron work.
 
 ## Why a test app
@@ -39,11 +39,15 @@ OPS-2 used the same shape on 2026-12-12 (gitops-hangar-dev#253, `ops2-test/gated
      2026-12-22T23:04Z) records any 8080 connection from `w40-optin-test`.
    - The agent reports no out-of-band wait Job, which means the injected Job matches its pin (the https URL and the CA
      volume). Check this in the agent's log.
-4. **Clear it (James, as a person other than the proposer).** In Tower, or with the Slack button, clear the change. Then
-   check that the wait Job exits 0, the sync ends `Succeeded`, and the ConfigMap carries the plugin's stamp.
+4. **Clear it (a person other than the proposer).** The proposer is the author of the gitops merge, normally James's
+   account, so James's own account cannot clear it. Clear it in Tower, or with the Slack button, signed in as a lab account
+   that may clear it, such as `riley-roooo` (team-flight-ops) or `hangar-clearance` (admins), the two that cleared GV-1's
+   release 1. Then check that the wait Job exits 0, the sync ends `Succeeded`, and the ConfigMap carries the plugin's
+   stamp.
 5. **Remove the app (gitops-hangar-dev revert PR, James merges).** The ApplicationSet keeps resources on deletion. Delete
-   the ConfigMap in `w40-optin-test` by hand, then check that no `w9-test` Application or Job is left. If the change in
-   Clearance is still holding, close it there.
+   the ConfigMap in `w40-optin-test` by hand, then check that no `w9-test` Application or Job is left. The finished wait
+   Job keeps Argo CD's `argocd.argoproj.io/hook-finalizer` once its Application is gone, so its delete hangs: delete the
+   Job before the ApplicationSet, or remove that finalizer. If the change in Clearance is still holding, close it there.
 
 Optional negative case (only if James wants it): deny a second change instead of clearing it. The wait Job should exit 1,
 the sync should fail, and nothing should be applied.
@@ -68,3 +72,16 @@ looks for. Nothing else is affected, and the revert in step 5 removes the app.
 3. Merge the step 5 revert PR.
 
 The Hardening manager prepares both PRs, runs the checks and writes the results in the W-9 log.
+
+## Result (2026-12-23)
+
+Run on hangar-dev with gitops-hangar-dev #281 (add) and #282 (remove).
+
+- **The held change.** It held at tier 2. The plugin injected the wait Job with the https 8443 URL and the
+  `clearance-ca` volume. The Job logged that the change was holding, and Hubble showed its flows to the core on 8443
+  only.
+- **A core restart.** While the change was held, the core restarted for an unrelated rollout. The Job logged
+  "connection refused" for about 50 seconds, retried and carried on.
+- **The clear.** Once a person other than the proposer cleared the change, the Job exited 0 ("cleared by people"). The
+  sync ended `Succeeded`, and the ConfigMap carried the grant stamp.
+- **Clean-up.** The app was removed; the hook finalizer above was the one snag.
