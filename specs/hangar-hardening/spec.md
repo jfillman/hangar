@@ -139,7 +139,7 @@ on TLS that is already built. SEC-4 is the only new design work.
   - hangar-dev: its break-glass policy is the Kyverno copy, so apron#349 (merge ae4d74b) changed `templates/30-policy/kyverno-policies/tower-breakglass.yaml` to use `variables.addedEphemeral` and added a parity test over both copies (7/7; 5/7 against the old file). The full suite passed (1918) and apron's test, fresh-cluster and install-checks workflows are green on main at ae4d74b. Rendered to hangar-dev as gitops-hangar-dev#232 (353cd77). At 01:36Z on 2026-12-09 hangar-dev's ValidatingPolicy `tower-breakglass-debug-container` and its VAP had no `object.spec.ephemeralContainers.all` checks left (live read by the manager); the rendered file at gitops-hangar-dev main has none either.
 
 ### SEC-2 · people-dex signing keys over https on the lab clusters
-<!-- pkg status=in-progress wave=H2 -->
+<!-- pkg status=live wave=H2 -->
 
 - **Repos.** `gitops-hangar-dev`, `gitops-hangar-prod`. These are cluster.yaml changes rendered with apron; there is
   no apron code change.
@@ -158,6 +158,7 @@ on TLS that is already built. SEC-4 is the only new design work.
 - **Evidence.**
   - 2026-12-12: the Repos line above proved incomplete: part 1 (`peopleTls`, `peopleTlsClusterCA`) is cluster.yaml only and is live on hangar-dev, but the core and the read API fetch the keys through the shared `oidc.jwksURL`, which needed an apron change: apron#371 merged (https://github.com/jfillman/apron/pull/371), part 2, rendered only while Slack is off (M-50). hangar-dev keeps Slack on, so part 2 waits on CF-22 there. No hangar-prod render yet. The sign-in and refused-fetch checks are not yet observed.
   - 2026-12-16: part 2 no longer waits. The Slack setting (CF-22) shipped in Clearance 0.71.0, and hangar-dev runs 0.73.0. The render for hangar-dev follows the orchestrated gates test.
+  - 2026-12-20: live on hangar-dev (https://github.com/jfillman/apron/pull/414, https://github.com/jfillman/gitops-hangar-dev/pull/279). A Slack sign-in link was verified with the keys fetched over https. hangar-prod has no people sign-in, so nothing renders there. Still owed before `verified`, all three Done-when checks: the gateway and read API logs show the key fetch from the https URL; a person signs in through the gateway and makes one read API call; and the refusal check with `jwks` off (https://github.com/jfillman/gitops-hangar-dev/pull/285 turns `jwks` off on hangar-dev).
 
 ### SEC-3 · Clearance over https on the lab clusters, then https by default
 <!-- pkg status=in-progress wave=H2 -->
@@ -188,6 +189,7 @@ on TLS that is already built. SEC-4 is the only new design work.
 - **Evidence.**
   - SEC-3a steps 1-3 live on hangar-dev (gitops-hangar-dev#234, https://github.com/jfillman/gitops-hangar-dev/pull/234): CA Bundle in every namespace, core and API on 8443 verified with the CA, 8080 still on. Step 4: apron#357 (https://github.com/jfillman/apron/pull/357) adds the CA and https URL settings for the audit collectors and the agent; gitops-hangar-dev#236 (https://github.com/jfillman/gitops-hangar-dev/pull/236) merged.
   - 2026-12-16: step 5c on hangar-dev no longer waits. Clearance gives each application's wait Job its own name since 0.71.0 (CF-32), and hangar-dev runs 0.73.0. The wait Jobs there still use http on 8080; step 5c and then step 7 follow the orchestrated gates test.
+  - SEC-3a, 2026-12-23: step 5c is proven live on hangar-dev. A held change's wait Job called the core at https 8443 with the cluster CA and exited 0 once the change was cleared (plan https://github.com/jfillman/hangar/pull/247; test app https://github.com/jfillman/gitops-hangar-dev/pull/281, removed by https://github.com/jfillman/gitops-hangar-dev/pull/282). clearance-slack trusts the cluster CA (https://github.com/jfillman/apron/pull/417, rendered by https://github.com/jfillman/gitops-hangar-dev/pull/280). Left: step 7, plain http off, after the 24 h no-8080 check ending 2026-12-23T23:04Z (draft https://github.com/jfillman/gitops-hangar-dev/pull/284). SEC-3b (hangar-prod) was verified live on 2026-12-12; SEC-3c (https by default, https://github.com/jfillman/apron/pull/369) is merged and rendered on both clusters.
 
 ### SEC-4 · Airframe Dex gRPC admin API requires a client certificate
 <!-- pkg status=done wave=H3 -->
@@ -348,7 +350,7 @@ separately, so a new app chart on an old catalog breaks outcome and rollback run
   - End to end: PASS, 2026-12-14 (PDT), after Clearance 0.70.0 (ledger checkpointing, CF-33) and apron#388 (one chart source for the gate and the CMP, I-5). The flight-api 2.0.16-af15eeb release (gitops-flight-api#66, cleared at the gate and merged by the owner) synced on hangar-prod at 20:18:25-20:18:30 PDT with no wait Job: hangar-prod's CMP POSTed `/v1/clearances` to hangar-dev's core over https and got 200 both times (core log principal `<prod-cluster>/argocd-apps/argocd-apps-repo-server`), so the change was cleared once and not held a second time at deploy. The prod pod runs 2.0.16-af15eeb. On hangar-dev the route that serves those calls (`clearance-gate`) has every backendRef on `clearance-core:8443`, with a BackendTLSPolicy for `clearance-core`, so the gateway reaches the core on 8443 and not 8080.
 
 ### SEC-8 · Wait Jobs accept the previous Clearance URL for one release
-<!-- pkg status=done wave=H2 -->
+<!-- pkg status=built wave=H2 -->
 
 - **Repos.** `apron`.
 - **Depends on.** None. Decided by James on 2026-12-08 (A-17 plan question 4, a).
@@ -365,6 +367,7 @@ separately, so a new app chart on an old catalog breaks outcome and rollback run
 - **Evidence.**
   - previousURL already existed (A-19). apron#353 (https://github.com/jfillman/apron/pull/353) adds the test that the previous URL is refused once dropped. The Clearance agent's exception scan pins only the current URL; Clearance tracks that change, and the step 5c URL move on an enforcing cluster waits for it.
   - 2026-12-16: the Clearance agent has the matching setting (`--wait-previous-url`, in the 0.70.0 release and later), so nothing is left for this card. The URL move itself is step 5c in SEC-3.
+  - 2026-12-23: Not yet met: the tests in https://github.com/jfillman/apron/pull/353 check only that the rendered policy drops the previous URL. No test submits a wait Job with the previous URL and checks that it is refused, which Done when asks for; that test is owed. No live use is planned: hangar-dev is not enforcing and `previousURL` is unset everywhere.
 
 ### SEC-9 · Autopilot trusts a named CA for its Clearance URLs
 <!-- pkg status=done wave=H2 -->
@@ -788,6 +791,7 @@ airframe, then autopilot. VER is read-only and can start on day one.
 | W-56 resume note | Stale coordination item | Close on the board |
 | I-11, R-2, R-6, I-80, I-2 | Fixed or stale | Closed on the board |
 | I-60, hostAliases in prod's render | Lab-only setting, rendered on a lab host as designed | Re-check when prod moves off the laptop |
+| SEC-2 Done when, third check: "with `jwks` off, the http listener refuses a key fetch from a test pod" | It cannot pass while people-dex's 5556 listener serves the public issuer route and glidepath-api still reads keys from it. Proposed wording: "With `jwks` off, the Go gateway and read API refuse a plain-http key set (they no longer start with an http key URL)". It changes an approved card (architect, 2026-12-23) | James decides (Hardening board ask); glidepath-api's move to https is a follow-up |
 
 **Changes since approval** (2026-12-08, architect, from the manager's M-23 and VER-1 findings): SEC-5 added (W-8 step 6
 had not landed); VER-1's resync item restated to match glidepath#310; the board link set. Then, from James's answers
