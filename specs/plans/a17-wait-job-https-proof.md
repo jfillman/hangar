@@ -29,10 +29,13 @@ OPS-2 used the same shape on 2026-12-12 (gitops-hangar-dev#253, `ops2-test/gated
    namespace. The agent switches the Application to the plugin, and the plugin finds a tree that nobody cleared. It then
    adds the PreSync wait Job `clearance-awaiting-approval`, and an approval request reaches Slack. The first sync may apply
    the ConfigMap once without the gate, before the agent switches the app; OPS-2 showed this. The second sync is the gated
-   one.
+   one. The change is held, not cleared at tier 0, because on hangar-dev the environment `dev` is held for this app: the
+   run below held it at tier 2. (`a17-clearance-tls-rollout.md` section 2 says `dev` is not in `protectedEnvironments`;
+   that note predates the gate rule and OPS-2, which both hold `w40-optin-test`.)
 3. **Check the held state, before anyone clears it:**
    - The Job's pod: `CLEARANCE_URL` is the https 8443 URL, the `clearance-ca` volume is mounted, and the pod is Running.
-     Use `kubectl -n w40-optin-test get jobs,pods -l clearance.hangar.io/injected=wait` and `kubectl get pod -o yaml`.
+     Use `kubectl -n w40-optin-test get jobs,pods -l clearance.hangar.io/injected=wait` and
+     `kubectl -n w40-optin-test get pod -l clearance.hangar.io/injected=wait -o yaml`.
    - The wait's log shows that it read the change and is long-polling `.../wait?state=holding`, with no x509 or connection
      error.
    - Hubble shows the pod's flows to the core on 8443 and none on 8080. The 24-hour 8080 watch (W-9 log,
@@ -40,10 +43,9 @@ OPS-2 used the same shape on 2026-12-12 (gitops-hangar-dev#253, `ops2-test/gated
    - The agent reports no out-of-band wait Job, which means the injected Job matches its pin (the https URL and the CA
      volume). Check this in the agent's log.
 4. **Clear it (a person other than the proposer).** The proposer is the author of the gitops merge, normally James's
-   account, so James's own account cannot clear it. Clear it in Tower, or with the Slack button, signed in as a lab account
-   that may clear it, such as `riley-roooo` (team-flight-ops) or `hangar-clearance` (admins), the two that cleared GV-1's
-   release 1. Then check that the wait Job exits 0, the sync ends `Succeeded`, and the ConfigMap carries the plugin's
-   stamp.
+   account, so James's own account cannot clear it. Clear it in Tower, or with the Slack button, signed in as a lab
+   account that may clear it (a member of the app's team or of the admins group), as for GV-1's release 1. Then check
+   that the wait Job exits 0, the sync ends `Succeeded`, and the ConfigMap carries the plugin's stamp.
 5. **Remove the app (gitops-hangar-dev revert PR, James merges).** The ApplicationSet keeps resources on deletion. Delete
    the ConfigMap in `w40-optin-test` by hand, then check that no `w9-test` Application or Job is left. The finished wait
    Job keeps Argo CD's `argocd.argoproj.io/hook-finalizer` once its Application is gone, so its delete hangs: delete the
