@@ -192,9 +192,9 @@ Dropped 2026-12-23 (proposed for James, decision 8.1): 1.11.0 is GA, and a 1.10.
 - **Build.** A ServiceMonitor for `argo-rollouts-metrics` and any NetworkPolicy allowance it needs, rendered for both clusters. Use the label the kube-prometheus-stack selector expects.
 - **Done when.** `up{service="argo-rollouts-metrics"} == 1` on hangar-dev, and `rollout_info` returns one series per Rollout there. Negative test: the query for a Rollout that does not exist returns empty.
 - **Scope (amended 2026-12-24).** hangar-dev only. hangar-prod runs without the observability stack, so it has no Prometheus to scrape with. If observability is turned on there, run the same checks on it then.
-- **Evidence.** Built in [apron#441](https://github.com/jfillman/apron/pull/441), live through [gitops-hangar-dev#292](https://github.com/jfillman/gitops-hangar-dev/pull/292). On 2026-12-24 at 23:49Z `up` returned one series with value 1, `rollout_info` returned one series for each of the 8 Rollouts, and the query for a Rollout that does not exist returned nothing.
 - **Rollout.** Release chain steps 1 to 6, for hangar-dev.
 - **User steps.** None.
+- **Evidence.** Built in [apron#441](https://github.com/jfillman/apron/pull/441), live through [gitops-hangar-dev#292](https://github.com/jfillman/gitops-hangar-dev/pull/292). On 2026-12-24 at 23:49Z `up` returned one series with value 1, `rollout_info` returned one series for each of the 8 Rollouts, and the query for a Rollout that does not exist returned nothing.
 
 ### RO-3 · Per-cluster version and 1.11.0 on hangar-dev
 <!-- pkg status=not-started wave=W2 strip=W-4 depends=RO-0 -->
