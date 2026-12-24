@@ -2,12 +2,14 @@
 title: Argo Rollouts 1.11 Upgrade and Follow-ons: Build Specification
 program: Hangar · Argo Rollouts 1.11
 board: https://claude.ai/artifact/PQmYMf7ZUg9Hh6ceq9hY5M
-updated: 2026-11-16
+updated: 2026-12-23
 ---
+
+Status: approved by James, 2026-12-23 17:57 PDT (A-67 a, Hangar Architect Board): straight to 1.11.0, no 1.10.2 stop. Refreshed 2026-12-23 for the 1.11.0 GA release; paused 2026-11-16 to 2026-12-23.
 
 2026-11-10 · James
 
-Hangar runs Argo Rollouts **v1.9.1** on both clusters. This spec moves it to **1.10.2 now**, tries **1.11.0-rc1** on hangar-dev, and takes **1.11.0 at GA**. It also uses 1.11's new rollout-duration tracking in Glidepath's release record and in Tower. Traffic-weighted canaries are a separate track that needs a design pass and an owner decision before anything is built. Source: the [v1.11.0-rc1 release notes](https://github.com/argoproj/argo-rollouts/releases/tag/v1.11.0-rc1), published 2026-11-05. The blog post returns 403 to automated fetches, so it was not read.
+Hangar runs Argo Rollouts **v1.9.1** on both clusters. Argo Rollouts **v1.11.0** went GA on 2026-12-09 and is the latest release. This spec moves both clusters from 1.9.1 straight to **1.11.0**, hangar-dev first and hangar-prod after a soak. It skips 1.10.2 as a lab stop and runs no release-candidate trial (decision 8.1, accepted with the spec, 2026-12-23 (A-67 a)). It also uses 1.11's new rollout-duration tracking in Glidepath's release record and in Tower. Traffic-weighted canaries are a separate track that needs a design pass and an owner decision before anything is built. Source: the [v1.11.0 release notes](https://github.com/argoproj/argo-rollouts/releases/tag/v1.11.0), published 2026-12-09. The blog post returns 403 to automated fetches, so it was not read.
 
 ## 1. How to use this spec {#how-to-use}
 
@@ -109,10 +111,12 @@ Status words follow Hangar: **Built** (exists and tested), **Draft** (written, n
 | Controller on hangar-prod | `quay.io/argoproj/argo-rollouts:v1.9.1` | same |
 | Rollouts on hangar-dev | baggage, boarding (dev and pr-55), checkin, flight, gate | `kubectl get rollouts -A` |
 | Rollouts on hangar-prod | backstage (prod), boarding, flight, gate (prod), gate (staging) | same |
-| Upstream | 1.10.2 latest stable; 1.9.3 patch; 1.11.0-rc1 pre-release (all 2026-11-04 or 05) | `gh release list --repo argoproj/argo-rollouts` |
+| Upstream | 1.11.0 GA, released 2026-12-09, is the latest (no 1.11.x patch yet); 1.10.2 and 1.9.3 were 2026-11-04. Upstream `install.yaml` sha256: v1.9.1 `78c82343803c2bbc13a36049e269a532dd67f25b7e2cb3603c99e31d8d8a40b5`; v1.10.2 `b8280994791eaee7eb91c8b84450efcc6e0292fca5aafc18c1b0ebc5d18dbefe`; v1.11.0 `8ba1b15e22b4d1a38b12893af295fa803a925ac456aac8dda97f7149fdddcffc` (verified 2026-12-23) | `gh release list --repo argoproj/argo-rollouts` |
 | Image pin | Tag only, no digest | `install.yaml` |
+| Vendored manifest | Not the pristine upstream asset: about 10 lines of local edits (ytt `#@if isControlPlane` conditionals around the notification Secret, which an ExternalSecret owns; controller resource requests cpu 100m, memory 128Mi). Its sha256 therefore differs from upstream. | `templates/10-crds-operators/argo-rollouts/install.yaml` in apron |
+| Per-cluster version | None. Profiles only carry `argoRollouts: true` | apron profiles |
 | Dashboard | Not deployed (1 Deployment in the manifest) | `install.yaml` |
-| Analysis providers | All 7 ClusterAnalysisTemplates use `prometheus` at `kube-prometheus-stack-prometheus.observability:9090`; no `web:` provider in any Hangar repo | grep over `/Users/jerf/tech` |
+| Analysis providers | All 7 ClusterAnalysisTemplates use `prometheus` at `kube-prometheus-stack-prometheus.observability:9090`; no `web:` provider in any Hangar repo | grep over the Hangar repositories |
 | Traffic routing | None. `setWeight` only sets the pod ratio (`setWeight: 10` at replicas 2 sends about 50% of traffic) | `rollout.yaml` |
 | Ingress | Gateway API `HTTPRoute` (optional per app) | `templates/networking/httproute.yaml` |
 | Controller metrics | `argo-rollouts-metrics` Service exists; no ServiceMonitor for it in apron | **Unverified** whether anything scrapes it |
@@ -123,12 +127,13 @@ Status words follow Hangar: **Built** (exists and tested), **Draft** (written, n
 
 | Change | Version | Impact | Package |
 |---|---|---|---|
-| Notifications panic fix for Unstructured writes ([#4844](https://github.com/argoproj/argo-rollouts/pull/4844)) | 1.10.0 | Hangar's facts depend on notifications | RO-1 |
-| Abort syncs the desired-replicas annotation ([#4919](https://github.com/argoproj/argo-rollouts/pull/4919)); skips needless ephemeral-metadata pod listing ([#4951](https://github.com/argoproj/argo-rollouts/pull/4951)) | 1.10.0 | Abort correctness; controller load on the laptop-hosted prod | RO-1 |
-| **Breaking:** the dashboard binds to 127.0.0.1 | 1.11 | None (not deployed) | RO-0 re-checks |
-| **Breaking:** the web provider evaluates its conditions on empty and non-JSON bodies | 1.11 | None today; tenants can pass their own analysis through `rollout.canaryAnalysis` | RO-0 re-checks |
-| **Rollout duration tracking** ([#4774](https://github.com/argoproj/argo-rollouts/pull/4774)): `status.duration.{rolloutStartedAt, manualPauseStartedAt, totalManualPauseDurationSeconds, finishedAt, completionStatus}`; histograms `rollout_duration_seconds`, `rollout_progression_duration_seconds` and `rollout_manual_pause_duration_seconds`, labelled only by `status` | 1.11 | Per-release timing goes through facts; the histograms give only fleet-wide totals | RO-2, RO-5, RO-6 |
+| Notifications panic fix for Unstructured writes ([#4844](https://github.com/argoproj/argo-rollouts/pull/4844)) | 1.10.0 | Hangar's facts depend on notifications | RO-3 |
+| Abort syncs the desired-replicas annotation ([#4919](https://github.com/argoproj/argo-rollouts/pull/4919)); skips needless ephemeral-metadata pod listing ([#4951](https://github.com/argoproj/argo-rollouts/pull/4951)) | 1.10.0 | Abort correctness; controller load on the laptop-hosted prod | RO-3 |
+| **Breaking:** the dashboard binds to 127.0.0.1. Already shipped in 1.10.1 (a backport, GHSA-366v-5xmx-36vh) and 1.10.2, not only in 1.11 | 1.10.1 | None (not deployed) | RO-0 re-checks |
+| **Breaking:** the web provider evaluates its conditions on empty and non-JSON bodies | 1.11.0 | None today; tenants can pass their own analysis through `rollout.canaryAnalysis` | RO-0 re-checks |
+| **Rollout duration tracking** ([#4774](https://github.com/argoproj/argo-rollouts/pull/4774)): `status.duration.{rolloutStartedAt, manualPauseStartedAt, totalManualPauseDurationSeconds, finishedAt, completionStatus}`; histograms `rollout_duration_seconds`, `rollout_progression_duration_seconds` and `rollout_manual_pause_duration_seconds`, labelled only by `status` | 1.11 | The CRD change is additive. Per-release timing goes through facts; the histograms give only fleet-wide totals. The only ClusterRole change from 1.10.2 is create/delete on `apisixroutes`, which Hangar does not use. No controller flag changes, and no Gateway API or Traefik changes in the notes | RO-2, RO-5, RO-6 |
 | Canary and blueGreen reconcile moved onto a stage pipeline ([#5079](https://github.com/argoproj/argo-rollouts/pull/5079)) | 1.11 | **The main risk.** The relay reducer and Tower read `phase`, `message` and `currentStepIndex`; `fact-degraded` de-duplicates on `message` | RO-3 |
+| Three fixes added between rc1 and GA ([#5238](https://github.com/argoproj/argo-rollouts/pull/5238): clear canary traffic weights after switching to blueGreen; [#5276](https://github.com/argoproj/argo-rollouts/pull/5276): patch ReplicaSet scale and ephemeral metadata instead of Update; [#5220](https://github.com/argoproj/argo-rollouts/pull/5220): the notification self-service flag is honored in the event recorder) | 1.11.0 | #5238 matters only if blueGreen with traffic routing is ever used. #5276 changes how the controller writes ReplicaSets, so RO-3 watches for write conflicts. #5220 can change which notifications are recorded, so RO-3 checks Hangar's notifications config. (The other two GA cherry-picks, #5268 CVE dependency bumps and #5254 CI, need no action.) | RO-3 |
 | Notification templates can read `.context` ([#5132](https://github.com/argoproj/argo-rollouts/pull/5132)) | 1.11 | Could replace `@@CLUSTER_NAME@@` in the fact path | Later |
 | Abort shifts traffic to stable before scale-down ([#4900](https://github.com/argoproj/argo-rollouts/pull/4900)); `maxTrafficWeight` validation ([#4924](https://github.com/argoproj/argo-rollouts/pull/4924), [#4923](https://github.com/argoproj/argo-rollouts/pull/4923)) | 1.11 | Applies only once traffic routing exists | RO-8, RO-9 |
 | Prometheus basic and Google auth; `secretKeyRef` across namespaces ([#4648](https://github.com/argoproj/argo-rollouts/pull/4648)) | 1.11 | Not needed while analysis queries an in-cluster, unauthenticated Prometheus | none |
@@ -138,13 +143,13 @@ Status words follow Hangar: **Built** (exists and tested), **Draft** (written, n
 
 | Gap | Why it matters | Package |
 |---|---|---|
-| Two minor versions behind | Misses the notifications and abort fixes; a bigger jump later | RO-1 |
-| Image pinned by tag | A re-tag would change prod without a commit | RO-1 |
-| One apron template for both clusters | Cannot trial a version on hangar-dev alone | RO-3 |
+| Two minor versions behind | Misses the notifications and abort fixes; a bigger jump later | RO-3, RO-4 |
+| Image pinned by tag | A re-tag would change prod without a commit | RO-3 |
+| One apron template for both clusters | Cannot upgrade hangar-dev ahead of hangar-prod | RO-3 |
 | Controller metrics may be unscraped | No fleet view of rollouts; the 1.11 histograms would go nowhere | RO-2 |
 | Release record has no timing | No split between time progressing and time waiting on approval; no deploy-duration SLO | RO-5, RO-6 |
 | Canary weight is a pod ratio | Analysis at "10%" sees about half the traffic | RO-8, RO-9 |
-| Controller refactor untested against facts | A silent change in phase or message would mis-report releases | RO-3 |
+| Controller refactor untested against facts, and the vendored manifest carries local patches that a re-vendor would lose | A silent change in phase or message would mis-report releases | RO-3 |
 
 ## 6. Work packages {#work-packages}
 
@@ -156,32 +161,25 @@ Status words follow Hangar: **Built** (exists and tested), **Draft** (written, n
 - **Depends on.** Nothing.
 - **Build.** A report that answers each of these with the command and output:
     1. Any `web:` provider, dashboard Deployment, or `kubectl argo rollouts dashboard` use across apron, airframe, every `gitops-*` and `*-tenants` repo, and the tenant `envs/*.yaml`.
-    2. The full CRD and RBAC diff between the v1.9.1, v1.10.2 and v1.11.0-rc1 `install.yaml` release assets, plus the sha256 of each.
+    2. The full CRD and RBAC diff between the v1.9.1 and v1.11.0 `install.yaml` release assets, plus the sha256 of each (v1.11.0 should be `8ba1b15e22b4d1a38b12893af295fa803a925ac456aac8dda97f7149fdddcffc`).
     3. Whether anything scrapes `argo-rollouts-metrics` on each cluster (`up{job=~".*rollouts.*"}` in Prometheus), and whether a NetworkPolicy blocks it.
     4. Whether the Clearance G-ARGO gate on hangar-prod covers the `argo-rollouts` Application, and what a gitops-hangar-prod change to it needs.
-    5. The multi-arch index digest for `quay.io/argoproj/argo-rollouts` at v1.10.2 and v1.11.0-rc1.
+    5. The multi-arch index digest for `quay.io/argoproj/argo-rollouts` at v1.11.0.
     6. The Gateway API implementation and version behind `hangar-gateway` on each cluster, and whether it supports weighted `backendRefs` (for RO-8).
-- **Done when.** Every question has quoted evidence or is marked Unverified with the reason. Negative check: the grep in item 1 is run against a fixture file known to contain `web:`, which proves it would match.
+    7. Apron's local patches to the vendored `install.yaml`: a diff of it against the upstream v1.9.1 asset, with each local edit listed (expected: the ytt `#@if isControlPlane` conditionals around the notification Secret, and the controller requests cpu 100m and memory 128Mi), so RO-3 and RO-4 re-apply them.
+- **Done when.** Every question has quoted evidence or is marked Unverified with the reason. Item 7's list reproduces the vendored file when applied to the v1.9.1 asset. Negative check: the grep in item 1 is run against a fixture file known to contain `web:`, which proves it would match.
 - **Rollout.** None.
 - **User steps.** None.
 
 ### RO-1 · Upgrade to 1.10.2, pinned by digest
-<!-- pkg status=not-started wave=W1 strip=W-2 depends=RO-0 -->
+<!-- pkg status=dropped wave=W1 strip=W-2 -->
 
-- **Model.** `sonnet`
-- **Repos.** apron, then gitops-hangar-dev and gitops-hangar-prod through the render.
-- **Depends on.** RO-0.
-- **Build.**
-    - Re-vendor `install.yaml` from the v1.10.2 release asset. Check its sha256 against RO-0 and record it in the `application.yaml` header comment, which currently names v1.9.1.
-    - Rewrite the controller image to `quay.io/argoproj/argo-rollouts:v1.10.2@sha256:<index digest>`. Add a check in `hack/check.py` that the image carries a digest.
-    - Update the component README with the version, the upgrade steps, and the rule that the notifications ConfigMap is Hangar's and is not part of the vendored file.
-- **Done when.**
-    - Both clusters run v1.10.2 at the pinned digest, and every Rollout listed in section 3 is Healthy.
-    - On hangar-dev, a real release of one app walks its canary steps and its AnalysisRun succeeds. `glidepath-relay` logs Progressing, Paused and Healthy facts for that release-id, each once. Tower's canary ramp shows the steps.
-    - Negative test: a scratch release whose analysis is forced to fail (an arg that makes `success-rate-check` fail) auto-aborts. The relay logs a Degraded fact with `abort: true`, and the release record shows the failure.
-    - The `rollbackWindow` fast-track still skips the steps on a revert.
-- **Rollout.** Release chain steps 1 to 6.
-- **User steps.** Merge the gitops-hangar-prod PR.
+Dropped 2026-12-23 (proposed for James, decision 8.1): 1.11.0 is GA, and a 1.10.2 lab stop would cost scarce lab time for a version Hangar would leave within weeks. The digest pin, the README rule and the vendoring work moved to RO-3, and the soak and RO-1's live checks moved to RO-3 and RO-4.
+
+- **Repos.** None (dropped).
+- **Depends on.** Nothing (dropped).
+- **Build.** Nothing; see RO-3.
+- **Done when.** Not applicable; RO-3 and RO-4 carry the checks.
 
 ### RO-2 · Controller metrics scraped
 <!-- pkg status=not-started wave=W1 strip=W-3 depends=RO-0 -->
@@ -194,35 +192,41 @@ Status words follow Hangar: **Built** (exists and tested), **Draft** (written, n
 - **Rollout.** Release chain steps 1 to 6.
 - **User steps.** Merge the gitops-hangar-prod PR.
 
-### RO-3 · Per-cluster version and the 1.11 RC trial on hangar-dev
-<!-- pkg status=not-started wave=W2 strip=W-4 depends=RO-1 -->
+### RO-3 · Per-cluster version and 1.11.0 on hangar-dev
+<!-- pkg status=not-started wave=W2 strip=W-4 depends=RO-0 -->
 
 - **Model.** `sonnet`
 - **Repos.** apron, gitops-hangar-dev.
-- **Depends on.** RO-1 live on both clusters. Decision 8.1.
+- **Depends on.** RO-0, including its list of apron's local patches (item 7). RO-5a live, so glidepath-api already accepts null duration fields (the W1 gate). Decisions 8.1 and 8.2.
 - **Build.**
-    - Vendor each version in its own subdirectory (`argo-rollouts/v1.10.2/`, `argo-rollouts/v1.11.0-rc1/`). Add a `cluster.yaml` value (`components.argoRollouts.version`) that the render uses to pick the `path`. Default to the stable version. Set hangar-dev to the RC.
-    - Record a baseline from RO-1's soak first: fact counts per release-id and phase from the relay log.
-- **Done when.** On hangar-dev under the RC, across at least one release of each dev app:
-    - every phase fact arrives once per release (counts match the 1.10.2 baseline);
+    - First record a baseline on hangar-dev under 1.9.1: fact counts per release-id and phase from the relay log, for at least one release of each dev app.
+    - Re-vendor `install.yaml` from the v1.11.0 release asset into its own subdirectory (`argo-rollouts/v1.11.0/`), keeping the v1.9.1 directory for hangar-prod. Compare the upstream asset's sha256 to RO-0's value before patching. Then re-apply the local patches listed by RO-0 item 7 (the ytt `isControlPlane` conditionals and the controller requests). Record the upstream sha256 in the `application.yaml` header comment, which currently names v1.9.1.
+    - Rewrite the controller image to `quay.io/argoproj/argo-rollouts:v1.11.0@sha256:<index digest from RO-0>`. Add a check in `hack/check.py` that the image carries a digest.
+    - Add a `cluster.yaml` value (`components.argoRollouts.version`) that the render uses to pick the directory. hangar-prod stays on v1.9.1. Set hangar-dev to v1.11.0.
+    - Update the component README with the version, the upgrade steps, the local patches, and the rule that the notifications ConfigMap is Hangar's and is not part of the vendored file.
+- **Done when.** On hangar-dev under v1.11.0, across at least one release of each dev app:
+    - the controller runs at the pinned digest, every Rollout listed in section 3 is Healthy, and `kubectl explain rollout.status.duration` shows the new CRD field;
+    - the patched manifest differs from upstream v1.11.0 only by RO-0 item 7's list;
+    - every phase fact arrives once per release (counts match the 1.9.1 baseline), and `glidepath-relay` logs Progressing, Paused and Healthy for each release-id;
     - `fact-degraded` does not repeat for one failure;
     - `fact-heartbeat` stays one POST per Rollout per 15 minutes;
-    - `rollbackWindow` fast-track skips the steps;
+    - the notifications still fire with Hangar's config (#5220), and no ReplicaSet write conflicts appear in the controller log (#5276);
+    - `rollbackWindow` fast-track skips the steps on a revert;
     - Tower's step graph and ramp are correct;
     - `status.duration` is populated, and `completionStatus` is right for a success and for an abort.
 
-    Negative test: the RO-1 forced-failure release aborts and reports Degraded once. hangar-prod's render does not change (diff is empty).
+    Negative test: a scratch release whose analysis is forced to fail (an arg that makes `success-rate-check` fail) auto-aborts. The relay logs one Degraded fact with `abort: true`, and the release record shows the failure. hangar-prod's render does not change (diff is empty).
 - **Rollout.** Release chain steps 1 to 4 (hangar-dev only).
 - **User steps.** Any upstream issue for a regression found here is filed by the user. The agent drafts it.
 
-### RO-4 · Upgrade to 1.11.0 GA
+### RO-4 · 1.11.0 on hangar-prod
 <!-- pkg status=not-started wave=W3 strip=W-5 depends=RO-3 -->
 
 - **Model.** `sonnet`
-- **Repos.** apron, then both gitops repos.
-- **Depends on.** 1.11.0 GA published; RO-3's checks passed on the RC. Re-read the GA release notes for anything new since rc1.
-- **Build.** Vendor v1.11.0 by digest as in RO-1. Point both clusters at it. Remove the RC directory. Re-run RO-0 item 1 (the breaking-change greps) on the day.
-- **Done when.** RO-1's checks pass on both clusters under v1.11.0. The CRD carries `status.duration` (`kubectl explain rollout.status.duration`). Tower loads on hangar-prod (Backstage is itself a Rollout).
+- **Repos.** apron, then gitops-hangar-prod.
+- **Depends on.** RO-3's checks passed on hangar-dev, and the soak: each dev app has had one real release, or a check-ride run, under 1.11.0, and the owner agrees the soak is long enough.
+- **Build.** Check upstream for a 1.11.x patch release since RO-3. If there is one, re-vendor it the way RO-3 did (compare the upstream asset's sha256 before patching, re-apply RO-0 item 7's patches, pin the digest); otherwise re-compare the vendored v1.11.0 directory to the upstream asset and the patch list. Set hangar-prod's `components.argoRollouts.version` to it. Remove the v1.9.1 directory once hangar-prod has left it. Re-run RO-0 item 1 (the breaking-change greps) on the day.
+- **Done when.** RO-3's checks pass on hangar-prod under 1.11.0 at the pinned digest: every Rollout in section 3 is Healthy, a real release of one app walks its steps and its AnalysisRun succeeds, the forced-failure release auto-aborts with one Degraded fact, and `rollbackWindow` fast-track skips the steps. The CRD carries `status.duration` (`kubectl explain rollout.status.duration`). Tower loads on hangar-prod (Backstage is itself a Rollout).
 - **Rollout.** Release chain steps 1 to 6.
 - **User steps.** Merge the gitops-hangar-prod PR.
 
@@ -231,14 +235,14 @@ Status words follow Hangar: **Built** (exists and tested), **Draft** (written, n
 
 - **Model.** `sonnet`
 - **Repos.** glidepath (relay, release record, glidepath-api, ADR-0021 docs), then apron (fact template).
-- **Depends on.** RO-5a: nothing. RO-5b: RO-3 on hangar-dev; RO-4 before it reaches prod.
+- **Depends on.** RO-5a: nothing. RO-5b: RO-3 on hangar-dev; RO-4 before it reaches prod. RO-5a must be live before RO-3, so a 1.9.1 or 1.11.0 cluster's facts are both accepted.
 - **Build.**
     - **RO-5a (glidepath).** Add an optional `status.duration` to the relay's `fact` struct. Carry `startedAt`, `finishedAt`, `manualPauseSeconds` and `completionStatus` into the emission and the CDEvent. Store them on the release record and expose them on the glidepath-api releases endpoint, with the contract regenerated. An absent field gives null, so this lands before any controller change. Amend ADR-0021 with a short section.
     - **RO-5b (apron).** Add `"duration":{{toJson .rollout.status.duration}}` to `template.fact`. Keep the triggers and `oncePer` keys unchanged.
 - **Done when.**
     - Unit tests cover a fact with duration, without it, and with an aborted `completionStatus`.
     - On hangar-dev, a release's record from glidepath-api shows all four fields. Quote the curl output. Progression time equals total time minus manual-pause time, within 2 s.
-    - Negative test: a fact from a 1.10.2 cluster (no field) is still accepted, and its record shows nulls rather than zeros.
+    - Negative test: a fact from a 1.9.1 cluster (no field) is still accepted, and its record shows nulls rather than zeros.
 - **Rollout.** A Glidepath tag, then the relay image and catalog pin in apron and the release chain; the apron fact template follows.
 - **User steps.** None expected.
 
@@ -276,14 +280,14 @@ Status words follow Hangar: **Built** (exists and tested), **Draft** (written, n
 - **Model.** `sonnet`. Research steps go to `haiku`.
 - **Repos.** A design doc in hangar docs, or `airframe/docs/`.
 - **Depends on.** RO-0 item 6. Can run alongside RO-3.
-- **Build.** A design, plus a spike on hangar-dev with one scratch app, for weighted canaries through Gateway API using `argoproj-labs/rollouts-plugin-trafficrouter-gatewayapi`. It answers:
+- **Build.** A design, plus a spike on hangar-dev with one scratch app, for weighted canaries through Gateway API using `argoproj-labs/rollouts-plugin-trafficrouter-gatewayapi` (latest v0.18.0, released 2026-11-18). It answers:
     - **Plugin loading.** `trafficRouterPlugins` in `argo-rollouts-config` downloads a binary at controller start. It needs a sha256 pin, a mirror Hangar controls, multi-arch builds, and a plan for egress at startup.
     - **Gateway support.** Whether `hangar-gateway`'s implementation honours weighted `backendRefs` on an HTTPRoute.
     - **Chart changes.** Canary and stable Services in `airframe-application`, and an opt-in `rollout.trafficRouting.gatewayAPI` that is off by default.
     - **Analysis.** Whether the Traefik-metric analysis queries still select the right series per Service.
     - **Tower.** Showing `status.canary.weights` in place of the derived weight.
-    - **Abort.** How 1.11's abort traffic-shift fix (#4900) behaves.
-- **Done when.** The spike shows a measured traffic split, not a pod ratio. At `setWeight: 10` with replicas 2, about 10% of 1,000 requests reach the canary; quote the counts. Negative test: abort returns 100% to stable before scale-down. The doc ends with a recommendation for decision 8.4.
+    - **Abort.** How 1.11's abort traffic-shift fix (#4900) behaves, and whether #5238 (canary weights cleared on a switch to blueGreen) matters.
+- **Done when.** The plugin's compatibility with Argo Rollouts 1.11.0 is confirmed (its release notes or a spike run; v0.18.0 does not state it). The spike shows a measured traffic split, not a pod ratio. At `setWeight: 10` with replicas 2, about 10% of 1,000 requests reach the canary; quote the counts. Negative test: abort returns 100% to stable before scale-down. The doc ends with a recommendation for decision 8.4.
 - **Rollout.** None (the spike is removed afterwards).
 - **User steps.** Decision 8.4.
 
@@ -310,17 +314,16 @@ flowchart LR
   subgraph W0[W0 Survey]
     RO0[RO-0 survey]
   end
-  subgraph W1[W1 Catch up]
-    RO1[RO-1 1.10.2 + digest]
+  subgraph W1[W1 Metrics and duration fields]
     RO2[RO-2 metrics]
     RO5a[RO-5a relay + API accept duration]
   end
-  subgraph W2[W2 RC trial]
-    RO3[RO-3 per-cluster version + RC on dev]
+  subgraph W2[W2 Dev upgrade]
+    RO3[RO-3 per-cluster version + 1.11.0 on dev]
     RO8[RO-8 traffic routing design]
   end
-  subgraph W3[W3 GA]
-    RO4[RO-4 1.11.0 both clusters]
+  subgraph W3[W3 Prod upgrade]
+    RO4[RO-4 1.11.0 on prod after soak]
     RO5b[RO-5b fact template]
     RO6[RO-6 Tower timing]
     RO7[RO-7 SLO]
@@ -328,8 +331,9 @@ flowchart LR
   subgraph W4[W4 Traffic routing]
     RO9[RO-9 build]
   end
-  RO0 --> RO1 & RO2
-  RO1 --> RO3
+  RO0 --> RO2
+  RO0 --> RO3
+  RO5a --> RO3
   RO0 --> RO8
   RO3 --> RO5b
   RO3 --> RO4
@@ -342,18 +346,24 @@ flowchart LR
 | Wave | Packages | Starts when | Gate at the end |
 |---|---|---|---|
 | W0 Survey | RO-0 | Now | Survey report with no blocking finding |
-| W1 Catch up | RO-1, RO-2, RO-5a in parallel | W0 done | 1.10.2 live on both clusters with RO-1's checks quoted; glidepath-api accepts and serves duration fields (null) |
-| W2 RC trial | RO-3; RO-8 in parallel | W1 gate passed; decision 8.1 | RC regression report: facts match the baseline; RO-8 recommendation written |
-| W3 GA | RO-4, then RO-5b, RO-6, RO-7 | 1.11.0 GA published and W2 gate passed | A hangar-prod release record shows its three durations in Tower |
+| W1 Metrics and duration fields | RO-2, RO-5a in parallel (RO-1 dropped) | W0 done | Metrics scraped on both clusters; glidepath-api accepts and serves duration fields (null) |
+| W2 Dev upgrade | RO-3; RO-8 in parallel | W1 gate passed; decisions 8.1 and 8.2 | hangar-dev runs 1.11.0 at a pinned digest: facts match the 1.9.1 baseline; RO-8 recommendation written |
+| W3 Prod upgrade | RO-4, then RO-5b, RO-6, RO-7 | W2 gate passed and the hangar-dev soak is done | hangar-prod runs 1.11.0; a hangar-prod release record shows its three durations in Tower |
 | W4 Traffic routing | RO-9 | Decision 8.4 = adopt | A measured 10% split on boarding-api in prod |
 
-The managing agent may run W1's three packages as parallel subagents. RO-5a touches only Glidepath and is safe ahead of any controller change.
+The managing agent may run W1's two packages as parallel subagents. RO-5a touches only Glidepath and is safe ahead of any controller change.
 
 ## 8. Decisions for the owner {#decisions}
 
-1. **Trial the RC on hangar-dev (RO-3) or wait for GA.** Recommended: trial it, because hangar-dev is a lab, and the stage-pipeline refactor is exactly what a facts-heavy setup should test before GA.
+1. **Go 1.9.1 → 1.11.0 directly (accepted with the spec, 2026-12-23 (A-67 a), for James).** Skip 1.10.2 as a lab stop and run no RC trial: upgrade hangar-dev (RO-3), soak, then hangar-prod (RO-4). Recommended: yes. rc1 and GA are the same code plus five fixes, so the trial is moot; every lab upgrade costs scarce lab time; and the CRD change is additive. Supersedes the 2026-11-10 recommendation to trial the RC.
 2. **Per-cluster Rollouts version in apron (RO-3).** Recommended: yes. It turns every later upgrade into dev first, then prod, with one value.
-3. **Pin the controller by digest (RO-1).** Recommended: yes, as is already done for Clearance images.
+3. **Pin the controller by digest (RO-3).** Recommended: yes, as is already done for Clearance images.
 4. **Adopt Gateway API traffic routing (RO-9).** Decided after RO-8's spike. The open costs are a downloaded plugin binary in the controller, and Services and an HTTPRoute shape that change for opted-in apps.
 5. **Deploy-duration SLO target (RO-7).** Set after the baseline is measured.
-6. **Upstream reports.** Any RC regression goes to argoproj as an issue filed by the owner. Agents draft it and never post it.
+6. **Upstream reports.** Any regression found on 1.11.0 goes to argoproj as an issue filed by the owner. Agents draft it and never post it.
+
+## 9. Outstanding suggestions and decisions {#outstanding-suggestions-and-decisions}
+
+| Id | Section | Change | Reason | State |
+| --- | --- | --- | --- | --- |
+| S-1 | Whole spec; RO-1, RO-3, RO-4; decision 8.1 | Skip 1.10.2 as a lab stop and run no RC trial: go 1.9.1 → 1.11.0 directly, hangar-dev first, then hangar-prod after a soak. RO-1 is dropped; RO-3 becomes per-cluster version and 1.11.0 on hangar-dev; RO-4 becomes 1.11.0 on hangar-prod. | rc1 and GA are the same code plus five cherry-picks; every lab upgrade costs scarce lab time; the CRD change is additive. | accepted with the spec, 2026-12-23 (A-67 a) |
