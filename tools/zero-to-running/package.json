@@ -7,6 +7,6 @@
     "record-tower": "node record-tower.mjs"
   },
   "devDependencies": {
-    "playwright-core": "^1.63.0"
+    "playwright-core": "^1.66.0"
   }
 }
