@@ -154,7 +154,7 @@ Status words follow Hangar: **Built** (exists and tested), **Draft** (written, n
 ## 6. Work packages {#work-packages}
 
 ### RO-0 · Pre-upgrade survey
-<!-- pkg status=not-started wave=W0 strip=W-1 -->
+<!-- pkg status=done wave=W0 strip=W-1 -->
 
 - **Model.** `haiku`
 - **Repos.** None for the survey itself (read only). Writes `specs/plans/REPORT-argo-rollouts-survey-2026-11.md` in the hangar repo, by pull request.
@@ -170,6 +170,8 @@ Status words follow Hangar: **Built** (exists and tested), **Draft** (written, n
 - **Done when.** Every question has quoted evidence or is marked Unverified with the reason. Item 7's list reproduces the vendored file when applied to the v1.9.1 asset. Negative check: the grep in item 1 is run against a fixture file known to contain `web:`, which proves it would match.
 - **Rollout.** None.
 - **User steps.** None.
+- **Evidence.**
+  - hangar#255 merged 2026-12-23: the survey, with each answer quoted or marked Unverified.
 
 ### RO-1 · Upgrade to 1.10.2, pinned by digest
 <!-- pkg status=dropped wave=W1 strip=W-2 -->
@@ -231,7 +233,7 @@ Dropped 2026-12-23 (proposed for James, decision 8.1): 1.11.0 is GA, and a 1.10.
 - **User steps.** Merge the gitops-hangar-prod PR.
 
 ### RO-5 · Rollout duration in the release facts and record
-<!-- pkg status=not-started wave=W1-W3 strip=W-6 depends=RO-3,RO-4 -->
+<!-- pkg status=in-progress wave=W1-W3 strip=W-6 depends=RO-3,RO-4 -->
 
 - **Model.** `sonnet`
 - **Repos.** glidepath (relay, release record, glidepath-api, ADR-0021 docs), then apron (fact template).
@@ -245,6 +247,8 @@ Dropped 2026-12-23 (proposed for James, decision 8.1): 1.11.0 is GA, and a 1.10.
     - Negative test: a fact from a 1.9.1 cluster (no field) is still accepted, and its record shows nulls rather than zeros.
 - **Rollout.** A Glidepath tag, then the relay image and catalog pin in apron and the release chain; the apron fact template follows.
 - **User steps.** None expected.
+- **Evidence.**
+  - Part a, glidepath#387 merged 2026-12-23: the release record carries the duration fields, with unit tests; glidepath-api rolled on hangar-dev. Records written before it show null. Not yet shown: a record with all four fields from a 1.11.0 cluster (needs RO-3).
 
 ### RO-6 · Tower shows release timing
 <!-- pkg status=not-started wave=W3 strip=W-7 depends=RO-5,RO-2 -->
