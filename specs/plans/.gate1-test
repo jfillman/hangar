@@ -1,0 +1,1 @@
+GATE-1 test: an unsigned commit must block merging. This PR is closed without merging.
