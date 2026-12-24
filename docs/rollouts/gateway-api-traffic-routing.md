@@ -72,7 +72,7 @@ ARM and x86, from v0.4.1 on, per its installation docs).
 **Recommendation:** use A for the spike only (smallest change, easy to remove). For production use B, with the image
 mirrored into a registry Hangar controls and referenced by digest, because it removes the startup-download failure
 mode that would otherwise hit every app. Whether B's init container conflicts with the controller's
-`readOnlyRootFilesystem` or its plugin directory is **Unverified**; the spike checks it.
+`readOnlyRootFilesystem` or its plugin directory is **Unverified**; the spike tests only option A and does not check it.
 
 **Egress plan.** With B there is no new egress. With A, the controller namespace needs egress to the chosen host; no
 NetworkPolicy was found in the `argo-rollouts` namespace (the `kubectl get netpol -A` check found none for it), so today nothing blocks it, and
@@ -155,8 +155,10 @@ traefik_service_requests_total{service=~".*{{args.namespace}}.*{{args.app}}.*|{{
    is expected to emit series for each backend and possibly for the weighted wrapper; the exact `service` label values
    are **Unverified**. The existing regex would match every one of them, so canary and stable traffic would be summed
    together and a bad canary at 10% would be diluted by 90% good stable traffic.
-3. **Design.** Add a `service-regex` default (or a new `canary-only` argument) that selects only the `<app>-canary`
-   backend, and compute the ratio on that series. The spike records the real label values (the query in the spike plan)
+3. **Design.** Add a `canary-only` argument (or a narrower `service-regex` default). Narrowing `service-regex` alone is
+   not enough, because the first branch of the `|` above still matches both stable and canary services. When canary-only
+   analysis is selected, replace that first branch too, so the whole selector matches only the `<app>-canary` backend,
+   and compute the ratio on that series. The spike records the real label values (the query in the spike plan)
    so the regex is written from evidence, not from this document.
 4. At low weights the canary series has few samples (at 10% of a low-traffic app, a 2m window may hold only a handful of
    requests). Keep the vacuous-pass behaviour in mind: add a minimum-request-count metric so "no traffic" fails or
@@ -287,8 +289,9 @@ kubectl --context kiac-hangar-dev -n hangar-gateway port-forward svc/traefik 180
 1. Wait until the Rollout is Healthy at v1 (2 stable pods). Request count check: 1,000 requests, all must be `v1`.
    This proves the counter sees `v1` and would see anything else.
 2. **Baseline (control, no plugin routing).** Apply a second copy of the app (`ro8-spike-base`) with no `trafficRouting`,
-   a single `ro8-spike-base` Service and an HTTPRoute that points at it, then change `WHOAMI_NAME` to `v2` and stop at
-   `setWeight: 10`. Run the same 1,000 requests. Expected: roughly 500 `v2` (one canary pod of two). This reproduces the
+   a single `ro8-spike-base` Service and an HTTPRoute with its own hostname `ro8-spike-base.hangar-dev.local` (distinct from the
+   routed route's `ro8-spike.hangar-dev.local`; use a name the `web` listener accepts) that points at it, then change `WHOAMI_NAME` to `v2` and stop at
+   `setWeight: 10`. Run the same 1,000 requests with `Host: ro8-spike-base.hangar-dev.local`. Expected: roughly 500 `v2` (one canary pod of two). This reproduces the
    spec's "pod ratio" claim with numbers. Delete the copy afterwards.
 3. **Test.** On the traffic-routed Rollout, patch the pod template env to `WHOAMI_NAME=v2`. The Rollout pauses at step 1
    (`setWeight: 10`). Record `status.canary.weights`, the `HTTPRoute` weights, and the replica counts (canary 1,
@@ -297,11 +300,20 @@ kubectl --context kiac-hangar-dev -n hangar-gateway port-forward svc/traefik 180
 
    ```
    for i in $(seq 1 1000); do
-     curl -s -H 'Host: ro8-spike.hangar-dev.local' http://127.0.0.1:18080/ | awk '/^Name:/{print $2}'
+     body=$(curl -s -m 5 -w '\n%{http_code}' -H 'Host: ro8-spike.hangar-dev.local' http://127.0.0.1:18080/)
+     code=${body##*$'\n'}
+     name=$(printf '%s\n' "$body" | awk '/^Name:/{print $2; exit}')
+     case "$code:$name" in
+       200:v1|200:v2) echo "$name" ;;
+       *) echo "BAD-$code" ;;   # HTTP failure, error page or unrecognized response
+     esac
    done | sort | uniq -c
    ```
 
-5. **Pass:** the `v2` count is between 70 and 130 of 1,000 (10% plus or minus 3 standard deviations; the binomial s.d. is about 9.5).
+   For the baseline, send `Host: ro8-spike-base.hangar-dev.local` instead. Evaluate the split only if the `v1` and `v2`
+   counts sum to exactly 1,000 (no `BAD-*` lines); otherwise the run is invalid, record the `BAD-*` counts and rerun.
+
+5. **Pass** (only for a valid run with exactly 1,000 recognized responses): the `v2` count is between 70 and 130 of 1,000 (10% plus or minus 3 standard deviations; the binomial s.d. is about 9.5).
    **Fail:** anything near 500 (pod ratio) or 0. Quote the exact counts, and the same for a second run to show it is
    stable. If the load balancer is deterministic (weighted round-robin) the counts may be nearly exactly 100; record that too.
 6. Record the Traefik metric label values if metrics have been enabled (query below), for the analysis regex.
@@ -309,22 +321,25 @@ kubectl --context kiac-hangar-dev -n hangar-gateway port-forward svc/traefik 180
 Optional once Traefik metrics are scraped:
 `count by (service) (traefik_service_requests_total{service=~".*ro8-spike.*"})`.
 
-**Abort negative test.** Run it twice, first with the Rollout as above, then with `abortScaleDownDelaySeconds: 30` set on
-the canary strategy (the #4900 case).
+**Abort negative test.** Run it twice. The first run uses the Rollout as above (the default path). The second run
+sets both `dynamicStableScale: true` and `abortScaleDownDelaySeconds: 30` on the canary strategy (the #4900 case).
 
-1. Start a sampler that records one request every 200 ms with a timestamp (`date -u +%s.%N`) and the `Name:` value.
+1. Start a sampler that records one request every 200 ms with a timestamp (`date -u +%s.%N`), the HTTP status code and the `Name:` value.
 2. Concurrently, run a watch that logs a timestamp with the canary ReplicaSet's `spec.replicas` and the HTTPRoute weights
    every second.
 3. With the Rollout paused at `setWeight: 10`, abort it by patching `status.abort: true`
    (`kubectl patch rollout ro8-spike -n ro8-spike --subresource=status --type=merge -p '{"status":{"abort":true}}'`).
-4. **Pass:** the HTTPRoute canary weight reaches 0 and the last sampled `v2` response is **before** the first sample in which
-   the canary ReplicaSet `spec.replicas` falls to 0 (the sampler shows no `v2` after the scale-down begins), and stable
-   returns to 2 replicas. **Fail:** any `v2` response after the canary scale-down starts, or a canary that never scales down
-   (the #4898 deadlock).
+4. **Pass:** the HTTPRoute canary weight reaches 0 **before** the canary ReplicaSet `spec.replicas` falls to 0, the last
+   sampled `v2` response is before the first sample in which `spec.replicas` is 0 (no `v2` after the scale-down begins),
+   every sample during the abort returns a success status (200 with a recognized `Name:`), and stable returns to 2
+   replicas. **Fail:** any non-success response during the abort, the canary `spec.replicas` reaching 0 while the route
+   still weights the canary above 0, any `v2` response after the canary scale-down starts, or a canary that never scales
+   down (the #4898 deadlock).
 5. Sanity of the test itself: before the abort the sampler must show `v2` responses (about 1 in 10); if it shows none the
    run is vacuous and its result does not count.
 
-**Cleanup and report.** Delete `ro8-spike`, restore `argo-rollouts-config`, and report: plugin load log lines, the
+**Cleanup and report.** Delete `ro8-spike`, restore `argo-rollouts-config`, restore the controller's original ClusterRole (removing the temporary
+route permissions added in the prerequisites), and report: plugin load log lines, the
 1,000-request counts (baseline, test, repeat), the abort timelines for both variants, and the Traefik `service` label values.
 
 ## Recommendation for decision 8.4
