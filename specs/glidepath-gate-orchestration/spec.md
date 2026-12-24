@@ -138,7 +138,7 @@ App's. A cluster chooses `gates.mode: fanout` (today's behaviour, the default) o
 Build the orchestrated mode next to the fan-out mode, then switch the lab to it.
 
 ### GO-1 · Gate verdicts from orchestrated child runs
-<!-- pkg status=built wave=G1 -->
+<!-- pkg status=done wave=G1 -->
 
 - **Repos.** `glidepath` (api/).
 - **Depends on.** Q1 and Q2 answered.
@@ -175,7 +175,7 @@ Build the orchestrated mode next to the fan-out mode, then switch the lab to it.
   - glidepath#352 merged (https://github.com/jfillman/glidepath/pull/352); live on hangar-dev 2026-12-15 11:01 PDT. First real use comes with GO-4.
 
 ### GO-2 · Broker token purpose for gate check runs
-<!-- pkg status=built wave=G1 -->
+<!-- pkg status=done wave=G1 -->
 
 - **Repos.** `glidepath` (broker/).
 - **Depends on.** Q1.
@@ -191,7 +191,7 @@ Build the orchestrated mode next to the fan-out mode, then switch the lab to it.
   - glidepath#351 merged (https://github.com/jfillman/glidepath/pull/351); live on hangar-dev 2026-12-15 11:01 PDT. First real use comes with GO-4.
 
 ### GO-3 · The gate-orchestrator Pipeline
-<!-- pkg status=built wave=G2 depends=GO-1,GO-2 -->
+<!-- pkg status=done wave=G2 depends=GO-1,GO-2 -->
 
 - **Repos.** `glidepath` (catalog).
 - **Depends on.** GO-1, GO-2.
@@ -242,7 +242,7 @@ Build the orchestrated mode next to the fan-out mode, then switch the lab to it.
   - Follow-ups merged: glidepath#360 (https://github.com/jfillman/glidepath/pull/360), where a retest skips on Glidepath's own ledger, and glidepath#361 (https://github.com/jfillman/glidepath/pull/361), without which the Pipeline cannot create a child in a pod. Not yet run on a cluster: no repository uses orchestrated mode until GV-1.
 
 ### GO-4 · Gitops template, gates.mode, and the resync
-<!-- pkg status=built wave=G2 depends=GO-3 -->
+<!-- pkg status=done wave=G2 depends=GO-3 -->
 
 - **Repos.** `glidepath` (charts/glidepath-app).
 - **Depends on.** GO-3.
@@ -261,7 +261,7 @@ Build the orchestrated mode next to the fan-out mode, then switch the lab to it.
   - glidepath#364 merged 2026-12-15 (https://github.com/jfillman/glidepath/pull/364) and live on hangar-dev in fanout mode. glidepath#367 (https://github.com/jfillman/glidepath/pull/367) makes the release PR name the right retest command for the mode. The resync of a real repository to orchestrated mode is part of GV-1.
 
 ### GO-5 · Ruleset for orchestrated mode, with a guard
-<!-- pkg status=built wave=G2 depends=GO-4 -->
+<!-- pkg status=done wave=G2 depends=GO-4 -->
 
 - **Repos.** `glidepath` (hack/apply-guardrail-ruleset.sh).
 - **Depends on.** GO-4.
@@ -298,7 +298,7 @@ Build the orchestrated mode next to the fan-out mode, then switch the lab to it.
 ## Work packages, GV-series: verification {#work-packages-gv}
 
 ### GV-1 · Orchestrated gates on the lab
-<!-- pkg status=not-started wave=G3 depends=GO-5,GO-6 -->
+<!-- pkg status=in-progress wave=G3 depends=GO-5,GO-6 -->
 
 - **Repos.** None; live checks on hangar-dev and the lab gitops repositories.
 - **Depends on.** GO-5, GO-6 rendered on hangar-dev, and glidepath#361 live there (without it the orchestrator cannot
@@ -315,6 +315,13 @@ Build the orchestrated mode next to the fan-out mode, then switch the lab to it.
     minutes, and no controller restarts.
   - **Retest.** A retest after one failed gate re-runs only that gate.
 - **User steps.** Merge the resync PRs and run the ruleset script (GO-5), repository by repository.
+- **Evidence.**
+  - gitops-flight-api switched first. Release 1 cleared at tier 3 with two approvers; release 2
+    (gitops-flight-api#80) cleared at tier 1 by policy with all 10 gates orchestrated (2026-12-19, Hardening manager).
+  - Not yet shown: the load burst and the single-gate retest, and the switch of the other apps that run on
+    hangar-dev (atc, backstage, baggage-api, boarding-api, checkin-api, gate-api, parachute, infra-skyport-auth,
+    infra-skyport-broker). App gitops repositories with no tenant on hangar-dev are outside this package
+    (scope ruled 2026-12-23 19:33 PDT, Hangar Architect Board M-136).
 
 ## Sequencing {#sequencing}
 
