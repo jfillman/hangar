@@ -23,7 +23,7 @@ passing** (see [Recommendation](#recommendation-for-decision-84)).
 - `hangar-dev`: Gateway `hangar` in namespace `hangar-gateway`, class `traefik` (controller
   `traefik.io/gateway-controller`), Programmed. Traefik runs as `docker.io/traefik:v3.7.6` with
   `--providers.kubernetesgateway=true`. The Gateway API CRDs are bundle v1.5.1, standard channel.
-  `kubectl --context kiac-hangar-dev get gateway,gatewayclass -A`. hangar-prod was not checked here; RO-0 item 6 covers it.
+  `kubectl --context <context> get gateway,gatewayclass -A`. hangar-prod was not checked here; RO-0 item 6 covers it.
 - Traefik has no `--metrics.prometheus` flag and no ServiceMonitor for it was found, so
   `traefik_service_requests_total` does not exist (the airframe analysis templates say the same).
 - `argo-rollouts` on hangar-dev is still `quay.io/argoproj/argo-rollouts:v1.9.1`. `argo-rollouts-config` carries no
@@ -33,7 +33,7 @@ passing** (see [Recommendation](#recommendation-for-decision-84)).
 - Airframe `airframe-application` renders one Service `<app>` (plus `<app>-preview` for blueGreen) and an optional
   `HTTPRoute` `<app>` with one `backendRef` to `<app>` and no weights. The Rollout canary strategy sets neither
   `stableService`, `canaryService` nor `trafficRouting`. Today `setWeight` is therefore a pod ratio.
-- Nodes: hangar-dev is arm64, hangar-prod is amd64 (the spec and memory notes say so; dev arch seen in `kubectl get nodes`).
+- Nodes: hangar-dev is arm64, hangar-prod is amd64 (dev: `kubectl get nodes`; prod: [kind-prod migration plan](../kind-prod-infisical-migration-plan.md)).
 
 ## Plugin loading
 
@@ -194,8 +194,7 @@ So the weight on the canary edge will show the real value for opted-in apps with
 
 ## Spike plan
 
-To be run by the manager on hangar-dev, serially, after RO-3 (controller on 1.11.0). Nothing here has been run.
-**Not allowed on the Mac:** no kind/podman, no benchmark runs beyond the 1,000 requests below.
+To be run on hangar-dev after RO-3 (controller on 1.11.0). Nothing here has been run.
 
 **Prerequisites.** Controller `v1.11.0`; the controller ClusterRole extended with the rules above; `argo-rollouts-config`
 set per option A with the arm64 URL and sha256 (hangar-dev is arm64):
@@ -272,14 +271,13 @@ spec:
 ```
 
 The Gateway listener `web` allows routes from all namespaces, so no ReferenceGrant is needed. The `HTTPRoute` is not
-under Argo CD in the spike, so there is no self-heal to fight. (The ro8-spike resources are applied by the manager
+under Argo CD in the spike, so there is no self-heal to fight. (The ro8-spike resources are applied
 with `kubectl apply`, outside Argo CD, and removed with `kubectl delete ns ro8-spike`.)
 
-**Reaching the Gateway.** Port 443 on the Mac is held by launchd (memory note), so use a port-forward to the Traefik
-Service, which has a single pod:
+**Reaching the Gateway.** Use a port-forward to the Traefik Service, which has a single pod:
 
 ```
-kubectl --context kiac-hangar-dev -n hangar-gateway port-forward svc/traefik 18080:80
+kubectl --context <context> -n hangar-gateway port-forward svc/traefik 18080:80
 ```
 
 (Confirm the Service port; the Traefik `web` entrypoint is `:80` in the Deployment args.)
