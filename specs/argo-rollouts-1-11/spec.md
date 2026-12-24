@@ -154,7 +154,7 @@ Status words follow Hangar: **Built** (exists and tested), **Draft** (written, n
 ## 6. Work packages {#work-packages}
 
 ### RO-0 · Pre-upgrade survey
-<!-- pkg status=not-started wave=W0 strip=W-1 -->
+<!-- pkg status=done wave=W0 strip=W-1 -->
 
 - **Model.** `haiku`
 - **Repos.** None for the survey itself (read only). Writes `specs/plans/REPORT-argo-rollouts-survey-2026-11.md` in the hangar repo, by pull request.
@@ -170,6 +170,8 @@ Status words follow Hangar: **Built** (exists and tested), **Draft** (written, n
 - **Done when.** Every question has quoted evidence or is marked Unverified with the reason. Item 7's list reproduces the vendored file when applied to the v1.9.1 asset. Negative check: the grep in item 1 is run against a fixture file known to contain `web:`, which proves it would match.
 - **Rollout.** None.
 - **User steps.** None.
+- **Evidence.**
+  - 2026-12-24: survey merged in hangar#255. Its two Unverified items wait on hangar-dev capacity (architect W-56).
 
 ### RO-1 · Upgrade to 1.10.2, pinned by digest
 <!-- pkg status=dropped wave=W1 strip=W-2 -->
@@ -231,7 +233,7 @@ Dropped 2026-12-23 (proposed for James, decision 8.1): 1.11.0 is GA, and a 1.10.
 - **User steps.** Merge the gitops-hangar-prod PR.
 
 ### RO-5 · Rollout duration in the release facts and record
-<!-- pkg status=not-started wave=W1-W3 strip=W-6 depends=RO-3,RO-4 -->
+<!-- pkg status=in-progress wave=W1-W3 strip=W-6 depends=RO-3,RO-4 -->
 
 - **Model.** `sonnet`
 - **Repos.** glidepath (relay, release record, glidepath-api, ADR-0021 docs), then apron (fact template).
@@ -245,6 +247,9 @@ Dropped 2026-12-23 (proposed for James, decision 8.1): 1.11.0 is GA, and a 1.10.
     - Negative test: a fact from a 1.9.1 cluster (no field) is still accepted, and its record shows nulls rather than zeros.
 - **Rollout.** A Glidepath tag, then the relay image and catalog pin in apron and the release chain; the apron fact template follows.
 - **User steps.** None expected.
+- **Evidence.**
+  - 2026-12-24: RO-5a merged in glidepath#387 (merge e9fa106). The images glidepath-api and glidepath-relay at sha-e9fa106 rolled on hangar-dev at 04:11Z.
+  - A signed-in read of `GET /v1/apps/backstage/releases` returned `"duration": null` on 5 existing records. That is the W1 gate's duration half. RO-5b waits on RO-3.
 
 ### RO-6 · Tower shows release timing
 <!-- pkg status=not-started wave=W3 strip=W-7 depends=RO-5,RO-2 -->
