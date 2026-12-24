@@ -5,11 +5,11 @@ board: https://claude.ai/artifact/PQmYMf7ZUg9Hh6ceq9hY5M
 updated: 2026-12-23
 ---
 
-Status: draft, refreshed 2026-12-23 for the 1.11.0 GA release; paused 2026-11-16 to 2026-12-23.
+Status: approved by James, 2026-12-23 17:57 PDT (A-67 a, Hangar Architect Board): straight to 1.11.0, no 1.10.2 stop. Refreshed 2026-12-23 for the 1.11.0 GA release; paused 2026-11-16 to 2026-12-23.
 
 2026-11-10 · James
 
-Hangar runs Argo Rollouts **v1.9.1** on both clusters. Argo Rollouts **v1.11.0** went GA on 2026-12-09 and is the latest release. This spec moves both clusters from 1.9.1 straight to **1.11.0**, hangar-dev first and hangar-prod after a soak. It skips 1.10.2 as a lab stop and runs no release-candidate trial (decision 8.1, proposed 2026-12-23). It also uses 1.11's new rollout-duration tracking in Glidepath's release record and in Tower. Traffic-weighted canaries are a separate track that needs a design pass and an owner decision before anything is built. Source: the [v1.11.0 release notes](https://github.com/argoproj/argo-rollouts/releases/tag/v1.11.0), published 2026-12-09. The blog post returns 403 to automated fetches, so it was not read.
+Hangar runs Argo Rollouts **v1.9.1** on both clusters. Argo Rollouts **v1.11.0** went GA on 2026-12-09 and is the latest release. This spec moves both clusters from 1.9.1 straight to **1.11.0**, hangar-dev first and hangar-prod after a soak. It skips 1.10.2 as a lab stop and runs no release-candidate trial (decision 8.1, accepted with the spec, 2026-12-23 (A-67 a)). It also uses 1.11's new rollout-duration tracking in Glidepath's release record and in Tower. Traffic-weighted canaries are a separate track that needs a design pass and an owner decision before anything is built. Source: the [v1.11.0 release notes](https://github.com/argoproj/argo-rollouts/releases/tag/v1.11.0), published 2026-12-09. The blog post returns 403 to automated fetches, so it was not read.
 
 ## 1. How to use this spec {#how-to-use}
 
@@ -355,7 +355,7 @@ The managing agent may run W1's two packages as parallel subagents. RO-5a touche
 
 ## 8. Decisions for the owner {#decisions}
 
-1. **Go 1.9.1 → 1.11.0 directly (proposed 2026-12-23, for James).** Skip 1.10.2 as a lab stop and run no RC trial: upgrade hangar-dev (RO-3), soak, then hangar-prod (RO-4). Recommended: yes. rc1 and GA are the same code plus five fixes, so the trial is moot; every lab upgrade costs scarce lab time; and the CRD change is additive. Supersedes the 2026-11-10 recommendation to trial the RC.
+1. **Go 1.9.1 → 1.11.0 directly (accepted with the spec, 2026-12-23 (A-67 a), for James).** Skip 1.10.2 as a lab stop and run no RC trial: upgrade hangar-dev (RO-3), soak, then hangar-prod (RO-4). Recommended: yes. rc1 and GA are the same code plus five fixes, so the trial is moot; every lab upgrade costs scarce lab time; and the CRD change is additive. Supersedes the 2026-11-10 recommendation to trial the RC.
 2. **Per-cluster Rollouts version in apron (RO-3).** Recommended: yes. It turns every later upgrade into dev first, then prod, with one value.
 3. **Pin the controller by digest (RO-3).** Recommended: yes, as is already done for Clearance images.
 4. **Adopt Gateway API traffic routing (RO-9).** Decided after RO-8's spike. The open costs are a downloaded plugin binary in the controller, and Services and an HTTPRoute shape that change for opted-in apps.
@@ -366,4 +366,4 @@ The managing agent may run W1's two packages as parallel subagents. RO-5a touche
 
 | Id | Section | Change | Reason | State |
 | --- | --- | --- | --- | --- |
-| S-1 | Whole spec; RO-1, RO-3, RO-4; decision 8.1 | Skip 1.10.2 as a lab stop and run no RC trial: go 1.9.1 → 1.11.0 directly, hangar-dev first, then hangar-prod after a soak. RO-1 is dropped; RO-3 becomes per-cluster version and 1.11.0 on hangar-dev; RO-4 becomes 1.11.0 on hangar-prod. | rc1 and GA are the same code plus five cherry-picks; every lab upgrade costs scarce lab time; the CRD change is additive. | proposed 2026-12-23 |
+| S-1 | Whole spec; RO-1, RO-3, RO-4; decision 8.1 | Skip 1.10.2 as a lab stop and run no RC trial: go 1.9.1 → 1.11.0 directly, hangar-dev first, then hangar-prod after a soak. RO-1 is dropped; RO-3 becomes per-cluster version and 1.11.0 on hangar-dev; RO-4 becomes 1.11.0 on hangar-prod. | rc1 and GA are the same code plus five cherry-picks; every lab upgrade costs scarce lab time; the CRD change is additive. | accepted with the spec, 2026-12-23 (A-67 a) |
