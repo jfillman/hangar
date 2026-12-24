@@ -154,7 +154,7 @@ on TLS that is already built. SEC-4 is the only new design work.
   - A person signs in through the gateway and makes one read API call.
   - With `jwks` off, the Go gateway and read API refuse a plain-http key set (they no longer start with an http key URL).
     Reworded 2026-12-23 (James, Hardening board A-15): people-dex's http listener stays, since it serves the public issuer
-    route and glidepath-api still reads keys from it; glidepath-api's move to https is a follow-up.
+    route and glidepath-api read keys from it until 2026-12-24, when it moved to https (see Evidence).
 - **Rollout.** hangar-dev first, a day's soak, then hangar-prod.
 - **User steps.** Approve and merge each PR. Do the sign-in check.
 - **Evidence.**
@@ -162,6 +162,7 @@ on TLS that is already built. SEC-4 is the only new design work.
   - 2026-12-16: part 2 no longer waits. The Slack setting (CF-22) shipped in Clearance 0.71.0, and hangar-dev runs 0.73.0. The render for hangar-dev follows the orchestrated gates test.
   - 2026-12-20: live on hangar-dev (https://github.com/jfillman/apron/pull/414, https://github.com/jfillman/gitops-hangar-dev/pull/279). A Slack sign-in link was verified with the keys fetched over https. hangar-prod has no people sign-in, so nothing renders there. Still owed before `verified`, all three Done-when checks: the gateway and read API logs show the key fetch from the https URL; a person signs in through the gateway and makes one read API call; and the refusal check with `jwks` off (https://github.com/jfillman/gitops-hangar-dev/pull/285 turns `jwks` off on hangar-dev).
   - 2026-12-23: `plainHttp.jwks` off on hangar-dev (https://github.com/jfillman/gitops-hangar-dev/pull/285, merged 6bbd33f). The gateway and read API rolled Ready on gateway-go v0.12.0 with no `AUTOPILOT_JWKS_ALLOW_HTTP` and an https key URL (people-dex 5557, named CA). At 04:50Z James signed in with `hangar_login.py` and made two calls with the token: the gateway's `GET /v1/human/requests` and the read API's `GET /v1/agents`, both 200. Neither pod logged a failed fetch or a plain-http warning since the 04:43Z start, and the only key URL either has is https. Check 1 is met by equivalence, not by a log line: the Go code logs only failed fetches, so the two 200s on signed calls are what show the keys were fetched and checked from that https URL. Check 3 (refusal) is also covered by the gateway's unit test `gateway/cmd/autopilot-gateway/authconfig_test.go` in autopilot (cases "plain http, public host" and "plain http, .local host, default": an http key URL is refused without `AUTOPILOT_JWKS_ALLOW_HTTP`), and the live render no longer sets that variable. All three Done-when checks are met on hangar-dev; hangar-prod has no people sign-in to roll out to (architect, 2026-12-23: status verified).
+  - 2026-12-24: the follow-up is closed, and with it H2's one named exception. glidepath-api reads the people-dex keys over https 5557 with the cluster CA on hangar-dev (Glidepath https://github.com/jfillman/glidepath/pull/382, apron https://github.com/jfillman/apron/pull/421, render https://github.com/jfillman/gitops-hangar-dev/pull/288 merged 60cbd61). It rolled 2/2 Ready at 23:47Z on 2026-12-23 with `OIDC_JWKS_URL` https and `OIDC_JWKS_CA_FILE` set, and has logged no key-fetch or plain-http warning since. At 00:30Z James signed in with `hangar_login.py` (client glidepath-api) and `GET /v1/whoami` answered 200. hangar-prod has no people sign-in.
 
 ### SEC-3 · Clearance over https on the lab clusters, then https by default
 <!-- pkg status=verified wave=H2 -->
@@ -749,7 +750,7 @@ and the alert, which need James's approvals and the lab. H3 is the one card that
 | Wave | Packages | Starts when | Gate at the end |
 | --- | --- | --- | --- |
 | H1 | SEC-1, SEC-5a, SEC-5b, SEC-6, OPS-1, OPS-3, OPS-4, OPS-5, CON-1, VER-1, VER-2 | The spec is approved | Apron, glidepath and airframe releases carry H1. The lab renders are merged. VER-1 and VER-2 have every item passed or reopened. |
-| H2 | SEC-3, SEC-7, SEC-8, SEC-2, SEC-9, SEC-10, SEC-11, SEC-12, OPS-2, OPS-7, CON-2 | H1's apron release is in the lab | On both lab clusters, no Clearance or people-dex link uses plain http, except glidepath-api's read of the people-dex keys (named under Outstanding suggestions and decisions; it closes with that item). A test expiry raised the alert. Autopilot has no rule tables. |
+| H2 | SEC-3, SEC-7, SEC-8, SEC-2, SEC-9, SEC-10, SEC-11, SEC-12, OPS-2, OPS-7, CON-2 | H1's apron release is in the lab | On both lab clusters, no Clearance or people-dex link uses plain http. A test expiry raised the alert. Autopilot has no rule tables. |
 | H3 | SEC-4 | Q1 decided | On hangar-dev, Dex's admin API refuses a client without a certificate, and Dex components still reconcile. |
 
 **Parallel tracks.** SEC and OPS run side by side in apron, one PR each, so they conflict only in tests. CON runs in
@@ -786,7 +787,6 @@ airframe, then autopilot. VER is read-only and can start on day one.
 
 | Item | Why it's not here | Where it goes |
 | --- | --- | --- |
-| glidepath-api's read of the people-dex signing keys over https (SEC-2 follow-up) | glidepath-api still reads the keys from people-dex's http 5556 listener, which is why SEC-2's third check was reworded (A-15). It needs a CA setting in glidepath-api and the CA in its namespace: Glidepath work, not in this spec's cards | A Glidepath card; until it ships it is the one named exception to H2's no-plain-http line |
 | W-55 CG-7, propose a config change (glidepath-api, pipeline, Tower action) | Feature work, and a public API change | The next feature spec |
 | W-46 slices S3 to S7, handover-window guard | Blocked on I-70 (Clearance) | Next spec, after Clearance answers I-70 |
 | W-44, SLO XRs in the environment namespace (the real fix for I-41) | Changes the gateway's xr.request API | The next feature spec |
