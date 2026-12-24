@@ -46,6 +46,14 @@ Added 2026-10-15. A proposal, nothing built: running Hangar on GitLab and Bitbuc
 |---|---|
 | [portability/README.md](portability/README.md) | You want to know where GitHub and GHCR are load-bearing today, the two Hangar contracts that replace them, the credential differences per forge, the migration of the live GitHub fleet, the 24-week roadmap and the seven decisions it needs. The illustrated version is in the [Library](https://hangarplatform.dev/library/forge-registry-portability/). |
 
+## Argo Rollouts
+
+Added 2026-12-24. Design work for the Argo Rollouts 1.11 upgrade series.
+
+| Doc | Read this when... |
+|---|---|
+| [rollouts/gateway-api-traffic-routing.md](rollouts/gateway-api-traffic-routing.md) | You want to know whether Hangar can send a real 10% of traffic to a canary through the Gateway (plugin loading, Traefik support, chart changes, analysis, Tower, abort), the lab spike plan, and the recommendation for decision 8.4. |
+
 ## Architecture reviews
 
 Added 2026-09-27. Point-in-time reviews of the whole platform, each a standalone illustrated page under [`reviews/`](reviews/README.md).
