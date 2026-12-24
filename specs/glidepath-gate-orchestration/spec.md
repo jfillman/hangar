@@ -2,7 +2,7 @@
 title: Glidepath Gate Orchestration Build Specification
 program: Hangar · Glidepath release gates
 board: https://claude.ai/artifact/T2UG8MVL7uTmv6hX939R33
-updated: 2026-12-16
+updated: 2026-12-23
 ---
 
 Status: approved by James, 2026-12-14 20:49 PDT (A-40 a, Hangar Architect Board). Q1 answered: the platform App posts the gate check runs. Q2 answered with S-2, accepted by James 2026-12-14 21:35 PDT (A-44 a) and applied to GO-1 and GO-3. Run by the Hardening manager from its Strip Board (from 2026-12-14).
@@ -279,7 +279,7 @@ Build the orchestrated mode next to the fan-out mode, then switch the lab to it.
   - glidepath#366 merged 2026-12-15 (https://github.com/jfillman/glidepath/pull/366). The dry run against gitops-flight-api printed the planned ruleset and applied nothing. No repository has the orchestrated ruleset yet.
 
 ### GO-6 · Apron: gate mode per cluster
-<!-- pkg status=built wave=G3 depends=GO-4 -->
+<!-- pkg status=done wave=G3 depends=GO-4 -->
 
 - **Repos.** `apron`.
 - **Depends on.** GO-4 released and pinned in Apron.
@@ -293,7 +293,7 @@ Build the orchestrated mode next to the fan-out mode, then switch the lab to it.
 - **User steps.** James approves the gitops render PRs.
 - **Evidence.**
   - apron#405 merged 2026-12-15 (https://github.com/jfillman/apron/pull/405): both settings exist, are checked and are documented.
-  - Open before done: the dev profile does not set `orchestrated` yet. GV-1 sets it on hangar-dev first.
+  - apron#426 merged 2026-12-23 (https://github.com/jfillman/apron/pull/426): the dev profile sets `orchestrated`; the hangar-dev render is unchanged, since that cluster already set it.
 
 ## Work packages, GV-series: verification {#work-packages-gv}
 
@@ -311,9 +311,10 @@ Build the orchestrated mode next to the fan-out mode, then switch the lab to it.
     within 3 minutes (S-1).
   - **An image bump.** An image-bump release PR registers with Clearance at tier 1 and clears by policy. Its PR
     comment shows `ci` was `pass`, and clearance-gate's child started after the last other gate ended.
-  - **Load.** A burst of four Release Record PRs (one per app) keeps etcd under 50 "took too long" lines per ten
-    minutes, and no controller restarts.
-  - **Retest.** A retest after one failed gate re-runs only that gate.
+  - **Load.** A burst of four Release Record PRs (one per app) adds at most 50 etcd "took too long" lines per ten
+    minutes over the quiet baseline measured just before it, and no controller restarts (S-3).
+  - **Retest.** A retest after one failed gate re-runs only that gate and clearance-gate, which always re-evaluates
+    (S-3).
 - **User steps.** Merge the resync PRs and run the ruleset script (GO-5), repository by repository.
 - **Evidence.**
   - gitops-flight-api switched first. Release 1 cleared at tier 3 with two approvers; release 2
@@ -368,3 +369,4 @@ repository at a time.
 | S-1 | GO-3 Build and Done when; GV-1 Done when | GO-3's plan step posts a completed neutral `Glidepath / image-promotion-` check ("n/a: not a release PR") on every head whose change kind is not image-release, as comment-pr-check-result does in fanout mode. GO-3 Done when gains: on a no-op PR with promotion on, `image-promotion-` reports neutral and the PR is mergeable. GV-1's no-op check runs with promotion on. | In orchestrated mode a no-op PR starts no gate run, so nothing posts the image-promotion n/a, and that required check would block the PR. | Accepted by James, 2026-12-14 (A-41 a); applied to GO-3 and GV-1 |
 | D-2 | Open questions, Q1 | The platform App posts gate check runs; the ruleset binds to its id | PaC cannot start the child runs | Decided by James, 2026-12-14 (A-40 a) |
 | S-2 | GO-1 Build and Done when; GO-3 Build and Done when | (a) GO-1: a child's verdict is accepted only if the parent `gates-` run's `run-gates` pod registered that child first, through a new `POST /v1/apps/{app}/pipelineruns/{name}/children` (name and uid of the child, gate name). That call is held to the same rules as today's verdict call (w8 section 3): an audience-bound projected token, the pod-name and pod-uid claims, and the pod's labels naming `run-gates` of that `gates-` run. The verdict's gate name comes from the registration; PR, sha and repo come from the PaC labels on the parent. The ownerReference stays as a consistency check, never as the proof. New tests: a child with a correct ownerReference that was never registered is refused; a registered name recreated with another uid is refused. (b) GO-3: a ValidatingAdmissionPolicy `cicd-gate-children`, beside the existing `cicd-run-shape`, Deny from the start, for PipelineRuns created by `gate-orchestrator`: pipelineRef is the cluster resolver for a catalog gate Pipeline; exactly one controlling ownerReference, to a `gates-` PipelineRun in the same namespace; `taskRunTemplate.serviceAccountName` is `pipeline-runner`; no `glidepath.io/` annotations and no `pipelinesascode.tekton.dev/` labels. Done when gains a refused forged create. (c) GO-3: a second policy refuses `pipelinesascode.tekton.dev/` labels on a PipelineRun set by anyone but the PaC controller. This closes a gap that exists today: `pipeline-trigger`, which the cdevents broker can impersonate, may create PipelineRuns that no admission policy checks, and a run carrying PaC labels gets a verdict through today's comment-pr path. | Q2 review, 2026-12-14. Checked on hangar-dev: of the 10 accounts in an app's -cicd namespace only `pipeline-trigger` can create PipelineRuns there. The PipelineRun policies match the PaC controller (`cicd-run-*`), glidepath-api and Tower (`vpol-glidepath-api-*`, which already refuses PaC annotations) and the cloud deployer; none matches `pipeline-trigger`. | Accepted by James, 2026-12-14 (A-44 a); applied to GO-1 and GO-3 |
+| S-3 | GV-1 Done when | Load: the burst adds at most 50 "took too long" lines per ten minutes over the quiet baseline measured just before it, in place of a flat 50. Retest: the failed gate re-runs together with clearance-gate. | The lab's quiet baseline was 53 lines per ten minutes on 2026-12-23, so the flat bar could not be met at rest. clearance-gate re-evaluates on every gate run by design. | Accepted by James, 2026-12-23 (A-68 a); applied to GV-1 |
