@@ -184,15 +184,17 @@ Dropped 2026-12-23 (proposed for James, decision 8.1): 1.11.0 is GA, and a 1.10.
 - **Done when.** Not applicable; RO-3 and RO-4 carry the checks.
 
 ### RO-2 · Controller metrics scraped
-<!-- pkg status=not-started wave=W1 strip=W-3 depends=RO-0 -->
+<!-- pkg status=done wave=W1 strip=W-3 depends=RO-0 -->
 
 - **Model.** `sonnet`
 - **Repos.** apron (`40-observability` or the argo-rollouts component).
 - **Depends on.** RO-0, item 3. Skip this card if RO-0 shows the metrics are already scraped on both clusters.
 - **Build.** A ServiceMonitor for `argo-rollouts-metrics` and any NetworkPolicy allowance it needs, rendered for both clusters. Use the label the kube-prometheus-stack selector expects.
-- **Done when.** `up{service="argo-rollouts-metrics"} == 1` on both clusters, and `rollout_info` returns one series per Rollout in section 3. Negative test: the query for a Rollout that does not exist returns empty.
-- **Rollout.** Release chain steps 1 to 6.
-- **User steps.** Merge the gitops-hangar-prod PR.
+- **Done when.** `up{service="argo-rollouts-metrics"} == 1` on hangar-dev, and `rollout_info` returns one series per Rollout there. Negative test: the query for a Rollout that does not exist returns empty.
+- **Scope (amended 2026-12-24).** hangar-dev only. hangar-prod runs without the observability stack, so it has no Prometheus to scrape with. If observability is turned on there, run the same checks on it then.
+- **Rollout.** Release chain steps 1 to 6, for hangar-dev.
+- **User steps.** None.
+- **Evidence.** Built in [apron#441](https://github.com/jfillman/apron/pull/441), live through [gitops-hangar-dev#292](https://github.com/jfillman/gitops-hangar-dev/pull/292). On 2026-12-24 at 16:49 PDT `up` returned one series with value 1, `rollout_info` returned one series for each of the 8 Rollouts, and the query for a Rollout that does not exist returned nothing.
 
 ### RO-3 · Per-cluster version and 1.11.0 on hangar-dev
 <!-- pkg status=not-started wave=W2 strip=W-4 depends=RO-0 -->
@@ -350,7 +352,7 @@ flowchart LR
 | Wave | Packages | Starts when | Gate at the end |
 |---|---|---|---|
 | W0 Survey | RO-0 | Now | Survey report with no blocking finding |
-| W1 Metrics and duration fields | RO-2, RO-5a in parallel (RO-1 dropped) | W0 done | Metrics scraped on both clusters; glidepath-api accepts and serves duration fields (null) |
+| W1 Metrics and duration fields | RO-2, RO-5a in parallel (RO-1 dropped) | W0 done | Metrics scraped on hangar-dev (hangar-prod has no observability stack); glidepath-api accepts and serves duration fields (null) |
 | W2 Dev upgrade | RO-3; RO-8 in parallel | W1 gate passed; decisions 8.1 and 8.2 | hangar-dev runs 1.11.0 at a pinned digest: facts match the 1.9.1 baseline; RO-8 recommendation written |
 | W3 Prod upgrade | RO-4, then RO-5b, RO-6, RO-7 | W2 gate passed and the hangar-dev soak is done | hangar-prod runs 1.11.0; a hangar-prod release record shows its three durations in Tower |
 | W4 Traffic routing | RO-9 | Decision 8.4 = adopt | A measured 10% split on boarding-api in prod |
