@@ -255,7 +255,7 @@ Dropped 2026-12-23 (proposed for James, decision 8.1): 1.11.0 is GA, and a 1.10.
     - that release sent each phase fact, counted from the controller's log ("Sending notification") and the Rollout's `notified.notifications.argoproj.io` annotation, both captured right after the release, because a prune job trims the annotation every 6 hours. An occasional identical repeat is accepted: 1.9.1 sends them too, and the relay ignores them;
     - within 30 minutes of the sync, every tracked Rollout has sent a heartbeat. If one is missing, tell the architect; going back to v1.9.1 is another gitops-hangar-prod PR for the owner.
 
-    Negative test: a release whose analysis fails aborts by itself, and its record shows the failure. If no scratch app on hangar-prod can do that safely, the `failure` case of `rollouts-facts` shows the abort and the facts it sends. It involves no relay, so the evidence then says that the record half was not shown.
+    Negative test: a release whose analysis fails aborts by itself, and its record shows the failure. If no scratch app on hangar-prod can do that safely, the `failure` case of `rollouts-facts` shows the abort and the facts it sends. It involves no relay, so the evidence then says that the record half was not shown. That half stays open as unverified on the board (an `R` strip) and does not count as done.
 - **Rollout.** Release chain steps 5 and 6.
 - **User steps.** Merge the gitops-hangar-prod PR, and approve or run the sync.
 
@@ -346,10 +346,10 @@ Dropped 2026-12-23 (proposed for James, decision 8.1): 1.11.0 is GA, and a 1.10.
 - **Build.**
     - Vendor that release the way RO-3 did. Compare its CRDs and roles with 1.9.3's, and re-run RO-0 item 1 (the breaking-change greps).
     - Run the counting script with notifications on: 12,000 scalings and pod replacements on the new version, and 12,000 on 1.11.0 as the control. 1.11.0 got stuck 8 times in that many, so an unfixed version would show none about 1 time in 3,000. Releases are not counted: 1.11.0 got stuck once in 12,000, too rarely for a clean result to mean anything.
-    - Allow the version in `apron check`, run `rollouts-facts` on it, then hangar-dev, then hangar-prod.
+    - Allow the version in `apron check`, run `rollouts-facts` on it, then hangar-dev, then hangar-prod. Keep v1.9.3 vendored until the new version has passed on both clusters: it is the way back.
 - **Done when.**
     - No Rollout got stuck on the new version. That means a rate below about 1 in 4,000 (95%), not zero. Negative test: the control on 1.11.0 still finds the hang.
-    - `rollouts-facts` passes against 1.9.3.
+    - `rollouts-facts` passes on the new version, with 1.9.3 as the baseline.
     - RO-3's live checks pass on hangar-dev and RO-4's on hangar-prod.
     - `kubectl explain rollout.status.duration` shows the field, and `completionStatus` is right for a success and for an abort.
     - `rollbackWindow` skips the steps on a revert, `fact-degraded` does not repeat for one failure, and the controller log shows no ReplicaSet write conflicts (#5276).
