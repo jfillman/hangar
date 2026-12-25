@@ -146,7 +146,7 @@ Status words follow Hangar: **Built** (exists and tested), **Draft** (written, n
 
 \* From the first count, which could miss a stuck Rollout that looked Healthy, so these are minimums. That count found 8 in 12,000 scalings and pod replacements on 1.11.0. The corrected count can still miss a loop that starts more than about 4 seconds after a change, on a Rollout that is Healthy by then.
 
-1.9.1 and 1.9.3 do not have this check, so they cannot get stuck this way. That comes from reading the code, and the corrected count on 1.9.3 agrees ([run](https://github.com/jfillman/apron/actions/runs/51764191083)). 1.9.1 ran only 384 releases in the count. Hangar's 15-minute heartbeat freed the two Rollouts that were left alone, after 13 and 14 minutes.
+1.9.1 and 1.9.3 do not have this check, so they cannot get stuck this way. That comes from reading the code, and the corrected count on 1.9.3 agrees ([run](https://github.com/jfillman/apron/actions/runs/51764191083)). 1.9.1 ran only 384 releases, in the first count. Hangar's 15-minute heartbeat freed the two Rollouts that were left alone, after 13 and 14 minutes.
 
 **1.9.1 → 1.11 (RO-10).**
 
@@ -351,7 +351,7 @@ Dropped 2026-12-23 (proposed for James, decision 8.1): 1.11.0 is GA, and a 1.10.
     - Run the counting script with notifications on: 12,000 scalings and pod replacements on the new version, and 12,000 on 1.11.0 as the control. Even at 8 in 12,000, 1.11.0's lowest count, an unfixed version would show none only about 1 time in 3,000. Releases are not counted: the first count found one stuck in 12,000 on 1.11.0, too few for a clean result to mean anything.
     - Allow the version in `apron check`, run `rollouts-facts` on it, then hangar-dev, then hangar-prod. Keep v1.9.3 vendored until the new version has passed on both clusters: it is the way back.
 - **Done when.**
-    - No Rollout got stuck on the new version. That means a rate below about 1 in 4,000 (95%), not zero. Negative test: the control on 1.11.0 still finds the hang.
+    - No Rollout got stuck on the new version. That means a rate below about 1 in 4,000 (95%) for the hangs the count can see (section 4 names the one it can't), not zero. Negative test: the control on 1.11.0 still finds the hang.
     - `rollouts-facts` passes on the new version, with 1.9.3 as the baseline.
     - RO-3's live checks pass on hangar-dev and RO-4's on hangar-prod.
     - `kubectl explain rollout.status.duration` shows the field, and `completionStatus` is right for a success and for an abort.
