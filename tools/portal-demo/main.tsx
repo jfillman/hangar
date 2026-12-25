@@ -20,6 +20,7 @@ import CssBaseline from '@material-ui/core/CssBaseline';
 import { ProductMark } from '@jfillman/clearance-ui';
 import { BackstageClearanceProvider } from '@jfillman/plugin-clearance';
 import { ClearancePage } from './vendor/clearance-ui/src';
+import { AutopilotMark } from './vendor/plugins/autopilot/AutopilotMark';
 import { AutopilotPage } from './vendor/plugins/autopilot/AutopilotPage';
 import { idpDarkTheme } from './vendor/app/theme/idpThemes';
 import { HangarMark } from './vendor/app/brand/HangarMark';
@@ -63,7 +64,7 @@ const registry = new Registry(new Map<string, unknown>([
 const items = [
   { to: '/home', text: 'Home', icon: <HangarMark glyph="hangar" size={24} /> },
   { to: '/tower', text: 'Tower', icon: <HangarMark glyph="tower" size={24} /> },
-  { to: '/autopilot', text: 'Autopilot', icon: <ProductMark product="autopilot" size={24} /> },
+  { to: '/autopilot', text: 'Autopilot', icon: <AutopilotMark size={24} /> },
   { to: '/clearance', text: 'Clearance', icon: <ProductMark product="clearance" size={24} /> },
   { to: '/catalog', text: 'Airframe', icon: <HangarMark glyph="airframe" size={24} /> },
   { to: '/create', text: 'New Airframe', icon: <HangarMark glyph="airframe" size={24} /> },
