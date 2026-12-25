@@ -189,7 +189,7 @@ Dropped 2026-12-23 (proposed for James, decision 8.1): 1.11.0 is GA, and a 1.10.
 - **Model.** `sonnet`
 - **Repos.** apron (`40-observability` or the argo-rollouts component).
 - **Depends on.** RO-0, item 3. Skip this card if RO-0 shows the metrics are already scraped on both clusters.
-- **Build.** A ServiceMonitor for `argo-rollouts-metrics` and any NetworkPolicy allowance it needs, rendered for both clusters. Use the label the kube-prometheus-stack selector expects.
+- **Build.** A ServiceMonitor for `argo-rollouts-metrics` and any NetworkPolicy allowance it needs, rendered for hangar-dev. No hangar-prod render is needed while its observability stack is off (see Scope). Use the label the kube-prometheus-stack selector expects.
 - **Done when.** `up{service="argo-rollouts-metrics"} == 1` on hangar-dev, and `rollout_info` returns one series per Rollout there. Negative test: the query for a Rollout that does not exist returns empty.
 - **Scope (amended 2026-12-24).** hangar-dev only. hangar-prod runs without the observability stack, so it has no Prometheus to scrape with. If observability is turned on there, run the same checks on it then.
 - **Rollout.** Release chain steps 1 to 6, for hangar-dev.
