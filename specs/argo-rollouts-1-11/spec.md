@@ -143,7 +143,7 @@ Status words follow Hangar: **Built** (exists and tested), **Draft** (written, n
 | 1.11.0 | off | 12,000 of each | 0 |
 | 1.10.2 | sent twice | 3,000 releases | 4 |
 
-None was seen on 1.9.1 or 1.9.3, which do not have the check. In these tests Hangar's 15-minute heartbeat freed a stuck Rollout after 13 to 14 minutes.
+1.9.1 and 1.9.3 do not have this check, so they cannot get stuck this way. That comes from reading the code: 1.9.1 ran only 384 releases in the count and 1.9.3 none. Hangar's 15-minute heartbeat freed the two Rollouts that were left alone, after 13 and 14 minutes.
 
 **1.9.1 → 1.11 (RO-10).**
 
@@ -236,11 +236,11 @@ Dropped 2026-12-23 (proposed for James, decision 8.1): 1.11.0 is GA, and a 1.10.
     - The patched manifest differs from upstream's 1.9.3 only by RO-0 item 7's list and the digest.
     - `rollouts-facts` passes: both versions send the same facts with the same bodies. Negative tests: it fails when a fact is missing and when every fact arrives twice.
     - On hangar-dev the controller runs at the pinned digest and every Rollout is Healthy.
-    - One release each of gate-api and parachute, started from Tower, walks its steps and ends Healthy, Tower shows the steps correctly, and the controller log has no errors. Deploying an earlier image counts, if the registry still has it.
+    - One release each of gate-api and parachute, started from Tower, with at least 1 replica, walks its steps and ends Healthy, Tower shows the steps correctly, and the controller log has no errors. Deploying an earlier image counts, if the registry still has it. parachute is the one with a pause step, and it runs 0 replicas on hangar-dev, so raise it to 1 first and set it back afterwards.
     - Negative test: `apron check` refuses v1.11.0, and hangar-prod's render does not change.
 - **Not shown on hangar-dev.** Facts and the heartbeat: hangar-dev is the control-plane cluster and sends none. CI covers the facts, and RO-4 covers both live.
 - **Rollout.** Release chain steps 1 to 4 (hangar-dev only).
-- **User steps.** Merge the gitops-hangar-dev PR, and approve or run the sync.
+- **User steps.** Merge the gitops-hangar-dev PR, approve or run the sync, and merge parachute's replica change if it goes through its GitOps repo.
 
 ### RO-4 · 1.9.3 on hangar-prod
 <!-- pkg status=not-started wave=W3 strip=W-5 depends=RO-3 -->
@@ -248,14 +248,14 @@ Dropped 2026-12-23 (proposed for James, decision 8.1): 1.11.0 is GA, and a 1.10.
 - **Model.** `sonnet`
 - **Repos.** apron, then gitops-hangar-prod.
 - **Depends on.** RO-3's checks passed on hangar-dev.
-- **Build.** Set hangar-prod's `components.argoRollouts.version` to v1.9.3. Once it has left v1.9.1, make v1.9.3 the default and remove the v1.9.1 manifest, in a second apron PR.
+- **Build.** Set hangar-prod's `components.argoRollouts.version` to v1.9.3. v1.9.1 is the way back, so it stays until the real release and the heartbeats below have passed. Then a second apron PR makes v1.9.3 the default, removes the v1.9.1 manifest, and gives `rollouts-facts` a new baseline, because it installs v1.9.1 today.
 - **Done when.** On hangar-prod:
     - the controller runs at the pinned digest, every Rollout is Healthy, and Tower loads (Backstage is itself a Rollout);
     - a real release of one app walks its steps and ends Healthy, and its release record is complete;
-    - that release sent each phase fact, counted from the controller's log ("Sending notification") and the Rollout's `notified.notifications.argoproj.io` annotation. An occasional identical repeat is accepted: 1.9.1 sends them too, and the relay ignores them;
+    - that release sent each phase fact, counted from the controller's log ("Sending notification") and the Rollout's `notified.notifications.argoproj.io` annotation, both captured right after the release, because a prune job trims the annotation every 6 hours. An occasional identical repeat is accepted: 1.9.1 sends them too, and the relay ignores them;
     - within 30 minutes of the sync, every tracked Rollout has sent a heartbeat. If one is missing, tell the architect; going back to v1.9.1 is another gitops-hangar-prod PR for the owner.
 
-    Negative test: a release whose analysis fails aborts by itself, and its record shows the failure. If no scratch app on hangar-prod can do that safely, the `failure` case of `rollouts-facts` stands in, and the evidence says so.
+    Negative test: a release whose analysis fails aborts by itself, and its record shows the failure. If no scratch app on hangar-prod can do that safely, the `failure` case of `rollouts-facts` shows the abort and the facts it sends. It involves no relay, so the evidence then says that the record half was not shown.
 - **Rollout.** Release chain steps 5 and 6.
 - **User steps.** Merge the gitops-hangar-prod PR, and approve or run the sync.
 
@@ -342,13 +342,13 @@ Dropped 2026-12-23 (proposed for James, decision 8.1): 1.11.0 is GA, and a 1.10.
 
 - **Model.** `sonnet`
 - **Repos.** apron, gitops-hangar-dev, gitops-hangar-prod.
-- **Depends on.** RO-4, and an upstream release that contains a fix for [argo-rollouts#5316](https://github.com/argoproj/argo-rollouts/issues/5316).
+- **Depends on.** RO-4, the counting script in apron (`tests/rollouts-facts/stress.py`, with a workflow that runs only by hand), and an upstream release that contains a fix for [argo-rollouts#5316](https://github.com/argoproj/argo-rollouts/issues/5316).
 - **Build.**
     - Vendor that release the way RO-3 did. Compare its CRDs and roles with 1.9.3's, and re-run RO-0 item 1 (the breaking-change greps).
-    - Repeat the count from section 4 on it: at least 12,000 scalings and pod replacements and 12,000 releases, with notifications on.
+    - Run the counting script with notifications on: 12,000 scalings and pod replacements on the new version, and 12,000 on 1.11.0 as the control. 1.11.0 got stuck 8 times in that many, so an unfixed version would show none about 1 time in 3,000. Releases are not counted: 1.11.0 got stuck once in 12,000, too rarely for a clean result to mean anything.
     - Allow the version in `apron check`, run `rollouts-facts` on it, then hangar-dev, then hangar-prod.
 - **Done when.**
-    - No Rollout got stuck in the count. Negative test: the same count on 1.11.0 still finds the hang, which proves the count can see it.
+    - No Rollout got stuck on the new version. That means a rate below about 1 in 4,000 (95%), not zero. Negative test: the control on 1.11.0 still finds the hang.
     - `rollouts-facts` passes against 1.9.3.
     - RO-3's live checks pass on hangar-dev and RO-4's on hangar-prod.
     - `kubectl explain rollout.status.duration` shows the field, and `completionStatus` is right for a success and for an abort.
