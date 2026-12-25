@@ -57,3 +57,16 @@ jobs:
               sys.exit(1)
           print(f"All {checked} authored commits are signed off.")
           PY
+
+  # Every action from outside this owner is pinned to a commit. It lives here because this is the one workflow that
+  # runs on every pull request; pages.yml is filtered to the site's paths and would miss a change to another file.
+  action-pins:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: No action is referenced by tag
+        run: |
+          python3 .github/scripts/check-action-pins.py --self-test
+          python3 .github/scripts/check-action-pins.py
