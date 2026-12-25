@@ -133,17 +133,18 @@ Status words follow Hangar: **Built** (exists and tested), **Draft** (written, n
 
 **1.9.1 → 1.9.3 (RO-3, RO-4).** Upstream's manifest differs in one line, the controller image, so CRDs and roles do not change. The controller changes how its workers shut down; the rest is a dashboard fix and Go and dependency updates.
 
-**Why not 1.10.2 or 1.11.0.** From 1.10 on, the controller requeues a Rollout when its cached copy looks older than the last one it wrote. With notifications on, that check can stay true, and the controller then does nothing more for the Rollout until something writes to it. Counted on throwaway kind clusters with Hangar's notifications, 2026-12-24:
+**Why not 1.10.2 or 1.11.0.** From 1.10 on, the controller requeues a Rollout when its cached copy looks older than the last one it wrote. With notifications on, that check can stay true, and the controller then does nothing more for the Rollout until something writes to it. Counted on throwaway kind clusters with Hangar's notifications, 2026-12-24 and 2026-12-25:
 
 | Version | Notifications | What ran | Stuck |
 |---|---|---|---|
-| 1.11.0 | on | 12,000 scalings and pod replacements | 8 |
+| 1.9.3 | on | 12,000 scalings and pod replacements | 0 |
+| 1.11.0 | on | 12,000 scalings and pod replacements | 8, and 15 in a second count beside 1.9.3 |
 | 1.11.0 | on | 12,000 releases | 1 |
 | 1.11.0 | sent twice | 12,000 releases | 2 |
 | 1.11.0 | off | 12,000 of each | 0 |
 | 1.10.2 | sent twice | 3,000 releases | 4 |
 
-1.9.1 and 1.9.3 do not have this check, so they cannot get stuck this way. That comes from reading the code: 1.9.1 ran only 384 releases in the count and 1.9.3 none. Hangar's 15-minute heartbeat freed the two Rollouts that were left alone, after 13 and 14 minutes.
+1.9.1 and 1.9.3 do not have this check, so they cannot get stuck this way. That comes from reading the code, and the count on 1.9.3 agrees ([run](https://github.com/jfillman/apron/actions/runs/51754446946)). 1.9.1 ran only 384 releases in the count. Hangar's 15-minute heartbeat freed the two Rollouts that were left alone, after 13 and 14 minutes.
 
 **1.9.1 → 1.11 (RO-10).**
 
