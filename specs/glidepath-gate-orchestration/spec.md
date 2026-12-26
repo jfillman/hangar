@@ -319,8 +319,9 @@ Build the orchestrated mode next to the fan-out mode, then switch the lab to it.
 - **Evidence.**
   - gitops-flight-api switched first. Release 1 cleared at tier 3 with two approvers; release 2
     (gitops-flight-api#80) cleared at tier 1 by policy with all 10 gates orchestrated (2026-12-19, Hardening manager).
-  - Retest shown on two releases of the portal, 2026-12-25 (gitops-backstage#379 and #382): only the two failed gates,
-    itsm and clearance-gate, ran again, and Clearance then cleared both. On #379 the gates ran in order with
+  - Retest shown on two releases of the portal, 2026-12-25 (gitops-backstage#379 and #382): one gate, itsm, had failed on
+    its own, and clearance-gate reported a failure because of it. The retest ran only itsm and, as on every gate run,
+    clearance-gate, and Clearance then cleared both releases. On #379 the gates ran in order with
     clearance-gate last. On #382 the retest's `gates-` run took 2 min 38 s, against 9 min 13 s for the full run.
   - Switched since: atc, backstage and baggage-api.
   - Not yet shown: the load burst, and the switch of the other apps that run on hangar-dev (boarding-api, checkin-api,
