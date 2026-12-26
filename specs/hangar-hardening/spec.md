@@ -2,11 +2,12 @@
 title: Hangar Hardening Build Specification
 program: Hangar · platform hardening
 board: https://claude.ai/artifact/T2UG8MVL7uTmv6hX939R33
-updated: 2026-12-16
+updated: 2026-12-25
 ---
 
 Status: approved by James, 2026-12-08 (A-16 on the Hangar Architect Board). SEC-9 to SEC-11 added 2026-12-12 from his
 A-28 decision (2026-12-11). SEC-12 and OPS-7 added 2026-12-14 from his A-43 decision.
+SEC-13 added 2026-12-25 from his A-82 decision.
 
 This spec closes the security gaps and the operational blind spots left after the Clearance and Autopilot build. Most
 of the work is small: a few policy and chart fixes, turning on TLS that is already built, and proving live a set of
@@ -100,6 +101,7 @@ When this spec is done:
 | Dex gRPC admin API without client auth | SEC-4 |
 | Most gitops repositories have no ruleset | SEC-6 |
 | Cross-cluster callers reach Clearance on plain http through the gateway | SEC-7 |
+| The gateways offer https for the Clearance hosts only | SEC-13 |
 | A URL change refuses in-flight wait Jobs on an enforcing cluster | SEC-8 |
 | Bootstrap repo credential shadows the App credential | OPS-1 |
 | Expired approvals are silent | OPS-2 |
@@ -495,6 +497,42 @@ separately, so a new app chart on an old catalog breaks outcome and rollback run
   - Known limit: a running pod reads the secret at start, so the app holds the refused secret until its pod restarts (airframe#168, https://github.com/jfillman/airframe/issues/168).
   - hangar-prod: gitops-hangar-prod#103 merged 2026-12-15 15:09 PDT; function-dex v0.1.14 is installed and healthy there. Rotation was not tried on hangar-prod.
 
+### SEC-13 · https for every platform host on the gateway
+<!-- pkg status=not-started wave=H2 -->
+
+- **Repos.** `apron`, one pull request. Then the two lab clusters' repositories, and the portal's own.
+- **Depends on.** SEC-7, whose gateway certificate and `clusterCA.trustedCAs` this extends. Added 2026-12-25 from A-82 (a).
+- **Build.** Today the gateway has https listeners for Clearance's hosts only. Offer https for the other platform hosts
+  as well, so that a caller on another cluster never needs plain http.
+  - In `apron`: one `cluster.yaml` key, off when unset, that adds an https listener for the platform's hosts, with a
+    certificate from the cluster's issuer. It works on a cluster with Clearance and on one without. The hosts are
+    glidepath-api, argocd-apps, the two Autopilot hosts, MinIO's S3 host, Rekor, and Clearance's witness. One
+    listener for the wildcard host of the cluster's domain, with one certificate, is intended. Routes that name no
+    listener, Grafana's or Infisical's for example, then answer over https too. Clearance's existing listeners keep
+    working as they are.
+  - The http listeners stay, and nothing redirects. A caller moves when its own address changes.
+  - The hop behind the gateway, inside the cluster, is not part of this card. The worker reports to the architect how it
+    stands, and not in the pull request.
+  - The callers' addresses are configuration, so they change in the clusters' and the portal's repositories.
+  - **Before the portal's addresses change**, find out for each one whether only the server calls it, or whether the
+    portal also shows it to a browser as a link. A browser does not trust the cluster's CA. If one setting serves both
+    uses, stop and ask the architect.
+  - **The witness.** The core's witness address, its egress port, and the CA it trusts change together. Its host's
+    https is proven from the core's cluster before that change.
+- **Done when.**
+  - `bash tests/run.sh` passes. Its cases show: unset renders the same, byte for byte; set renders the listener, the
+    certificate and every host above; a cluster without Clearance renders too.
+  - On both lab clusters, each host answers over https with a certificate that verifies against the cluster CA.
+  - Every server-side address of another cluster in the portal's settings is https. A sign-in, a release page, an
+    Argo CD sync, a break-glass recording and an Autopilot page each work once through the portal.
+  - The core reports its witness `ok` over https, and its ledger `checkpointing`.
+  - No setting on either cluster holds an http address for one of these hosts on the other cluster, checked in the
+    running portal, core and agents.
+- **Rollout.** Apron, then hangar-dev's gateway, then hangar-prod's, then the portal's addresses, then the witness.
+  Each step is undone by reverting its own change, because http stays available. A tier 3 change can wait while the
+  witness's address changes, so do that step when no release is waiting.
+- **User steps.** Merge the renders, the portal's release and the witness change.
+
 ## Work packages, OPS-series: operations {#work-packages-ops}
 
 Each card here comes from a failure seen in the lab that stalled something without telling anyone.
@@ -752,7 +790,7 @@ and the alert, which need James's approvals and the lab. H3 is the one card that
 | Wave | Packages | Starts when | Gate at the end |
 | --- | --- | --- | --- |
 | H1 | SEC-1, SEC-5a, SEC-5b, SEC-6, OPS-1, OPS-3, OPS-4, OPS-5, CON-1, VER-1, VER-2 | The spec is approved | Apron, glidepath and airframe releases carry H1. The lab renders are merged. VER-1 and VER-2 have every item passed or reopened. |
-| H2 | SEC-3, SEC-7, SEC-8, SEC-2, SEC-9, SEC-10, SEC-11, SEC-12, OPS-2, OPS-7, CON-2 | H1's apron release is in the lab | On both lab clusters, no Clearance or people-dex link uses plain http. A test expiry raised the alert. Autopilot has no rule tables. |
+| H2 | SEC-3, SEC-7, SEC-8, SEC-2, SEC-9, SEC-10, SEC-11, SEC-12, SEC-13, OPS-2, OPS-7, CON-2 | H1's apron release is in the lab | On both lab clusters, no Clearance or people-dex link uses plain http, and no other platform link between the two clusters does. A test expiry raised the alert. Autopilot has no rule tables. |
 | H3 | SEC-4 | Q1 decided | On hangar-dev, Dex's admin API refuses a client without a certificate, and Dex components still reconcile. |
 
 **Parallel tracks.** SEC and OPS run side by side in apron, one PR each, so they conflict only in tests. CON runs in
