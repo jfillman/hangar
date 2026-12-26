@@ -506,10 +506,13 @@ separately, so a new app chart on an old catalog breaks outcome and rollback run
   as well, so that a caller on another cluster never needs plain http.
   - In `apron`: one `cluster.yaml` key, off when unset, that adds an https listener for the platform's hosts, with a
     certificate from the cluster's issuer. It works on a cluster with Clearance and on one without. The hosts are
-    glidepath-api, argocd-apps, the two Autopilot hosts, MinIO's S3 host, Rekor, and Clearance's witness. Prefer one
-    listener with one certificate over one for each host. Clearance's existing listeners keep working as they are.
+    glidepath-api, argocd-apps, the two Autopilot hosts, MinIO's S3 host, Rekor, and Clearance's witness. One
+    listener for the wildcard host of the cluster's domain, with one certificate, is intended. Routes that name no
+    listener, Grafana's or Infisical's for example, then answer over https too. Clearance's existing listeners keep
+    working as they are.
   - The http listeners stay, and nothing redirects. A caller moves when its own address changes.
-  - The pull request says what is still http behind the gateway, inside the cluster. That hop is not part of this card.
+  - The hop behind the gateway, inside the cluster, is not part of this card. The worker reports to the architect how it
+    stands, and not in the pull request.
   - The callers' addresses are configuration, so they change in the clusters' and the portal's repositories.
   - **Before the portal's addresses change**, find out for each one whether only the server calls it, or whether the
     portal also shows it to a browser as a link. A browser does not trust the cluster's CA. If one setting serves both
@@ -523,8 +526,8 @@ separately, so a new app chart on an old catalog breaks outcome and rollback run
   - Every server-side address of another cluster in the portal's settings is https. A sign-in, a release page, an
     Argo CD sync, a break-glass recording and an Autopilot page each work once through the portal.
   - The core reports its witness `ok` over https, and its ledger `checkpointing`.
-  - The gateway's access log for one hour of normal use shows no request from the other cluster on the http listener
-    for these hosts.
+  - No setting on either cluster holds an http address for one of these hosts on the other cluster, checked in the
+    running portal, core and agents.
 - **Rollout.** Apron, then hangar-dev's gateway, then hangar-prod's, then the portal's addresses, then the witness.
   Each step is undone by reverting its own change, because http stays available. A tier 3 change can wait while the
   witness's address changes, so do that step when no release is waiting.
@@ -787,7 +790,7 @@ and the alert, which need James's approvals and the lab. H3 is the one card that
 | Wave | Packages | Starts when | Gate at the end |
 | --- | --- | --- | --- |
 | H1 | SEC-1, SEC-5a, SEC-5b, SEC-6, OPS-1, OPS-3, OPS-4, OPS-5, CON-1, VER-1, VER-2 | The spec is approved | Apron, glidepath and airframe releases carry H1. The lab renders are merged. VER-1 and VER-2 have every item passed or reopened. |
-| H2 | SEC-3, SEC-7, SEC-8, SEC-2, SEC-9, SEC-10, SEC-11, SEC-12, SEC-13, OPS-2, OPS-7, CON-2 | H1's apron release is in the lab | On both lab clusters, no Clearance or people-dex link uses plain http. A test expiry raised the alert. Autopilot has no rule tables. |
+| H2 | SEC-3, SEC-7, SEC-8, SEC-2, SEC-9, SEC-10, SEC-11, SEC-12, SEC-13, OPS-2, OPS-7, CON-2 | H1's apron release is in the lab | On both lab clusters, no Clearance or people-dex link uses plain http, and no other platform link between the two clusters does. A test expiry raised the alert. Autopilot has no rule tables. |
 | H3 | SEC-4 | Q1 decided | On hangar-dev, Dex's admin API refuses a client without a certificate, and Dex components still reconcile. |
 
 **Parallel tracks.** SEC and OPS run side by side in apron, one PR each, so they conflict only in tests. CON runs in
