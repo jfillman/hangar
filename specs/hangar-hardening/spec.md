@@ -329,7 +329,7 @@ separately, so a new app chart on an old catalog breaks outcome and rollback run
   - glidepath#318 live: on non-release pull requests, `Glidepath / image-promotion-` reports neutral `n/a: not a release PR` while the other ten gates report: gitops-flight-api#57 (2026-12-09) and gitops-backstage#364 (2026-12-15, after the CG-8 resync).
 
 ### SEC-7 · The gateway re-encrypts cross-cluster Clearance traffic to 8443
-<!-- pkg status=done wave=H2 -->
+<!-- pkg status=in-progress wave=H2 -->
 
 - **Repos.** `apron`.
 - **Depends on.** SEC-3a steps 1 to 3 on hangar-dev (the CA Bundle and the 8443 listener). Decided by James on
@@ -353,9 +353,10 @@ separately, so a new app chart on an old catalog breaks outcome and rollback run
   - 2026-12-12: gitops-hangar-prod#97 merged (https://github.com/jfillman/gitops-hangar-prod/pull/97); Argo synced a4c6229. hangar-prod's agent, grant-expiry, observe and publisher call the core over https with the cluster CA: 0 x509 errors in 20 minutes, the publisher printed `published 3 targets`, the agent took its lease. A gated change cleared end to end on 8443 is not yet observed.
   - 2026-12-13: gitops-flight-api#64 merged (https://github.com/jfillman/gitops-flight-api/pull/64) as a probe. hangar-prod's wait Job for flight-api-prod carried an https core URL (gateway 443, re-encrypted to 8443), the CMP registered the change over https, and hangar-dev's core logged `GET /v1/clearances/<id>/wait` 200 every 30 seconds from that Job's service account. Transport passes. The change itself did not clear: it held at tier 3, because of I-5 (the gate and the CMP render different charts) and because dev's evidence ledger cannot checkpoint, which freezes every tier-3 change (Clearance CF-33). The owner denied it, and the revert (gitops-flight-api#65) holds the same way. So the end-to-end clear in Done when waits on CF-33 and I-5.
   - End to end: PASS, 2026-12-14 (PDT), after Clearance 0.70.0 (ledger checkpointing, CF-33) and apron#388 (one chart source for the gate and the CMP, I-5). The flight-api 2.0.16-af15eeb release (gitops-flight-api#66, cleared at the gate and merged by the owner) synced on hangar-prod at 20:18:25-20:18:30 PDT with no wait Job: hangar-prod's CMP POSTed `/v1/clearances` to hangar-dev's core over https and got 200 both times (core log principal `<prod-cluster>/argocd-apps/argocd-apps-repo-server`), so the change was cleared once and not held a second time at deploy. The prod pod runs 2.0.16-af15eeb. On hangar-dev the route that serves those calls (`clearance-gate`) has every backendRef on `clearance-core:8443`, with a BackendTLSPolicy for `clearance-core`, so the gateway reaches the core on 8443 and not 8080.
+  - 2026-12-26: reopened for one remaining caller.
 
 ### SEC-8 · Wait Jobs accept the previous Clearance URL for one release
-<!-- pkg status=built wave=H2 -->
+<!-- pkg status=done wave=H2 -->
 
 - **Repos.** `apron`.
 - **Depends on.** None. Decided by James on 2026-12-08 (A-17 plan question 4, a).
@@ -374,6 +375,7 @@ separately, so a new app chart on an old catalog breaks outcome and rollback run
   - 2026-12-16: the Clearance agent has the matching setting (`--wait-previous-url`, in the 0.70.0 release and later), so nothing is left for this card. The URL move itself is step 5c in SEC-3.
   - 2026-12-23: Not yet met: the tests in https://github.com/jfillman/apron/pull/353 check only that the rendered policy drops the previous URL. No test submits a wait Job with the previous URL and checks that it is refused, which Done when asks for; that test is owed. No live use is planned: hangar-dev is not enforcing and `previousURL` is unset everywhere.
   - 2026-12-23: https://github.com/jfillman/apron/pull/418 (merged 6f92278) tests Apron's half: with `clearance.gate.previousURL` set the agent values carry `waitJob.previousURL`; once dropped, the old URL appears in no rendered file. It also fixed a render bug: the value was rendered only with grant expiry on, so without it the old-URL wait Job was refused. In Clearance, the admit-while-set path is tested against a real kube-apiserver (`test_admission.py`, CI job admission-policy); refuse-once-unset is added by https://github.com/jfillman/clearance/pull/557 in the next minor. SEC-8 moves to done when that ships.
+  - 2026-12-26: accepted as done. The refuse-once-unset test is https://github.com/jfillman/clearance/pull/559 (merged 2026-12-23, in Clearance 0.76.0); it runs against a real kube-apiserver and closed clearance#557, which is an issue, not a pull request as written above. The agent's exception scan accepts the previous URL since https://github.com/jfillman/clearance/pull/354.
 
 ### SEC-9 · Autopilot trusts a named CA for its Clearance URLs
 <!-- pkg status=done wave=H2 -->

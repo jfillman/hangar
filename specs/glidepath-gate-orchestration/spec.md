@@ -2,7 +2,7 @@
 title: Glidepath Gate Orchestration Build Specification
 program: Hangar · Glidepath release gates
 board: https://claude.ai/artifact/T2UG8MVL7uTmv6hX939R33
-updated: 2026-12-23
+updated: 2026-12-25
 ---
 
 Status: approved by James, 2026-12-14 20:49 PDT (A-40 a, Hangar Architect Board). Q1 answered: the platform App posts the gate check runs. Q2 answered with S-2, accepted by James 2026-12-14 21:35 PDT (A-44 a) and applied to GO-1 and GO-3. Run by the Hardening manager from its Strip Board (from 2026-12-14).
@@ -319,8 +319,13 @@ Build the orchestrated mode next to the fan-out mode, then switch the lab to it.
 - **Evidence.**
   - gitops-flight-api switched first. Release 1 cleared at tier 3 with two approvers; release 2
     (gitops-flight-api#80) cleared at tier 1 by policy with all 10 gates orchestrated (2026-12-19, Hardening manager).
-  - Not yet shown: the load burst and the single-gate retest, and the switch of the other apps that run on
-    hangar-dev (atc, backstage, baggage-api, boarding-api, checkin-api, gate-api, parachute, infra-skyport-auth,
+  - Retest shown on two releases of the portal, 2026-12-25 (gitops-backstage#379 and #382): one gate, itsm, had failed on
+    its own, and clearance-gate reported a failure because of it. The retest ran only itsm and, as on every gate run,
+    clearance-gate, and Clearance then cleared both releases. On #379 the gates ran in order with
+    clearance-gate last. On #382 the retest's `gates-` run took 2 min 38 s, against 9 min 13 s for the full run.
+  - Switched since: atc, backstage and baggage-api.
+  - Not yet shown: the load burst, and the switch of the other apps that run on hangar-dev (boarding-api, checkin-api,
+    gate-api, parachute, infra-skyport-auth,
     infra-skyport-broker). App gitops repositories with no tenant on hangar-dev are outside this package
     (scope ruled 2026-12-23 19:33 PDT, Hangar Architect Board M-136).
 
@@ -370,3 +375,4 @@ repository at a time.
 | D-2 | Open questions, Q1 | The platform App posts gate check runs; the ruleset binds to its id | PaC cannot start the child runs | Decided by James, 2026-12-14 (A-40 a) |
 | S-2 | GO-1 Build and Done when; GO-3 Build and Done when | (a) GO-1: a child's verdict is accepted only if the parent `gates-` run's `run-gates` pod registered that child first, through a new `POST /v1/apps/{app}/pipelineruns/{name}/children` (name and uid of the child, gate name). That call is held to the same rules as today's verdict call (w8 section 3): an audience-bound projected token, the pod-name and pod-uid claims, and the pod's labels naming `run-gates` of that `gates-` run. The verdict's gate name comes from the registration; PR, sha and repo come from the PaC labels on the parent. The ownerReference stays as a consistency check, never as the proof. New tests: a child with a correct ownerReference that was never registered is refused; a registered name recreated with another uid is refused. (b) GO-3: a ValidatingAdmissionPolicy `cicd-gate-children`, beside the existing `cicd-run-shape`, Deny from the start, for PipelineRuns created by `gate-orchestrator`: pipelineRef is the cluster resolver for a catalog gate Pipeline; exactly one controlling ownerReference, to a `gates-` PipelineRun in the same namespace; `taskRunTemplate.serviceAccountName` is `pipeline-runner`; no `glidepath.io/` annotations and no `pipelinesascode.tekton.dev/` labels. Done when gains a refused forged create. (c) GO-3: a second policy refuses `pipelinesascode.tekton.dev/` labels on a PipelineRun set by anyone but the PaC controller. This closes a gap that exists today: `pipeline-trigger`, which the cdevents broker can impersonate, may create PipelineRuns that no admission policy checks, and a run carrying PaC labels gets a verdict through today's comment-pr path. | Q2 review, 2026-12-14. Checked on hangar-dev: of the 10 accounts in an app's -cicd namespace only `pipeline-trigger` can create PipelineRuns there. The PipelineRun policies match the PaC controller (`cicd-run-*`), glidepath-api and Tower (`vpol-glidepath-api-*`, which already refuses PaC annotations) and the cloud deployer; none matches `pipeline-trigger`. | Accepted by James, 2026-12-14 (A-44 a); applied to GO-1 and GO-3 |
 | S-3 | GV-1 Done when | Load: the burst adds at most 50 "took too long" lines per ten minutes over the quiet baseline measured just before it, in place of a flat 50. Retest: the failed gate re-runs together with clearance-gate. | The lab's quiet baseline was 53 lines per ten minutes on 2026-12-23, so the flat bar could not be met at rest. clearance-gate re-evaluates on every gate run by design. | Accepted by James, 2026-12-23 (A-68 a); applied to GV-1 |
+| S-4 | GO-3 | Fewer short pods in the release run (7 pods for tasks of 0 to 6 s), and the release pull request opened only after the last tasks have ended. After ARGO-3 (Hangar Upkeep) and a new measurement. | The release run overlapped the gate run by 17 s, so both load the lab at once | Suggestion, 2026-12-25; not in this spec |
