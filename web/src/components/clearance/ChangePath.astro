@@ -1,6 +1,6 @@
 ---
 // The home page's one picture: changes from an agent, an engineer or a pipeline hold short at the gate, land
-// in production bound to what was cleared, and leave a witnessed record that goes out to the people who have
+// in production bound to what was cleared, and leave a record that goes out to the people who have
 // to believe it. Drawn as a cockpit panel (dark in both themes). Sized by its viewBox only: no container-unit
 // maths, which Safari resolves to zero inside transforms. Motion pauses under prefers-reduced-motion.
 const sources = [
@@ -11,13 +11,12 @@ const sources = [
 const recips = [
   { y: 300, k: 'AUDITOR', t: 'Verifies the sample, signs a receipt' },
   { y: 356, k: 'VENDOR-RISK REVIEWER', t: 'Opens one link, sees one word' },
-  { y: 412, k: 'INSURER', t: 'Reads the monthly statement' },
 ];
 // One lane per source: into the change, along the taxiway, hold at the gate, then on to production.
 const lanes = sources.map((s) => `M206 ${s.y + 28} C 236 ${s.y + 28}, 236 160, 268 160 H 584 C 640 160, 680 160, 740 160`);
 ---
-<div class="cockpit cpath" role="img" aria-label="Changes from an agent, an engineer and a pipeline hold short at the Clearance gate. Routine ones clear by policy, risky ones wait for named people. What lands in production matches the cleared digest. Every decision goes on a signed, witnessed record that an auditor, a vendor-risk reviewer and an insurer can each verify, and the auditor's acceptance receipt comes back onto the record.">
-  <div class="chrome"><span class="dots"><i></i><i></i><i></i></span><span class="crumb">skyport · <b>change path</b></span><span class="cp-live">LIVE</span></div>
+<div class="cockpit cpath" role="img" aria-label="Changes from an agent, an engineer and a pipeline hold short at the Clearance gate. Routine ones clear by policy, risky ones wait for named people. What lands in production matches the cleared digest. Every decision goes on a hash-chained record that an auditor and a vendor-risk reviewer can each verify, and the auditor's acceptance receipt comes back onto the record.">
+  <div class="chrome"><span class="dots"><i></i><i></i><i></i></span><span class="crumb">skyport · <b>change path</b></span><span class="cp-live">EXAMPLE</span></div>
   <div class="cpath-scroll">
     <svg viewBox="0 0 1100 470" aria-hidden="true">
       <defs>
@@ -69,7 +68,7 @@ const lanes = sources.map((s) => `M206 ${s.y + 28} C 236 ${s.y + 28}, 236 160, 2
         <rect width="328" height="124" rx="12" fill="#12161b" stroke="#5fae84" stroke-opacity="0.6"/>
         <text x="18" y="26" class="m" fill="#5fae84" font-size="10.5">PRODUCTION</text>
         <text x="18" y="50" fill="#e8e4dc" font-size="15">Argo CD sync · Terraform apply</text>
-        <text x="18" y="70" fill="#8d97a1" font-size="12">admitted only if the digest matches</text>
+        <text x="18" y="70" fill="#8d97a1" font-size="12">goes ahead only if the digest matches</text>
         <g transform="translate(18 86)">
           <rect width="292" height="26" rx="6" fill="#17291f"/>
           <path d="M10 13 l5 5 l9 -10" stroke="#5fae84" stroke-width="2.2" fill="none" stroke-linecap="round"/>
@@ -88,7 +87,7 @@ const lanes = sources.map((s) => `M206 ${s.y + 28} C 236 ${s.y + 28}, 236 160, 2
             <text x="8" y="10.5" class="m" fill={i === 3 ? '#bfe7cf' : '#8d97a1'} font-size="8.5">{['#48,229 · T0 · policy', '#48,230 · T3 · denied R014', '#48,231 · T1 · policy', '#48,232 · T3 · erin + priya'][i]}</text>
           </g>
         ))}
-        <text x="16" y="120" class="m" fill="#8d97a1" font-size="9">signed · hash-chained · witnessed</text>
+        <text x="16" y="120" class="m" fill="#8d97a1" font-size="9">hash-chained · signed checkpoints</text>
       </g>
 
       <!-- out to the people who have to believe it -->

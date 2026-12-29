@@ -22,25 +22,27 @@ const walkthrough: [number, string][] = [
 const tiers = [
   { t: 'T0', n: 'Routine', w: 'Docs, tests, dev and preview', who: 'Policy, at once', c: 'var(--clr)' },
   { t: 'T1', n: 'Standard', w: 'Image bumps with CI green, small diffs', who: 'Policy, if checks hold', c: 'var(--sky)' },
-  { t: 'T2', n: 'Sensitive', w: 'Config, replicas, network policy, flags', who: 'One owner', c: 'var(--accent)' },
-  { t: 'T3', n: 'Critical', w: 'Secrets, RBAC, IAM, migrations', who: 'Two people, one from outside the team. Never automatic', c: 'var(--bad)' },
+  { t: 'T2', n: 'Sensitive', w: 'Config, replicas, probes, services', who: 'One owner', c: 'var(--accent)' },
+  { t: 'T3', n: 'Critical', w: 'Secrets, RBAC, jobs, security settings', who: 'Two people, one from outside the team. Never automatic', c: 'var(--bad)' },
 ];
 
 const doors = [
-  { k: 'ARGO', b: 'Argo CD sync', s: 'A render-time plugin binds the tree; admission refuses anything without a matching grant.', st: 'built' },
-  { k: 'GH', b: 'GitHub deployments', s: "Clearance's GitHub App is a deployment protection rule and a check on every PR.", st: 'built' },
+  { k: 'ARGO', b: 'Argo CD sync', s: 'A render-time plugin binds the tree and holds the sync. With admission on, the API server also refuses an Argo CD write without a matching grant.', st: 'built' },
+  { k: 'GH', b: 'GitHub deployments', s: "Clearance's GitHub App is a deployment protection rule and a check on every PR. In private repositories the protection rule needs GitHub Enterprise.", st: 'built' },
   { k: 'TF', b: 'Terraform plans', s: 'Hold the saved plan in CI, prove it before apply. Or plug in as an HCP Terraform run task.', st: 'built' },
   { k: 'CI', b: 'Any CI', s: 'clearance register reports what a pipeline deploys, signed by its own OIDC token. GitHub Actions and GitLab.', st: 'built' },
-  { k: 'OBS', b: 'The side doors', s: 'Kubernetes audit and CloudTrail collectors catch what went around the gate and list it.', st: 'unverified' },
-  { k: 'OCP', b: 'OpenShift GitOps', s: 'Restricted-SCC charts, Routes and KServe model kinds. Built, waiting on its first live cluster.', st: 'unverified' },
+  { k: 'OBS', b: 'The side doors', s: 'Kubernetes audit and CloudTrail collectors catch what went around the gate and list it. Both have run in our own lab.', st: 'built' },
+  { k: 'OCP', b: 'OpenShift GitOps', s: 'Restricted-SCC charts, Routes and KServe model kinds. Run on OpenShift Local; a full cluster and a live KServe are still to come.', st: 'unverified' },
+  { k: 'AI', b: 'Agent actions', s: 'An AI gateway asks before a tool call or a model call, and gets allow or deny with a rule.', more: 'Standard AuthZEN requests and an Envoy adapter. Beta.', st: 'built' },
+  { k: 'OWN', b: 'Your own gates', s: 'clearance hold and clearance release put any command behind a clearance. A plugin SDK is in beta.' },
 ];
 
 const tour = [
   { id: 'clearances', label: 'Clearances', alt: 'Clearances: what is holding, what cleared by policy and by people, and the tier mix for the day', text: "What's holding, what cleared and who cleared it. Tiers 0 and 1 never wait for anyone." },
-  { id: 'detail', label: 'A held change', alt: 'A tier 3 change to a Secret on baggage-api holding for one approver from security, with the tree, policy and object it binds to', text: 'Why this tier, who proposed it, what it binds to, and who still has to clear it. The proposer can never be the approver.' },
+  { id: 'detail', label: 'A held change', alt: 'A tier 3 change to a Secret on baggage-api holding for one approver from security, with the tree, policy and object it binds to', text: 'Why this tier, who proposed it, what it binds to, and who still has to clear it. Nobody whom the change names as its author can clear it.' },
   { id: 'map', label: 'Coverage map', alt: 'The coverage map: deployment, sync and plan gates guarding a production cluster and an AWS account, with the observers watching them', text: 'Every gate, every protected target and every observer on one page, with what needs attention pulled to the front.' },
   { id: 'coverage', label: 'Coverage', alt: 'Coverage: feed health by day, and the changes that were seen but not cleared, each with its class and resolution', text: 'What Clearance saw and did not clear, and how healthy its feeds were. A scope with an unhealthy feed is never reported clean.' },
-  { id: 'evidence', label: 'Evidence', alt: 'Evidence: every decision as a record with its tier, rule and checkpoint state', text: 'One record per decision, each checkpointed into the witnessed log. Nothing on this page can edit them.' },
+  { id: 'evidence', label: 'Evidence', alt: 'Evidence: every decision as a record with its tier, rule and checkpoint state', text: 'One record per decision, each checkpointed into the log. Nothing on this page can edit them.' },
 ];
 ---
 <Layout title="How it works" description="The gate, the doors it guards, the record it writes and the people it goes to. Plus a walkthrough and a tour of the real Clearance web UI." page="how">
@@ -48,7 +50,7 @@ const tour = [
     <div class="clr-wrap">
       <p class="kicker">How it works</p>
       <h1 class="display">Every change holds short until it's <em>cleared</em>.</h1>
-      <p class="sub">Clearance decides and records. Your pipeline, Argo CD and the API server do the enforcing, so nothing gets rebuilt and nothing new sits in the hot path for routine changes.</p>
+      <p class="sub">Clearance decides and records. Your pipeline, Argo CD and the API server do the enforcing, so nothing gets rebuilt. If Clearance is down, a routine change it already cleared goes on, and everything else waits.</p>
     </div>
   </section>
 
@@ -70,18 +72,18 @@ const tour = [
     <div class="clr-wrap">
       <div class="sec-head" data-reveal>
         <p class="stop-n">02 · THE DOORS</p>
-        <h2 class="h2">One gate. Every way into <em>production</em>.</h2>
+        <h2 class="h2">One gate for the ways into <em>production</em> you connect.</h2>
         <p class="sub">A gate that covers app deploys and not infrastructure gives your GRC lead a coverage statement they can't forward. So the same tiers and the same record cover each path.</p>
       </div>
       <div class="doors" data-reveal>
         {doors.map((d) => (
-          <div class="door"><span class="dk">{d.k}</span><div><b>{d.b}</b><small>{d.s}</small><span class={`chip ${d.st === 'built' ? 'built' : 'draft'}`}>{d.st === 'built' ? 'Built' : 'Built, not live-verified'}</span></div></div>
+          <div class="door"><span class="dk">{d.k}</span><div><b>{d.b}</b><small>{d.s}</small>{d.more && <small>{d.more}</small>}{d.st && <span class={`chip ${d.st === 'built' ? 'built' : 'draft'}`}>{d.st === 'built' ? 'Built' : 'Built, not live-verified'}</span>}</div></div>
         ))}
       </div>
       <div class="feature mt-3" data-reveal>
         <div>
           <h3 class="h2" style="font-size:clamp(1.6rem,2vw + 0.6rem,2.2rem)">Clear it where the team <em>already is</em>.</h3>
-          <p class="sub">Tier 2 clears with one tap in Slack, or in the web UI. Tier 3 and break-glass stay out of chat and need a step-up sign-in. Every approval resolves to a person at your identity provider.</p>
+          <p class="sub">Tier 2 clears with one tap in Slack, or in the web UI. Tier 3 and break-glass stay out of chat, and you can require a recent sign-in for them. Every approval resolves to a person at your identity provider.</p>
         </div>
         <ChatApproval />
       </div>
@@ -93,7 +95,7 @@ const tour = [
       <div class="sec-head" data-reveal>
         <p class="stop-n">03 · THE RECORD</p>
         <h2 class="h2">Every field says whether it was <em>verified</em> or only claimed.</h2>
-        <p class="sub">Records stay on your storage. The witnessed log holds only their hashes, so even the operator can't rewrite history unseen.</p>
+        <p class="sub">Records stay on your storage. The log holds only their hashes. With a witness that the operator doesn't run, history can't be rewritten unseen.</p>
       </div>
       <RecordLayers />
     </div>
@@ -104,7 +106,7 @@ const tour = [
       <div class="sec-head" data-reveal>
         <p class="stop-n">04 · THE RECEIPT</p>
         <h2 class="h2">The packet goes out. The <em>acceptance</em> comes back.</h2>
-        <p class="sub">A date range becomes a packet: changes, approvals, exceptions and a coverage statement, mapped to SOC 2 change management. An auditor samples it and verifies it offline. Their signed acceptance lands on the record, and a vendor-risk reviewer can check the whole thing from one link.</p>
+        <p class="sub">A date range becomes a packet: changes, approvals, exceptions and a coverage statement, mapped to SOC 2 change management. An auditor samples it and verifies it offline. Their signed acceptance lands on the record. A signed statement for vendor-risk reviewers is built; its public page is not open yet.</p>
       </div>
       <Clearinghouse />
       <div class="feature mt-3" data-reveal>
