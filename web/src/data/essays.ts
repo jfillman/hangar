@@ -3,6 +3,13 @@ export type Essay = { slug: string; title: string; dek: string; date: string; mi
 
 export const essays: Essay[] = [
   {
+    slug: 'how-clearance-began',
+    title: 'How Clearance began',
+    dek: "I didn't set out to build Clearance. This is how it happened, with the gateway that ended up in the wrong product, the record I nearly built twice, and what's still unproven.",
+    date: '2026-12-29',
+    minutes: 12,
+  },
+  {
     slug: 'evidence',
     title: 'Evidence the platform can stand behind',
     dek: "Two CNCF posts argue that an AI agent's limits belong in the platform, and they're honest about where their demo stops: the approver is an app, not a person, a trace isn't an audit record, and nothing catches a gap. A reply from building Clearance around those three problems: an approver recorded as a person, a hash chain with a witness outside it, a record of the silences, and the riskiest actions waiting for their evidence. With what I haven't solved.",

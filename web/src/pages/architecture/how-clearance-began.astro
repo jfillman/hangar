@@ -1,0 +1,313 @@
+---
+import Base from '../../layouts/Base.astro';
+import { essays } from '../../data/essays';
+import { u } from '../../lib/url';
+
+const essay = essays.find((e) => e.slug === 'how-clearance-began')!;
+---
+<Base title={essay.title} description={essay.dek} section="architecture">
+  <div class="wrap">
+    <article class="essay">
+      <header class="hero">
+        <p class="eyebrow"><a href={u('architecture/')}>Architecture</a> · {essay.minutes} min read</p>
+        <h1>How Clearance <em>began</em></h1>
+        <p class="lede">{essay.dek}</p>
+      </header>
+
+      <div class="prose">
+        <p>
+          Who let this change into production, and can you prove it?
+        </p>
+        <p>
+          I've spent the last few months building something that tries to answer that. It's called Clearance. It
+          decides whether a change may go ahead, either by written rules or by asking a named person, and it keeps a
+          record of the decision that somebody else can check. I didn't start with the question, though. I started
+          with signed container images on one side and AI agents on the other, and it took me most of the autumn to
+          see that I was building towards the same thing from both ends.
+        </p>
+        <p>
+          This is how that happened, wrong turns included. I went back through the commits, the decision logs and my
+          own messages to get the dates and the order right.
+        </p>
+
+        <h2>Two goals</h2>
+        <p>
+          This summer I sat down and gave myself two goals: build my dream internal developer platform, and do it
+          with AI so I could learn the tool. The platform became Hangar, and I've told
+          <a href={u('notes/origin/')}>that story</a> already. Clearance was born out of the same two goals, and a
+          product wasn't one of them.
+        </p>
+        <p>
+          It helps to know where I come from. I've been on the Ops side of things for most of my career, and that's
+          where my instincts are sharpest. I'm not a software engineer. What I've been concerned with all that time
+          is getting code to production: what's in it, how it gets there, and who said it could go. So when people
+          started talking about AI agents pushing code to production, that was an easy leap for me. It's the same
+          road with a new kind of driver.
+        </p>
+
+        <h2>The evidence road</h2>
+        <p>
+          The first half of the story is supply chain security, which I'd been immersed in for a while.
+        </p>
+        <p>
+          The idea at the centre of it is the attestation: a signed statement about a piece of software that anyone
+          with the right key or certificate can check. An image was built from this commit, by this pipeline. It was
+          scanned, and here's what the scan found. You don't have to trust the person telling you, because you can
+          verify the signature yourself.
+        </p>
+        <p>
+          Hangar has signed its images and their build provenance since August 4, using a self-hosted setup of the
+          open source Sigstore tools. Security scans and SBOMs, the lists of what's inside an image, came next, and
+          the pipeline checks them. That's all fairly standard practice by now. If you've worked on supply chain
+          security, you've probably built some version of it.
+        </p>
+        <p>
+          Then in October I added one that was a little less standard. Test runs got their own attestation, so that
+          a release could carry signed proof of which tests it had passed. After that came one for promotion, the
+          moment an image is copied into the production registry. Late on October 26 I decided that production
+          should refuse any image that didn't have it.
+        </p>
+        <p>
+          It was the test attestation that got me thinking. If I could sign a statement about a build, and then one
+          about a test run, why stop there? A deployment is a thing that happened too. Somebody asked for it,
+          somebody or something agreed to it, and it either worked or it didn't. Using the same tools to sign a
+          statement about a deployment seemed like a natural extension.
+        </p>
+        <p>
+          None of this had anything to do with AI. It was an Ops person following a pattern one step further along
+          the road to production.
+        </p>
+
+        <h2>The agent road</h2>
+        <p>
+          The other half started with a job posting.
+        </p>
+        <p>
+          I was reading one in late September, and some of what the role asked for got me thinking about AI
+          workloads, and about what it would take for a platform to run them safely. It became the push to add a new
+          product to Hangar, called Autopilot, for running AI agents with firm limits on what they can do. I'm sure
+          the contents of that posting seeded some of Clearance's ideas as well.
+        </p>
+        <p>
+          My goal on the AI side was always to build an AI gateway, a single place that starts and manages agent
+          workloads. Once you have one of those, you have an obvious question. An agent asks to do something: open a
+          pull request, read a log, restart a service. Who decides whether it may?
+        </p>
+        <p>
+          On September 26, that decision got its own piece of the design. Every tool call an agent made would be
+          judged before it ran, and the answer would be written down. Claude suggested calling it Clearance, as part
+          of the aviation theme that runs through Hangar. I've loved that theme and its look since the beginning,
+          and this name fit without any explaining. A pilot asks for clearance, gets a yes or a no, and the exchange
+          is on the record.
+        </p>
+        <p>
+          A surprising amount of today's product was there on the first day. It had 19 rules. Limits could only ever
+          get tighter, never looser. And every decision went into a log where each entry carries a hash of the one
+          before it, so that a quiet edit to the past shows up.
+        </p>
+        <p>
+          The rules were written in CEL, the Common Expression Language. It's a small language for writing
+          conditions that come out true or false, and Kubernetes uses it for some of its own policies. The first
+          version of the policy file explains the choice better than I can, and I should say that this is Claude's
+          comment in the code:
+        </p>
+        <blockquote>
+          <p>
+            CEL is already the isolation boundary elsewhere in Hangar (Tekton Triggers filters), so this adds no new
+            engine. Rules are data: each has a stable id that goes back to the agent with a fix hint, which is what
+            lets an agent retry against a deterministic gate instead of guessing.
+          </p>
+        </blockquote>
+        <p>
+          Facts go in, the first rule that matches decides, and any error counts as a no. There's no model in the
+          decision. I like that a lot. If you're going to put a gate in front of an AI, I think the gate should be
+          the most boring part of the system.
+        </p>
+
+        <h2>Finding the boundary</h2>
+        <p>
+          Here's the first wrong turn.
+        </p>
+        <p>
+          I knew the AI gateway wasn't supposed to do everything. What I didn't know at first was where the boundary
+          was. The decision log shows how unsure we were on day one. One entry calls Clearance a standalone
+          component. Another, a few lines down, puts it in Autopilot's repository "as a package inside it". Both
+          were marked as decided.
+        </p>
+        <p>
+          As Autopilot's list of features grew, Clearance's purpose started to become clearer to me. By October 27
+          there was a written brief that treated it as something of its own, and that night I was calling it an
+          independent product. The next day I agreed that it should have its own repository, which was created just
+          after midnight.
+        </p>
+        <p>
+          But when the code moved, the gateway moved with it. The split I'd accepted sent the sessions, the policy
+          and the whole front door that agents connect to into the new repository. On paper, Clearance was now an AI
+          gateway with a good memory.
+        </p>
+        <p>
+          I think I'd assumed from the beginning that these would be two different services. I just hadn't said it
+          clearly enough, and I'd signed off on a split that said something else. On November 2, reading the
+          specification, I finally wrote it down:
+        </p>
+        <blockquote>
+          <p>
+            it was my understanding that clearance is not to be an ai agent gateway but instead its in its path.
+          </p>
+        </blockquote>
+        <p>
+          It's not my finest sentence, but it did the job. The gateway went back to Autopilot, and its code followed
+          the next day. Clearance kept two responsibilities: decide, and record. An agent gateway asks it a question
+          and gets an answer, and Clearance doesn't need to know much about what's asking. That same night the
+          decision engine was rewritten in Go, with a fixed set of cases that the old version and the new one had to
+          answer identically.
+        </p>
+        <p>
+          Looking back, this is when the product got its shape, and it got it by losing something. A gateway is one
+          way for a change to arrive. If Clearance is only in the path, then other things can stand in that same
+          path and ask the same question.
+        </p>
+
+        <h2>Where the roads meet</h2>
+        <p>
+          An AI agent calling a tool is only one way to change something in production. The more common way is an
+          ordinary deployment, so that was the next place to ask the question.
+        </p>
+        <p>
+          Hangar deploys with Argo CD, a tool that keeps a Kubernetes cluster matching what's written in a Git
+          repository. When the repository changes, Argo CD syncs the cluster to it. The brief called that sync "the
+          choke point every change passes before it lands". So that's where the deployment gate went.
+        </p>
+        <p>
+          The design is easy to describe, even if it wasn't easy to settle. A plugin renders the exact manifests
+          that Argo CD is about to apply, and takes a hash of the result. The approval is tied to that hash. If what
+          would be applied is different afterwards, even by one setting, the approval isn't meant to fit it, and the
+          sync holds. That's the aim: what deploys is what was cleared.
+        </p>
+        <p>
+          It doesn't matter to that gate who wrote the change. It could be me, a colleague or an agent. Small,
+          low-risk changes are cleared by policy, and the bigger ones wait for a named person. The question my agent
+          road had been asking, may this go ahead, turned out to work just as well for every other change on its way
+          to production.
+        </p>
+        <p>
+          And that's when I ran into the second wrong turn.
+        </p>
+        <p>
+          Back in September, Tower, Hangar's release console, had been given a record of every production release:
+          what changed, who approved it, what the evidence was, and how it went. I was fond enough of it to write
+          <a href={u('architecture/release-record/')}>a whole essay</a> about it. Meanwhile, by November 1,
+          Clearance had a design for a change attestation, signed after a deployment, that says what reached
+          production, who cleared it and what happened.
+        </p>
+        <p>
+          Read those two descriptions again. It took me until the afternoon of November 3:
+        </p>
+        <blockquote>
+          <p>
+            it just occurred to me that the release record that you manage in tower and commit as yaml to your
+            gitops repo very much resembles the deployment attestation that clearance creates.
+          </p>
+        </blockquote>
+        <p>
+          I'd come at the same idea twice, from two directions, and I was about to have two records of one event.
+          Anyone who has worked with two sources of truth knows how that ends. One day they disagree, and then you
+          don't have any. About twenty minutes later I'd decided which one was the authority. It's Clearance's, and
+          Hangar's release record points to it. Tower still tells the human story of a release, with the notes and
+          the names and how it turned out. It's no longer the thing you'd use to prove it.
+        </p>
+        <p>
+          I'd love to say that I planned it, that the signed evidence and the limits on agents were always going to
+          meet at the same gate. The dates say otherwise. The evidence road led me to the deployment attestation,
+          the agent road led me to the decision, and I noticed how close they were when I was already standing at
+          the crossing.
+        </p>
+
+        <h2>Who built it</h2>
+        <p>
+          Claude wrote all the code. I've been the senior architect.
+        </p>
+        <p>
+          For a security product, you should want to know what that means in practice, so here's how I work. Every
+          decision about the product, its boundaries and its security comes to me. The work runs on written
+          specifications, and nothing gets built from one until I've signed it off. I merge every change and tag
+          every release. It wasn't always that way, but it's the rule now. I challenge the AI at every step, and
+          I'll often pit one model against another to hash out an idea and see which parts survive. I also ended up
+          inventing new document standards, because my agents and I needed a better way to pass knowledge between us
+          than a long chat. I've described that setup in <a href={u('architecture/crew-not-copilot/')}>A crew, not a
+          copilot</a>.
+        </p>
+        <p>
+          That process has caught a number of issues. The gateway is the one I can point to in the record: I'd
+          agreed to the wrong split, and it was reading the specification that showed me. I can't give you a neat
+          list of the others.
+        </p>
+        <p>
+          There's a limit to it that I should name. I can judge whether a design makes sense, whether a gate belongs
+          where it is, and whether something behaves the way the spec says it should. I'm not reading Go the way a
+          career Go developer would. So the project leans on things that don't depend on my eye: tests, those fixed
+          cases that two versions had to agree on, and running it for real in my own lab. The core has also been
+          open source, under Apache 2.0, since November 12, so better eyes than mine are welcome to look. And since
+          the end of November there's been a rule that nothing in Clearance may need Hangar in order to work. Hangar
+          is just its first consumer.
+        </p>
+
+        <h2>What I don't know yet</h2>
+        <p>
+          No customer runs Clearance in production. It runs in my lab, on my platform, in front of my own changes.
+        </p>
+        <p>
+          As of version 0.80.0, at the end of December 2026, 69 features are released. 30 have run live against the
+          real system they talk to, another 17 have partly, and 22 have no live run on record. Those 22 have been
+          built and released, and I'm not going to call them proven.
+        </p>
+        <p>
+          There are other gaps, and some of them go right to the question at the top. No auditor has been handed a
+          packet of its evidence yet, so I don't know what one would say. The record is tamper-evident, and it's
+          designed so that a witness, somebody other than the operator, can countersign it. So far, every witness is
+          one I run myself. And the check that stops Argo CD from writing something that wasn't cleared is off until
+          an install turns it on, and it covers Argo CD, not a person with their own access to the cluster.
+          Clearance has other parts that look for changes that went around the gate, but looking for them is not the
+          same as stopping them.
+        </p>
+        <p>
+          As for where it goes from here, like every other tech guy, I've always hoped I might find an idea that
+          could turn into a startup. When Clearance started to take shape, I began to wonder if this was one,
+          because it spoke to something people working in AI keep raising: how do you manage these workloads safely
+          as you give them more access and permission? I'm certain that smarter people than me are working on the
+          same problem. And the thought of being a founder and CEO scares the hell out of me. So for now I wonder,
+          and I keep building.
+        </p>
+
+        <h2>Back to the question</h2>
+        <p>
+          Who let this change into production, and can you prove it?
+        </p>
+        <p>
+          For a change that goes through the gate in my own lab, I can now show you who or what cleared it, exactly
+          what they cleared and, nearly always, what happened next. You can check the signatures and the chain
+          yourself. What I can't give you yet is a witness that isn't mine.
+        </p>
+        <p>
+          For everybody else's production, I don't know yet. But I know how I got to the question. I wanted a
+          platform of my own, I wanted to learn a new tool, and I'd spent most of a career watching changes go out
+          the door. I suspect a lot of Ops people have been asking it for years. The agents just made it harder to
+          put off.
+        </p>
+        <p class="sign">James</p>
+        <p class="more"><a href={u('architecture/')}>← All architecture essays</a></p>
+      </div>
+    </article>
+  </div>
+</Base>
+<style>
+  .essay .hero .eyebrow a { color: inherit; }
+  .essay .hero h1 { max-width: 22ch; }
+  .prose h2 { margin-top: 3rem; }
+  .prose blockquote {
+    margin: 1.6rem 0; padding: 0.2rem 0 0.2rem 1.2rem; border-left: 3px solid var(--accent); color: var(--muted);
+  }
+  .prose blockquote p { margin-top: 0; }
+  .sign { font-family: var(--font-serif); font-size: 1.4rem; margin-top: 2rem; }
+  .more { margin-top: 2rem; }
+</style>
