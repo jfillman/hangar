@@ -10,7 +10,7 @@ const sources = [
 ];
 const recips = [
   { y: 300, k: 'AUDITOR', t: 'Verifies the sample, signs a receipt' },
-  { y: 356, k: 'VENDOR-RISK REVIEWER', t: 'Opens one link, sees one word' },
+  { y: 356, k: 'VENDOR-RISK REVIEWER', t: 'Checks a signed statement' },
 ];
 // One lane per source: into the change, along the taxiway, hold at the gate, then on to production.
 const lanes = sources.map((s) => `M206 ${s.y + 28} C 236 ${s.y + 28}, 236 160, 268 160 H 584 C 640 160, 680 160, 740 160`);

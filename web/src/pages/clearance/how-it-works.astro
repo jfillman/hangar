@@ -29,8 +29,8 @@ const tiers = [
 const doors = [
   { k: 'ARGO', b: 'Argo CD sync', s: 'A render-time plugin binds the tree and holds the sync. With admission on, the API server also refuses an Argo CD write without a matching grant.', st: 'built' },
   { k: 'GH', b: 'GitHub deployments', s: "Clearance's GitHub App is a deployment protection rule and a check on every PR. In private repositories the protection rule needs GitHub Enterprise.", st: 'built' },
-  { k: 'TF', b: 'Terraform plans', s: 'Hold the saved plan in CI, prove it before apply. Or plug in as an HCP Terraform run task.', st: 'built' },
-  { k: 'CI', b: 'Any CI', s: 'clearance register reports what a pipeline deploys, signed by its own OIDC token. GitHub Actions and GitLab.', st: 'built' },
+  { k: 'TF', b: 'Terraform plans', s: 'Hold the saved plan in CI, prove it before apply. An HCP Terraform run task is built too, not live-verified.', st: 'built' },
+  { k: 'CI', b: 'Any CI', s: 'clearance register reports what a pipeline deploys, signed by its own OIDC token. GitHub Actions has run live. GitLab is built, not live-verified.', st: 'built' },
   { k: 'OBS', b: 'The side doors', s: 'Kubernetes audit and CloudTrail collectors catch what went around the gate and list it. Both have run in our own lab.', st: 'built' },
   { k: 'OCP', b: 'OpenShift GitOps', s: 'Restricted-SCC charts, Routes and KServe model kinds. Run on OpenShift Local; a full cluster and a live KServe are still to come.', st: 'unverified' },
   { k: 'AI', b: 'Agent actions', s: 'An AI gateway asks before a tool call or a model call, and gets allow or deny with a rule.', more: 'Standard AuthZEN requests and an Envoy adapter. Beta.', st: 'built' },
@@ -50,7 +50,7 @@ const tour = [
     <div class="clr-wrap">
       <p class="kicker">How it works</p>
       <h1 class="display">Every change holds short until it's <em>cleared</em>.</h1>
-      <p class="sub">Clearance decides and records. Your pipeline, Argo CD and the API server do the enforcing, so nothing gets rebuilt. If Clearance is down, a routine change it already cleared goes on, and everything else waits.</p>
+      <p class="sub">Clearance decides and records. Your pipeline, Argo CD and the API server do the enforcing, so nothing gets rebuilt. If Clearance can't be reached, nothing new is cleared. Argo CD can go on for up to 24 hours with a low-risk change that was already cleared; the command-line gate holds everything.</p>
     </div>
   </section>
 
@@ -113,7 +113,7 @@ const tour = [
         <Verify />
         <div>
           <h3 class="h2" style="font-size:clamp(1.6rem,2vw + 0.6rem,2.2rem)">Check the record without taking <em>our word</em> for it.</h3>
-          <p class="sub">The verifier is open source, needs no account and no network, and names the altered line if there is one. A packet with no witnessed checkpoint never passes.</p>
+          <p class="sub">The verifier is open source, needs no account and no network, and names the altered line if there is one. If a packet has no witnessed checkpoint, the verifier says so and does not call it fully verified.</p>
         </div>
       </div>
     </div>
