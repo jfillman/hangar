@@ -7,12 +7,12 @@ import MarkAnatomy from '../../components/clearance/MarkAnatomy.astro';
 import { u } from '../../lib/url';
 const c = (p = '') => u(`clearance/${p}`);
 ---
-<Layout title="Clearance" description="Clearance holds every production change until your policy or a named person clears it, binds the clearance to exactly what deploys, and keeps a record anyone can verify.">
+<Layout title="Clearance" description="Clearance holds the production changes you put behind it until your policy or a named person clears them, binds the clearance to exactly what deploys, and keeps a record anyone can verify.">
   <section class="hero-c">
     <div class="clr-wrap">
       <a class="pill" href={c('pilot/')}><span class="tag">Open source</span>Core, gate and verifier on GitHub. Pilots open now <span aria-hidden="true">→</span></a>
       <h1 class="display">Let the agents ship. <em>Clear</em> every change.</h1>
-      <p class="sub">Change assurance for AI-enabled engineering. Every change to production holds short until your own policy, or a named person, clears it. What lands is bound to what was cleared, and the record proves it to people who don't have to trust you.</p>
+      <p class="sub">Change assurance for AI-enabled engineering. Every production change you put behind the gate, from Argo CD or Terraform, holds short until your own policy, or a named person, clears it. What lands is bound to what was cleared, and the record proves it to people who don't have to trust you.</p>
       <div class="hero-actions">
         <a class="btn btn-solid" href={c('pilot/#contact')}>Request a pilot <span class="arr">→</span></a>
         <a class="btn btn-ghost" href={c('how-it-works/')}>How it works</a>
@@ -31,7 +31,7 @@ const c = (p = '') => u(`clearance/${p}`);
         <div class="proof">
           <span class="ic"><svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="3" width="14" height="14" rx="3"/><path d="M6.5 10.2l2.4 2.4 4.6-5"/></svg></span>
           <h3>Bound to the change</h3>
-          <p>A clearance names the rendered manifests or the saved plan. Change one object after approval and nothing admits it.</p>
+          <p>A clearance names the rendered manifests or the saved plan. Change one object after approval and it is a new change, decided again.</p>
         </div>
         <div class="proof">
           <span class="ic"><svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="10" cy="10" r="7"/><path d="M10 6v4.5M10 13.5v.1"/></svg></span>
@@ -41,9 +41,10 @@ const c = (p = '') => u(`clearance/${p}`);
         <div class="proof">
           <span class="ic"><svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M10 2.5l6 2.5v4.5c0 4-2.6 6.6-6 8-3.4-1.4-6-4-6-8V5z"/><path d="M7.2 10l2 2 3.6-4"/></svg></span>
           <h3>Verify without us</h3>
-          <p>Records are signed and countersigned by witnesses we don't run. <code>clearance verify</code> is open source and works offline.</p>
+          <p>Records are chained by hash. With the ledger on, signed checkpoints cover them, and a witness you choose can countersign. <code>clearance verify</code> is open source and works offline.</p>
         </div>
       </div>
+      <p class="note center mt-2" style="text-align:center">AI agents too: a gateway asks Clearance before a tool call or a model call, and gets allow or deny with a rule.</p>
     </div>
   </section>
 
@@ -52,7 +53,7 @@ const c = (p = '') => u(`clearance/${p}`);
       <div class="sec-head" data-reveal>
         <p class="kicker">The product, as it ships</p>
         <h2 class="h2">One screen for what's <em>holding</em>, cleared and seen.</h2>
-        <p class="sub">The web UI runs on its own or inside Backstage. Routine changes clear by policy in under a second; the two that need people are at the top.</p>
+        <p class="sub">The web UI runs on its own. We also run it inside our own Backstage; that plugin isn't published yet. Routine changes clear by policy in under a second; the two that need people are at the top.</p>
       </div>
       <div data-reveal><UiShot name="clearances" alt="The Clearances page of the Clearance web UI: a healthy scope, two changes holding for people, 21 cleared by policy, and the tier key from routine to critical" /></div>
       <p class="note center mt-2" style="text-align:center"><a href={c('how-it-works/#tour')}>Take the full tour →</a></p>
@@ -66,7 +67,7 @@ const c = (p = '') => u(`clearance/${p}`);
         <h2 class="h2">Each gets the thing they <em>actually</em> wanted.</h2>
       </div>
       <div class="people" data-reveal>
-        <div><span class="who">VP Engineering</span><q>Let the agents ship. Pass the audit anyway.</q></div>
+        <div><span class="who">VP Engineering</span><q>Let the agents ship. Keep change control provable.</q></div>
         <div><span class="who">Platform lead</span><q>A gate that fits our GitOps, not a platform to migrate to.</q></div>
         <div><span class="who">GRC lead</span><q>Evidence I can forward without rework.</q></div>
         <div><span class="who">Auditor</span><q>A record I can check without taking anyone's word.</q></div>

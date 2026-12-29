@@ -2,10 +2,10 @@
 // Why anyone pays: the clearinghouse between the people who make changes and the people who have to believe them.
 // Hover a party to pause the loop and light its caption.
 const caps = [
-  { n: '01', key: 'subscriber', title: 'Submit.', cap: 'Your packet reaches your auditor in the shape they already accept.' },
+  { n: '01', key: 'subscriber', title: 'Submit.', cap: 'Your packet reaches your auditor in a shape made for sampling.' },
   { n: '02', key: 'auditor', title: 'Verify.', cap: 'They run the open tool and their own witness. Not our word.' },
   { n: '03', key: 'clearance', title: 'Accept.', cap: 'Their acceptance is signed into the ledger as a record of its own.' },
-  { n: '04', key: 'customers', title: 'Reuse.', cap: 'That receipt is what you show your next customer\'s vendor-risk team.' },
+  { n: '04', key: 'customers', title: 'Reuse.', cap: 'With your auditor\'s consent, a receipt can go to your next customer.' },
 ];
 ---
 <figure class="cockpit cl-visual cl-house" data-cl-link>
@@ -21,11 +21,11 @@ const caps = [
   </div>
   <div class="cl-scene">
   <div class="cl-map">
-    <div class="cl-node cl-n-sub" data-layer="subscriber"><span class="cl-nlabel" style="color:var(--cp-green)">SUBSCRIBER</span><strong>Platform and GRC team</strong><span class="cl-nnote">pays for the record store, the witnesses and the providers</span></div>
-    <div class="cl-node cl-n-cust" data-layer="customers"><span class="cl-nlabel" style="color:var(--cp-ink)">THEIR CUSTOMERS</span><strong>Vendor-risk reviewers</strong><span class="cl-nnote">read the trust page; verify the receipt themselves</span></div>
+    <div class="cl-node cl-n-sub" data-layer="subscriber"><span class="cl-nlabel" style="color:var(--cp-green)">SUBSCRIBER</span><strong>Platform and GRC team</strong><span class="cl-nnote">pays for the hosted recorder and the retention</span></div>
+    <div class="cl-node cl-n-cust" data-layer="customers"><span class="cl-nlabel" style="color:var(--cp-ink)">THEIR CUSTOMERS</span><strong>Vendor-risk reviewers</strong><span class="cl-nnote">read the statement; verify the receipt themselves</span></div>
     <div class="cl-node cl-n-clr" data-layer="clearance"><span class="cl-nlabel" style="color:var(--cp-green)">CLEARANCE</span><strong>Ledger and providers</strong><span class="cl-nnote">delivers, records, never judges</span></div>
     <div class="cl-node cl-n-aud" data-layer="auditor"><span class="cl-nlabel" style="color:var(--cp-sky)">AUDIT FIRM</span><strong>Verifier and witness</strong><span class="cl-nnote">free tooling; signs an acceptance receipt</span></div>
-    <div class="cl-node cl-n-hub" data-layer="auditor"><span class="cl-nlabel" style="color:var(--cp-sky)">GRC HUB</span><strong>Vanta · Drata</strong><span class="cl-nnote">where the auditors already live; first provider</span></div>
+    <div class="cl-node cl-n-hub" data-layer="auditor"><span class="cl-nlabel" style="color:var(--cp-sky)">GRC HUB</span><strong>Vanta</strong><span class="cl-nnote">where the auditors already live; built, not live-verified</span></div>
     <svg class="cl-lines" aria-hidden="true" viewBox="0 0 790 500" preserveAspectRatio="none">
       <defs><marker id="cl-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="var(--cp-line-2)"/></marker></defs>
       <g fill="none" stroke="var(--cp-line-2)" stroke-width="1.25" marker-end="url(#cl-arrow)">
@@ -34,10 +34,10 @@ const caps = [
       <text x="236" y="232">packet</text><text x="500" y="232">submit</text><text x="500" y="306">accept</text><text x="236" y="306">receipt</text>
     </svg>
     <div class="cl-pkt" aria-hidden="true">packet Q4-2026<br />checkpoint 48,213</div>
-    <div class="cl-rcpt" aria-hidden="true">receipt · accepted<br /><span style="color:#2e8b57">2026 Type II · signed</span></div>
-    <div class="cl-trust" aria-hidden="true">trust page<br />verified change control</div>
+    <div class="cl-rcpt" aria-hidden="true">receipt · accepted<br /><span style="color:#2e8b57">signed by the auditor</span></div>
+    <div class="cl-trust" aria-hidden="true">statement<br />signed, checkable</div>
   </div>
-  <p class="cl-foot">Subscriber pays. Auditor side free. Nobody has to trust Clearance: every party verifies the same log.</p>
+  <p class="cl-foot">Subscriber pays. Auditor side free. Nobody has to take our word: the verifier is open source.</p>
   </div>
 </figure>
 

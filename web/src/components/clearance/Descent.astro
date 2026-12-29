@@ -2,10 +2,10 @@
 // The workflow: a change descends through four gates (bind, hold, admit, record).
 // Each gate lights as the change passes; hovering a gate pauses the descent and lights its caption.
 const gates = [
-  { n: '01', key: 'bind', label: 'BIND · REPO-SERVER PLUGIN', value: 'tree sha256:e71d…8d1 · grant stamped on 2 objects', title: 'Bind.', cap: 'The plugin hashes the rendered tree at render. No clearance, no manifests; no sync flag skips it.' },
-  { n: '02', key: 'hold', label: 'HOLD · PRESYNC HOOK', value: 'tier 2 · awaiting m.chen · cleared 14:02:11Z', title: 'Hold.', cap: 'Tiers 2 and 3 wait for a named human, visible in Argo\'s own UI. Never the proposer.' },
+  { n: '01', key: 'bind', label: 'BIND · REPO-SERVER PLUGIN', value: 'tree sha256:e71d…8d1 · grant stamped on 2 objects', title: 'Bind.', cap: 'The plugin hashes the rendered tree and holds the sync. A denied change renders nothing.' },
+  { n: '02', key: 'hold', label: 'HOLD · PRESYNC HOOK', value: 'tier 2 · awaiting m.chen · cleared 14:02:11Z', title: 'Hold.', cap: 'Tiers 2 and 3 wait for a named human, visible in Argo\'s own UI. Never someone the change names as its author.' },
   { n: '03', key: 'admit', label: 'ADMIT · API SERVER', value: 'grant clr_01JB2K7 · ConfigMap/baggage-api · hash matches', title: 'Admit.', cap: 'Admission checks each object against the grant. A force-push has no grant.' },
-  { n: '04', key: 'record', label: 'RECORD · LEDGER', value: '#48,213 signed · checkpoint 48,213 · 2 witnesses', title: 'Record.', cap: 'Signed, hashed into a witnessed log. Your auditor verifies without asking us.' },
+  { n: '04', key: 'record', label: 'RECORD · LEDGER', value: '#48,213 · checkpoint 48,213 · signed', title: 'Record.', cap: 'Chained by hash, and covered by a signed checkpoint. Your auditor verifies without asking us.' },
 ];
 ---
 <figure class="cockpit cl-visual cl-descent" data-cl-link>

@@ -2,11 +2,11 @@
 import Layout from '../../layouts/Clearance.astro';
 import Closer from '../../components/clearance/Closer.astro';
 
-// Measured on Dec 5 and 6, 2026 from the clearance, clearance-ui and clearance-cloud repositories.
+// Checked on Dec 29, 2026 against release 0.80.0.
 const state = [
-  { k: 'Built', c: 'var(--clr)', items: ['Decision service and deployment gate, tiers 0 to 3', 'Argo CD binding and admission', 'GitHub App: checks and deployment protection', 'Terraform hold and release in CI', 'clearance register for any CI', 'Hash-chained record and witnessed ledger', 'Evidence packet, SOC 2 mapped', 'Offline verifier', 'Auditor sampling and acceptance receipts', 'Verification statement and its one-word page', 'Slack approvals', 'Web UI, standalone and in Backstage'] },
-  { k: 'Built, not live-verified', c: 'var(--accent)', items: ['HCP Terraform run task', 'Kubernetes audit and CloudTrail collectors', 'Evidence push to a GRC hub', 'OpenShift and KServe support'] },
-  { k: 'In build or proposed', c: 'var(--sky)', items: ['Clearance Cloud: hosted recorder and portal', 'A published consumer contract', 'Gate plugin SDK', 'Insurer statements and benchmarks'] },
+  { k: 'Built', c: 'var(--clr)', items: ['Decision service and deployment gate, tiers 0 to 3', 'Argo CD binding and admission', 'Record-only mode', 'GitHub App: checks and deployment protection', 'Terraform hold and release in CI', 'clearance register for GitHub Actions', 'Slack approvals', 'Hash-chained record, with an optional ledger', 'Evidence packet, SOC 2 mapped', 'Offline verifier', 'Kubernetes audit and CloudTrail collectors', 'A published consumer contract', 'Web UI'] },
+  { k: 'Built, not live-verified', c: 'var(--accent)', items: ['Auditor sampling and acceptance receipts', 'Verification statement', 'HCP Terraform run task', 'GitLab CI', 'Evidence push to Vanta', 'Gate plugin SDK (beta)', 'OpenShift and KServe support'] },
+  { k: 'In build or proposed', c: 'var(--sky)', items: ['Clearance Cloud: hosted recorder and portal', 'The web UI inside Backstage, as a package', 'Insurer statements and benchmarks'] },
 ];
 const total = state.reduce((n, s) => n + s.items.length, 0);
 ---
@@ -22,9 +22,7 @@ const total = state.reduce((n, s) => n + s.items.length, 0);
   <section class="sec" style="padding-top:1rem">
     <div class="clr-wrap">
       <div class="stats" data-reveal>
-        <div class="stat"><b>v0.63</b><span>Latest core release, Apache 2.0</span></div>
-        <div class="stat"><b>~50</b><span>Releases in the last 30 days</span></div>
-        <div class="stat"><b>5 / 5</b><span>Product repos green on main</span></div>
+        <div class="stat"><b>v0.80</b><span>Core release of December 28, 2026, Apache 2.0</span></div>
         <div class="stat"><b>2 arches</b><span>Signed images and an SBOM on every release</span></div>
       </div>
       <div data-reveal>
@@ -37,7 +35,7 @@ const total = state.reduce((n, s) => n + s.items.length, 0);
             <div style={`--c:${s.c}`}><h3>{s.k}</h3><ul>{s.items.map((i) => <li>{i}</li>)}</ul></div>
           ))}
         </div>
-        <p class="note mt-2">Measured December 6, 2026. "Built" means merged, tested and released; "live-verified" means it has also run against the real system it talks to.</p>
+        <p class="note mt-2">Checked December 29, 2026. "Built" means merged, tested, released and run against the real system it talks to, in our own lab. "Not live-verified" means the last part is still to do, or only partly done.</p>
       </div>
     </div>
   </section>
@@ -49,8 +47,8 @@ const total = state.reduce((n, s) => n + s.items.length, 0);
         <h2 class="h2">From <em>0.x</em> to a promise you can build on.</h2>
       </div>
       <div class="runway" data-reveal>
-        <div><b>OpenShift, live</b><p>The first platform beyond plain Kubernetes, checked on a real cluster.</p></div>
-        <div><b>A published contract</b><p>One page listing what Clearance promises to keep stable, with a test that keeps it true.</p></div>
+        <div><b>OpenShift, live</b><p>The first platform beyond plain Kubernetes. It runs on OpenShift Local; a full cluster is next.</p></div>
+        <div><b>A published contract</b><p>Published: one page that lists what Clearance promises to keep stable. At 1.0 it becomes a promise.</p></div>
         <div><b>Clearance Cloud</b><p>The hosted recorder, witnesses and portal behind the paid plans.</p></div>
         <div><b>1.0</b><p>Standalone, with a stated contract, a deprecation policy and supported release lines.</p></div>
       </div>
@@ -62,6 +60,7 @@ const total = state.reduce((n, s) => n + s.items.length, 0);
       <div class="sec-head" data-reveal>
         <p class="kicker">Three pilots, six weeks each</p>
         <h2 class="h2">Each one is there to test <em>something</em>.</h2>
+        <p class="sub">Week one changes nothing: the gate records what it would have held, and holds nothing.</p>
       </div>
       <div class="personas three" data-reveal>
         <div class="persona"><span class="eyebrow">First</span><h3>The audit-driven team</h3><p>Agents opening pull requests and an assessment inside two quarters. Does your GRC lead forward the packet to the auditor unchanged?</p></div>
