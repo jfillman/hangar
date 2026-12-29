@@ -5,7 +5,7 @@ export const essays: Essay[] = [
   {
     slug: 'how-clearance-began',
     title: 'How Clearance began',
-    dek: "Clearance decides whether a change may go ahead, and keeps a record that somebody else can check. I didn't set out to build it. I started with signed container images on one side and AI agents on the other, and it took me most of the autumn to see they led to the same place. How that happened, with the gateway that ended up in the wrong product, the record I nearly built twice, and what's still unproven.",
+    dek: "I didn't set out to build Clearance. This is how it happened, with the gateway that ended up in the wrong product, the record I nearly built twice, and what's still unproven.",
     date: '2026-12-29',
     minutes: 12,
   },
