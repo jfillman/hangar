@@ -574,13 +574,9 @@ paint them into a corner later:
   checkable against real fleet state.
 - **AI-triage hooks (goal 9) — partially resolved 2026-08-15.** The sync-hook → relay →
   CDEvents pattern proven for release outcomes (§7) remains the right structural fit,
-  still not built. Separately, `service-catalog-design.md` §0 resolves *where* the
-  existing `function-rollout-watcher`/HolmesGPT mechanism (already built,
-  [[idp_session_phase2_holmesgpt]]) needs to run in a multi-cluster fleet — same
-  per-cluster requirement as Attached-tier XRDs, plus a real redesign (extra-resources
-  watch of an already-Helm-created Rollout, not same-XR composition) needed regardless
-  of cluster count. Whether Holmes itself runs per-cluster or stays a shared instance
-  with per-cluster-scoped credentials is flagged there as its own still-open follow-on.
+  still not built. The HolmesGPT diagnosis mechanism that
+  [`service-catalog-design.md`](service-catalog-design.md) §0 placed per cluster was removed from Hangar on
+  2026-12-31 ([D31](autopilot/decisions.md)).
 
 ## Open questions for discussion
 

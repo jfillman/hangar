@@ -291,7 +291,7 @@ and `airframe.describe`.
 ### AF-8 Interaction surface (27 → A+)
 - **AppSpec** (`airframe/contract/appspec.schema.json`, vendored byte-identical into autopilot): desired state for an app, its environments and its chart values in one place.
 - **Planner** (`autopilot/src/clearance/airframe_plan.py`, **Built and tested**): AppSpec to an ordered ChangeSet across the tenants, app and gitops repos, with gates, dependencies, assumptions and warnings.
-- Tools in Clearance: `airframe.capabilities`, `describe`, `explain`, `plan`, `apply` (opens PRs), `status`, `verify`, `diagnose` (via Holmes).
+- Tools in Clearance: `airframe.capabilities`, `describe`, `explain`, `plan`, `apply` (opens PRs), `status`, `verify`, `diagnose`.
 - Idempotent (same spec, same change set, a no-op when converged) and resumable (state on the `task_id`, PR labels and the audit log).
 - **Accept:** the parachute sentence passes as a Preflight case, plus a resume test.
 - **Effort:** 3 weeks, mostly adapters (GitHub, ArgoCD, Kubernetes).

@@ -26,8 +26,8 @@ Diagram: `diagrams/plan/07-skyport-ai-workloads.html`. The event and team flow:
 
 ### Why these six
 They are business-domain agents, so the demo shows agents *operating a system*, not only agents
-operating the platform. The platform-facing agents already exist or are planned: HolmesGPT is the
-event and service shape for triage (`diagrams/autopilot/17-triage-before-after.html`), and the coding
+operating the platform. The platform-facing agents already exist or are planned: the triage
+agent is the event shape (`autopilot/agents/triage-agent.yaml`), and the coding
 agent is the delegated task shape for platform work (the parachute test: one request to provision a
 new Python app named parachute, end to end; see [airframe-ai-friendly.md](airframe-ai-friendly.md)).
 

@@ -184,7 +184,7 @@ Agent definitions and policy, profiles and their ceilings, app, gitops and tenan
 | Event | alert or webhook | definition + trigger | AgentRun per event |
 | Team | a parent run | definitions | child AgentRuns, each narrower than its parent |
 
-Services reuse the existing application path, so nothing new is invented for them. Holmes is already one.
+Services reuse the existing application path, so nothing new is invented for them.
 
 ### 3.1 Additions from the substrate review (2026-09-26)
 
@@ -395,7 +395,6 @@ is superseded.
 ## 10. What I did not verify
 
 - Whether the Backstage `mcpActions` endpoint is live on any cluster.
-- Whether HolmesGPT can call an MCP server authenticated by a service-account token, and forward a task id.
 - Whether Tower's Tier 1 write actions were live-verified after the 2026-09-15 handoff.
 - The provenance gate's internals and where the per-app signer allowlist lives.
 - The `*-lower/*` ArgoCD glob against your AppProject names.

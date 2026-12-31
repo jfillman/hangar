@@ -92,3 +92,9 @@ evidence, the card changes they imply and the two hangar-prod measurements prepa
 | Id | Decision | Status |
 |---|---|---|
 | D30 | **Clearance decides which environments are protected, from its own configuration; the caller's `protected` flag decides nothing.** The list is `CLEARANCE_PROTECTED_ENVIRONMENTS` (chart `gate.protectedEnvironments`), `<cluster glob>/<env glob>` entries. A change to an unlisted environment is cleared at tier 0 with reason `unprotected`, recorded, and gets a token. Two choices made in the build: an empty list protects every environment (fail closed), and a request saying `protected: false` is refused with `DG-PROTECTED` (`true` decides nothing; Glidepath sends `true`). Hangar sets `["hangar-prod/*"]`, so hangar-dev changes are tier 0. | Decided by the owner 2026-11-03 (unlisted = tier 0); the empty default and the `false` refusal are C-6 build choices (clearance#59), open to amendment |
+
+## 2026-12-31, HolmesGPT leaves Hangar
+
+| Id | Decision | Status |
+|---|---|---|
+| D31 | **Replaces D14.** HolmesGPT is removed from Hangar instead of being kept at zero pods, and A5 (Holmes through Clearance) is dropped. Automatic triage may come back later as an Autopilot agent; nothing is planned or promised. | Decided by the owner 2026-12-31 |

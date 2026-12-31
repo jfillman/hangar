@@ -39,7 +39,7 @@ def d7():
       body=''.join(b), W=1000, H=456, y0=88,
       cards=[('Problem','', P('Observability has to answer a new question. Not just "is the service healthy" but "did the agent do the right thing, and how do we know."')),
              ('Design choices','accent', UL(['task_id propagates through commits, PR labels, gateway audit rows, Argo annotations and traces.','Outcome metrics: first-attempt gate pass rate, retries per task, human override rate, rollback rate against a human baseline.','The closing event is a service-level check, not a pipeline status.'])),
-             ('Evidence and gap','link', P('Built in Hangar: release-outcome-span tracing, the Tower Release Record with compare view, and a HolmesGPT triage prototype. Proposal only: task_id as a first-class field across the gateway and Argo.'))])
+             ('Evidence and gap','link', P('Built in Hangar: release-outcome-span tracing and the Tower Release Record with compare view. Proposal only: task_id as a first-class field across the gateway and Argo.'))])
 
 def d8():
     b=[]
@@ -71,7 +71,7 @@ def d8():
       body=''.join(b), W=1000, H=556, y0=160,
       cards=[('Problem','', P('Push autonomous remediation into the paths that page people today: alerts that resolve themselves, and a first responder that is an agent with a hypothesis already tested.')),
              ('Promotion criteria (proposed)','accent', UL(['Shadow to approve: proposals match what the human actually did, at least 95% over a fixed window.','Approve to auto: a run of clean executions with zero rollbacks.','Demotion is automatic; promotion is a reviewed decision.'])),
-             ('Evidence and gap','link', P('Built in Hangar: HolmesGPT AI-triage on alerts. Lessons from Hangar itself: an order-api prod wipe and a provider restart that caused real data loss are exactly why this ladder has a breaker and a "never" tier. Proposal only: the promotion tracker.'))])
+             ('Evidence and gap','link', P('Lessons from Hangar itself: an order-api prod wipe and a provider restart that caused real data loss are exactly why this ladder has a breaker and a "never" tier. Proposal only: the promotion tracker.'))])
 
 def d9():
     b=[]
@@ -105,4 +105,4 @@ def d9():
       body=''.join(b), W=1000, H=488, y0=36,
       cards=[('Problem','', P('Incidents where the first responder is an agent arriving with a hypothesis already tested, and alerts that resolve themselves.')),
              ('Design choices','accent', UL(['Triage is read-only (T0) and cheap, so it can run on every page.','Fixes run only through pre-approved runbooks and the gateway; a failed verify escalates, it does not retry blindly.','Auto-close requires the verify contract, not the absence of an alert.'])),
-             ('Evidence and gap','link', P('Built in Hangar: HolmesGPT triage and Sloth-based SLOs. Proposal only: sandboxed hypothesis replay and runbook execution through the gateway.'))])
+             ('Evidence and gap','link', P('Built in Hangar: Sloth-based SLOs. Proposal only: sandboxed hypothesis replay and runbook execution through the gateway.'))])
