@@ -199,7 +199,7 @@ export const stages: Stage[] = [
       body: [
         'Agent observability reuses the same telemetry and adds one tamper-evident, hash-chained audit trail, and remediation earns autonomy one alert class at a time.',
       ],
-      diagrams: ['autopilot/15-flight-recorder', 'reference/09-auto-remediation', 'autopilot/17-triage-before-after'],
+      diagrams: ['autopilot/15-flight-recorder', 'reference/09-auto-remediation'],
     },
   },
   {
