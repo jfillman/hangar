@@ -217,7 +217,7 @@ GitHub Check - both brand new in this batch, not a repeat of the M0 typo check.
 gate-copilot, passenger-assistant, delay-digest, disruption-responder, irregular-ops-team, plus
 ops-checker, ops-drafter and ops-researcher) and each has a Preflight case and a seeded bad run that CI replays. The `Agent` XRD exists in Airframe, and the
 backstage repo has `plugins/autopilot`. Not rechecked: that any part was walked live on AWS, the one-`task_id`
-disruption trace, and Holmes via Clearance. M4's exit is not claimed.
+disruption trace, and Holmes via Clearance (dropped 2026-12-31, D31). M4's exit is not claimed.
 
 **M5 status (2026-11-29).** The recorded A+ run exists (this scorecard). Not rechecked: Preflight as a required check on
 autopilot PRs (CI runs it; whether it is required was not checked), the autonomy tracker, the Modelplane trial, AP-D1,
@@ -424,6 +424,7 @@ kiac-dev, no Clearance deployment, no `components.autopilot` in apron. What move
    swapped for the agent-sandbox resources (U11); a binding through a stable service account name. A test proves the
    policy rejects a Job in `default` and a label patch on `kube-system`.
 4. **Holmes stays at 0 replicas**, on purpose. A5 (Holmes through Clearance) waits until Holmes is wanted again.
+   Replaced 2026-12-31 (D31): HolmesGPT is removed from Hangar and A5 is dropped.
 5. **D1: a new Hangar root CA for the platform's Fulcio.** Agent commits (and the platform's other keyless signing)
    chain to a Hangar-owned root rather than a per-cluster self-generated one. Design and rollout are not started.
 
@@ -453,7 +454,7 @@ a Preflight case with a seeded bad run, and updates its quickstart's verified-st
 | Part 9 `delay-digest` | trigger runner; artifact store |
 | Part 10 `disruption-responder` | trigger bridge; redelivery and storm demos |
 | Part 11 `irregular-ops-team` | narrow-only, a denied spawn, a checker catching a wrong fact |
-| A new, standalone Autopilot Backstage plugin (fleet-wide console: runs, budgets, the breaker, Preflight, audit) and a narrow Tower Agent tab for app-scoped session chat, reusing the plugin's backend the way Tower's Glidepath tab reuses Glidepath's (decided 2026-09-27, design.md section 8 item 3a); `Agent` XRD and two templates; Holmes via Clearance (drop `github-mcp-token`) | |
+| A new, standalone Autopilot Backstage plugin (fleet-wide console: runs, budgets, the breaker, Preflight, audit) and a narrow Tower Agent tab for app-scoped session chat, reusing the plugin's backend the way Tower's Glidepath tab reuses Glidepath's (decided 2026-09-27, design.md section 8 item 3a); `Agent` XRD and two templates | |
 
 **Exit:** six Preflight cases pass and their seeded bad runs fail; one `task_id` traces a disruption from broker message to final artifact.
 

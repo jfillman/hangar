@@ -277,7 +277,7 @@ reconciled on) — that has no meaning unless Crossplane is actually running the
   fleet size.** There is nothing about creating a GitHub repo or committing a file that
   benefits from running per-cluster, and running N copies of the same Composition
   against N clusters would just create N controllers racing to own the same repo.
-- **Attached-tier (and, see below, AI-triage) must run per-cluster** — on every cluster
+- **Attached-tier must run per-cluster** — on every cluster
   that hosts real app deployments, dev and upper-env alike. This was always implied by
   how `SLO` already works; it just had nothing to contradict it while only one cluster
   existed.
@@ -463,6 +463,9 @@ Two real bugs found live during this build:
   <ns> --type=merge -p '{"metadata":{"finalizers":[]}}'`). Treat env deletion through
   `xr-requests/` as usable but **monitor** rather than fully routine until this has more
   soak time.
+
+**HolmesGPT was removed from Hangar on 2026-12-31** ([D31](autopilot/decisions.md)). The AI-triage text below records the
+August design and what was verified then; it does not describe Hangar now.
 
 **AI-triage (`function-rollout-watcher`/`diagnosis-holmes-dispatch`) redesign — DONE,
 live-verified 2026-08-18/19 on `prod`** (built directly on this section's own

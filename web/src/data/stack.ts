@@ -135,14 +135,6 @@ export const tools: Tool[] = [
     "src": "https://github.com/jfillman/autopilot"
   },
   {
-    "layer": "agents",
-    "name": "HolmesGPT",
-    "role": "AI-assisted triage when a rollout goes wrong.",
-    "why": "Dispatched from an Airframe function, so diagnosis rides the same control plane as everything else and only ever proposes a fix.",
-    "status": "built",
-    "src": "https://github.com/jfillman/airframe/tree/main/functions"
-  },
-  {
     "layer": "delivery",
     "name": "Tekton",
     "role": "The pipeline engine.",

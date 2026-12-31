@@ -115,9 +115,6 @@ inert.
 - **`idp-cluster-baseline`** — out of scope per your call; the template packages
   today's real per-component pattern, not the not-yet-built shared-chart layer
   `gitops-strategy.md` §8 designed.
-- **AI-triage / HolmesGPT** (`gitops-cluster-kind-prod/30-ai-triage/`) — not modeled as
-  a `components.*` toggle yet, since that mechanism is still only partially designed
-  platform-wide. Real, known gap — see the template's own README.
 
 ## Reference: secrets a human must plant per cluster
 

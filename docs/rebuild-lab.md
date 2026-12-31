@@ -358,9 +358,9 @@ Restore the keys that carry over from the old `platform-cicd-kind-dev` project, 
 ```sh
 openssl enc -d -aes-256-cbc -pbkdf2 -in ~/infisical-export.tgz.enc | tar xzf - -C ~
 cd ~/infisical-export
-yq 'with_entries(select(.key | test("^(github-application-id|github-installation-id|github-private-key|github-webhook-secret|provider-github-creds|provider-azure-creds|registry-credentials-dockerconfigjson|backstage-notify-token|anthropic-api-key|github-mcp-token)$")))' \
+yq 'with_entries(select(.key | test("^(github-application-id|github-installation-id|github-private-key|github-webhook-secret|provider-github-creds|provider-azure-creds|registry-credentials-dockerconfigjson|backstage-notify-token)$")))' \
   platform-cicd-kind-dev.shared.yaml > dev-shared.yaml
-yq 'keys' dev-shared.yaml                              # names only; expect up to 10
+yq 'keys' dev-shared.yaml                              # names only; expect up to 8
 infisical secrets set --domain $INF --projectId $DEV_PID --env shared --file dev-shared.yaml
 RELAY=$(openssl rand -hex 32)
 infisical secrets set --domain $INF --projectId $DEV_PID --env shared "relay-token-hangar-prod=$RELAY" \
@@ -386,7 +386,7 @@ Infisical: `kubectl --context hangar-dev -n crossplane-system delete secret prov
 
 ```sh
 sync hangar-dev argocd-platform-repo-creds cluster-registry minio-secrets minio kube-prometheus-stack loki tempo \
-  thanos otel-collector holmesgpt-creds holmesgpt
+  thanos otel-collector
 argocd app list --core --kube-context hangar-dev | grep -v 'Synced  *Healthy'     # what is still not green
 ```
 
@@ -482,11 +482,11 @@ For the role, `aws iam detach-role-policy --role-name hangar-crossplane-kiac-dev
 
 | Project, env | Key | Source |
 |---|---|---|
-| `glidepath-hangar-dev`, `shared` | `github-application-id`, `github-installation-id`, `github-private-key`, `github-webhook-secret`, `provider-github-creds`, `provider-azure-creds` (optional), `registry-credentials-dockerconfigjson`, `backstage-notify-token`, `anthropic-api-key`, `github-mcp-token` | export of `platform-cicd-kind-dev` (2.7) |
+| `glidepath-hangar-dev`, `shared` | `github-application-id`, `github-installation-id`, `github-private-key`, `github-webhook-secret`, `provider-github-creds`, `provider-azure-creds` (optional), `registry-credentials-dockerconfigjson`, `backstage-notify-token` | export of `platform-cicd-kind-dev` (2.7) |
 | | `provider-infisical-creds` | identity `hangar-dev-crossplane` (2.6) |
 | | `relay-token-hangar-prod` | generated (2.7) |
 | | `flight-promoter-app-id`, `flight-promoter-private-key`, `flight-registry-read-dockerconfigjson` | the `hangar-flight-promoter` App (owned by `riley-roooo`, installed only on `riley-roooo/flight-promoter`) and the same Flight `read:packages` token as hangar-prod; the promote pipeline needs all three ([Glidepath registries.md](https://github.com/jfillman/glidepath/blob/main/docs/admin/registries.md)) |
-| `glidepath-hangar-prod`, `shared` | `github-application-id`, `github-installation-id`, `github-private-key`, `registry-credentials-dockerconfigjson`, `anthropic-api-key`, `github-mcp-token` | export of `platform-cicd-kind-prod` (4.4) |
+| `glidepath-hangar-prod`, `shared` | `github-application-id`, `github-installation-id`, `github-private-key`, `registry-credentials-dockerconfigjson` | export of `platform-cicd-kind-prod` (4.4) |
 | | `flight-registry-read-dockerconfigjson` | a `read:packages` token of the Flight registry's owner (`riley-roooo`). Kyverno's Flight admission reads attestations with it, and with `admission.flight.pullFromFlight` every tenant pod pulls with it; without it, no tenant pod can start on hangar-prod ([Glidepath registries.md](https://github.com/jfillman/glidepath/blob/main/docs/admin/registries.md)) |
 | | `platform-outcome-relay-token` | the same value as `relay-token-hangar-prod` (4.4) |
 | `backstage-hangar-prod`, `prod` | ten keys | section 5.6 |
@@ -551,7 +551,7 @@ until kubectl --context hangar-prod -n glidepath-secrets get secretstores.catalo
 # Mac A:
 PROD_PID=$(pid glidepath-hangar-prod); echo $PROD_PID
 cd ~/infisical-export
-yq 'with_entries(select(.key | test("^(github-application-id|github-installation-id|github-private-key|registry-credentials-dockerconfigjson|anthropic-api-key|github-mcp-token)$")))' \
+yq 'with_entries(select(.key | test("^(github-application-id|github-installation-id|github-private-key|registry-credentials-dockerconfigjson)$")))' \
   platform-cicd-kind-prod.shared.yaml > prod-shared.yaml
 infisical secrets set --domain $INF --projectId $PROD_PID --env shared --file prod-shared.yaml
 infisical secrets set --domain $INF --projectId $PROD_PID --env shared "platform-outcome-relay-token=$(cat ~/.relay-token-hangar-prod)" >/dev/null
@@ -561,7 +561,7 @@ infisical secrets get github-private-key --domain $INF --projectId $PROD_PID --e
 Then on Mac B:
 
 ```sh
-sync hangar-prod argocd-platform-repo-creds cluster-registry kube-prometheus-stack holmesgpt-creds holmesgpt
+sync hangar-prod argocd-platform-repo-creds cluster-registry kube-prometheus-stack
 argocd app list --core --kube-context hangar-prod | grep -v 'Synced  *Healthy'
 ```
 
